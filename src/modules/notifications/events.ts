@@ -14,6 +14,8 @@ export const emailEvents = {
   acceptance_issues: { label: "Клиентът има забележки по работата", group: "decisions", emailByDefault: true },
   choice_answered: { label: "Клиентът направи избор", group: "decisions", emailByDefault: true },
   contact_verified: { label: "Клиентът потвърди имейла си", group: "activity", emailByDefault: true },
+  // Sent by src/modules/feature-requests/notify.ts with its own text, not by the generic staff email.
+  feature_request_released: { label: "Функция, която фирмата заяви, е пусната", group: "pakto", emailByDefault: true, selfSent: true },
 } as const;
 
 export type EmailEventType = keyof typeof emailEvents;
@@ -23,4 +25,5 @@ export const emailEventGroups = {
   decisions: { title: "Решения на клиента", description: "Когато клиентът отговори на оферта или промяна." },
   activity: { title: "Клиентът в портала", description: "Въпроси и отваряне на оферти." },
   deadlines: { title: "Срокове и плащания", description: "Неща, които чакат действие от фирмата." },
+  pakto: { title: "Заявки за функции", description: "Когато функция, която фирмата ти заяви, е пусната." },
 } as const;

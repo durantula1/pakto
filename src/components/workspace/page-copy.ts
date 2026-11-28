@@ -51,6 +51,15 @@ export const workspacePageCopy: Record<
   newOffer: {
     title: "Нова оферта",
   },
+  requests: {
+    title: "Заявки за функции",
+    description:
+      "Тук фирмата ти заявява какво липсва в Pakto и следи докъде е стигнало. Всички в екипа виждат заявките, за да не пишете едно и също два пъти.",
+  },
+  adminRequests: {
+    title: "Заявки за функции",
+    description: "Всички заявки от всички фирми.",
+  },
   newChange: {
     title: "Нова промяна",
     description:
@@ -74,4 +83,6 @@ export type WorkspacePage =
   | "settings"
   | "newProject"
   | "newOffer"
-  | "newChange";
+  | "newChange"
+  | "requests"
+  | "adminRequests";

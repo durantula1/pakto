@@ -1,6 +1,6 @@
 // Plain module: the inbox page filters with these on the server, the bell popover in the browser.
 
-export type NotificationCategory = "offers" | "payments" | "clients" | "team";
+export type NotificationCategory = "offers" | "payments" | "clients" | "team" | "pakto";
 export type NotificationIcon = "alert" | "check" | "message" | "euro" | "user" | "file";
 
 export const notificationCategories: { id: NotificationCategory; label: string }[] = [
@@ -8,6 +8,7 @@ export const notificationCategories: { id: NotificationCategory; label: string }
   { id: "payments", label: "Плащания" },
   { id: "clients", label: "Клиенти" },
   { id: "team", label: "Екип" },
+  { id: "pakto", label: "Pakto" },
 ];
 
 /** Event types per category; `prefixes` match the start of the type. Anything else is an offer event. */
@@ -15,6 +16,7 @@ export const categoryRules: Record<Exclude<NotificationCategory, "offers">, { ex
   payments: { exact: [], prefixes: ["payment_", "installment_", "receipt_"] },
   clients: { exact: ["client_message", "revision_viewed", "acceptance_accepted", "acceptance_issues", "choice_answered"], prefixes: ["contact_", "portal_"] },
   team: { exact: ["permissions_changed"], prefixes: ["owner_", "member_", "invite_", "invitation_", "task_"] },
+  pakto: { exact: [], prefixes: ["feature_request_"] },
 };
 
 /** Notices that wait for an answer from the firm while they are unread. */
@@ -29,7 +31,8 @@ export function notificationCategory(eventType: string): NotificationCategory {
 
 export function notificationIcon(eventType: string): NotificationIcon {
   if (eventType.endsWith("_disputed") || eventType === "acceptance_issues" || eventType === "revision_expired") return "alert";
-  if (eventType === "client_message") return "message";
+  if (eventType === "client_message" || eventType === "feature_request_reply") return "message";
+  if (eventType === "feature_request_released") return "check";
   if (eventType === "decision_approved" || eventType === "agreement_recorded" || eventType === "acceptance_accepted" || eventType === "choice_answered" || eventType === "payment_received") return "check";
   const category = notificationCategory(eventType);
   if (category === "payments") return "euro";

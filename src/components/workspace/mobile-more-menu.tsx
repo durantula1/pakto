@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, CheckSquare, ChartNoAxesColumn, Compass, Euro, LayoutDashboard, LifeBuoy, Menu, Settings, Users } from "lucide-react";
+import { BookOpen, CheckSquare, ChartNoAxesColumn, Compass, Euro, LayoutDashboard, LifeBuoy, Lightbulb, Menu, Settings, Users } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ export function MobileMoreMenu({ owner, finance, tasks, catalog, admin }: { owne
     ...(owner ? [{ href: "/app/team", label: "Екип", icon: Users }] : []),
     ...(finance ? [{ href: "/app/finance", label: "Плащания", icon: Euro }] : []),
     { href: "/app/settings", label: "Настройки", icon: Settings },
+    { href: "/app/requests", label: "Заявки за функции", icon: Lightbulb },
     { href: "/app/guide", label: "Как работи", icon: Compass },
     ...(admin ? [{ href: "/app/admin", label: "Админ", icon: ChartNoAxesColumn }] : []),
     { href: "/contact?from=/app", label: "Връзка с нас", icon: LifeBuoy },

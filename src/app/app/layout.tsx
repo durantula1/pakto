@@ -12,6 +12,7 @@ import {
   CirclePlus,
   FileText,
   Euro,
+  Lightbulb,
   LayoutDashboard,
   Settings,
   Users,
@@ -60,6 +61,8 @@ import {
 import { dateOnly } from "@/lib/dates";
 import { WHATS_NEW_VERSION } from "@/lib/whats-new";
 import { WhatsNewDialog } from "@/components/workspace/whats-new-dialog";
+import { NewRequestDialog } from "@/components/feature-requests/new-request-dialog";
+import { countRequestNews, unseenReleases } from "@/modules/feature-requests/queries";
 
 const deletionDateFormat = dateOnly;
 
@@ -90,6 +93,13 @@ export default async function WorkspaceLayout({
       <UnreadBadge count={unread} />
     </Suspense>
   );
+  const requestNews = (
+    <Suspense fallback={null}>
+      <UnreadBadge count={countRequestNews(context)} />
+    </Suspense>
+  );
+  // Released features the user has not seen yet; an empty list keeps "what's new" closed.
+  const releases = account?.welcomeSeen ? await unseenReleases(context) : [];
   const sidebarCollapsed =
     cookieStore.get(SIDEBAR_COOKIE)?.value === "collapsed";
   const pendingDeletion = account?.deletionRequestedAt ?? null;
@@ -185,6 +195,17 @@ export default async function WorkspaceLayout({
         },
       ],
     },
+    {
+      label: "Pakto",
+      links: [
+        {
+          href: "/app/requests",
+          label: "Заявки за функции",
+          icon: <Lightbulb className="size-4" />,
+          badge: requestNews,
+        },
+      ],
+    },
     // Админ (only for PLATFORM_ADMIN_EMAILS), Как работи and Връзка с нас live in the profile menu
     // at the bottom, so the sidebar fits a laptop screen without scrolling.
   ];
@@ -205,6 +226,7 @@ export default async function WorkspaceLayout({
       ? [{ href: "/app/team", label: "Екип", icon: "team" as const }]
       : []),
     { href: "/app/settings", label: "Настройки", icon: "settings" },
+    { href: "/app/requests", label: "Заявки за функции", icon: "requests" },
     { href: "/app/guide", label: "Как работи", icon: "guide" },
     ...(admin
       ? [{ href: "/app/admin", label: "Админ", icon: "admin" as const }]
@@ -304,12 +326,18 @@ export default async function WorkspaceLayout({
                   href={link.href}
                   label={link.label}
                   icon={link.icon}
+                  badge={link.badge}
                 />
               ))}
             </div>
           ))}
         </nav>
-        <div className="mt-auto border-t border-ink p-3">
+        <div className="mx-3 mt-auto mb-3 border border-blue bg-blue-tint p-3.5 lg:group-data-[sidebar=collapsed]/shell:hidden">
+          <p className="text-sm font-bold">Липсва ти нещо в Pakto?</p>
+          <p className="mt-1 mb-2.5 text-xs leading-snug text-muted-foreground">Опиши го. Одобрените идеи пускаме до месец и ти пишем, когато са готови.</p>
+          <NewRequestDialog trigger="box" />
+        </div>
+        <div className="border-t border-ink p-3 lg:group-data-[sidebar=collapsed]/shell:mt-auto">
           <UserMenu variant="sidebar" {...userMenu} />
         </div>
       </aside>
@@ -322,6 +350,8 @@ export default async function WorkspaceLayout({
             <AppBreadcrumb organizationName={context.organizationName} />
           </div>
           <div className="flex items-center gap-2">
+            <NewRequestDialog trigger="header" className="max-lg:hidden" />
+            <NewRequestDialog trigger="icon" className="lg:hidden" />
             <CommandPalette pages={palettePages} actions={paletteActions} />
             <Suspense fallback={<NotificationBellFallback />}>
               <NotificationBell items={recent} unread={unread} />
@@ -350,8 +380,8 @@ export default async function WorkspaceLayout({
               <ConsentBanner />
             </div>
           ) : null}
-          {account?.welcomeSeen && account.whatsNewSeen !== WHATS_NEW_VERSION ? (
-            <WhatsNewDialog owner={owner} features={context.features} />
+          {account?.welcomeSeen && (account.whatsNewSeen !== WHATS_NEW_VERSION || releases.length) ? (
+            <WhatsNewDialog owner={owner} features={context.features} seenVersion={account.whatsNewSeen} releases={releases} />
           ) : null}
           {children}
         </main>
