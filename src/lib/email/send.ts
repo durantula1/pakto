@@ -159,9 +159,12 @@ function describeFailure(cause: unknown): Failure {
 }
 
 /** Every email gets the same frame: the Pakto logo on top, the message in a white card, a short footer. Tables and inline styles, because email clients ignore most CSS. */
-function brandedLayout(body: string) {
+function brandedLayout(content: string) {
   const font = "font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
-  return `<!doctype html><html lang="bg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:#f1f0eb">`
+  // A gradient of one colour is left alone by Gmail's dark mode, so the blue buttons and boxes stay "Ясно" blue.
+  const body = content.replace(/background:(#1d36ff|#eef0ff)/g, "background:$1;background-image:linear-gradient($1,$1)");
+  // No lang="bg": with it, iOS draws the Bulgarian letterforms (т as m, д as g) and loses spaces between words.
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style></head><body style="margin:0;padding:0;background:#f1f0eb">`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f0eb"><tr><td align="center" style="padding:24px 12px">`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">`
     + `<tr><td style="padding:0 4px 16px"><img src="cid:${LOGO_CONTENT_ID}" width="97" height="32" alt="Pakto" style="display:block;border:0"></td></tr>`
