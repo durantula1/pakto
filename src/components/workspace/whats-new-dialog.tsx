@@ -6,8 +6,10 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  Lightbulb,
   ListChecks,
   MessageCircleQuestion,
+  Sparkles,
   SlidersHorizontal,
   Stamp,
 } from "lucide-react";
@@ -20,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { dismissWhatsNewAction } from "@/modules/account/actions";
+import type { ReleaseSlide } from "@/modules/feature-requests/queries";
 
 type Features = {
   portalMode: "full" | "view_only" | "off";
@@ -34,30 +37,35 @@ const slides = [
     title: "„Отбележи като договорено“",
     text: "Клиентът се е съгласил по телефона, на място или с договор на хартия? Отвори офертата и натисни „Отбележи като договорено“. Pakto записва кога и как е станало, а етапите и плащанията тръгват както при одобрение от клиента.",
     show: () => true,
+    since: "2026-11-23",
   },
   {
     icon: CalendarRange,
     title: "Етапи и плащания без оферта",
     text: "За работа по договор или абонамент вече не ти трябва оферта. В проекта, раздел „Работа“, добави етапи, а в „Плащания“ добави вноски. Една вноска може да се повтаря всеки месец.",
     show: () => true,
+    since: "2026-11-23",
   },
   {
     icon: ListChecks,
     title: "Задачи по етапи и изглед „Днес“",
     text: "Свържи задача с етап от проекта. Когато и последната задача е готова, Pakto ти предлага да отбележиш етапа като завършен. В „Задачи“ → „Днес“ виждаш кой върху какво работи днес.",
     show: (features: Features) => features.tasks,
+    since: "2026-11-23",
   },
   {
     icon: Stamp,
     title: "Приемане по етапи",
     text: "Не чакай края на целия проект. Когато завършиш етап, натисни „Поискай приемане“ и клиентът го приема в портала или ти пише забележки. Ако има вноска за този етап, тя става дължима, щом етапът е приет.",
     show: (features: Features) => features.portalMode === "full",
+    since: "2026-11-23",
   },
   {
     icon: MessageCircleQuestion,
     title: "„Попитай клиента“",
     text: "Плочка, цвят, модел: задай въпрос с 2 до 6 варианта, и със снимки, ако искаш. Клиентът избира в портала, а изборът остава в историята на проекта. Бутонът е в проекта, раздел „Въпроси“.",
     show: (features: Features) => features.portalMode === "full",
+    since: "2026-11-23",
   },
   {
     icon: SlidersHorizontal,
@@ -65,30 +73,76 @@ const slides = [
     text: "В Настройки → Фирма избираш как клиентите потвърждават офертите, какво виждат в портала и кои модули ползваш: Задачи, Каталог, Финанси, Клиентски портал. Изключеният модул изчезва от менюто, а данните му остават.",
     show: () => true,
     ownerOnly: true,
+    since: "2026-11-23",
+  },
+  {
+    icon: Lightbulb,
+    title: "Липсва ти нещо? Заяви функция",
+    text: "Натисни „Липсва ти функция?“ горе вдясно (на телефона: крушката) и опиши какво ти трябва. Отговаряме до 3 работни дни, одобрените идеи пускаме до месец, а в „Заявки за функции“ следиш докъде е стигнала твоята. Когато е готова, ти пишем.",
+    show: () => true,
+    since: "2026-11-28",
   },
 ];
 
-/** Opens once for people who already used Pakto before this release; closing it in any way marks it as seen. */
+type Slide = {
+  key: string;
+  icon: typeof Sparkles;
+  title: string;
+  text: string;
+  requested?: boolean;
+};
+
+/**
+ * Opens once for people who already used Pakto before this release, with only the slides newer than the
+ * version they saw, then any feature released since they last closed it (for everyone; the companies that
+ * asked for it see "Ти поиска това"). Closing it in any way marks all of it as seen.
+ */
 export function WhatsNewDialog({
   owner,
   features,
+  seenVersion,
+  releases,
 }: {
   owner: boolean;
   features: Features;
+  /** The version in src/lib/whats-new.ts the user saw last; null = none. */
+  seenVersion: string | null;
+  releases: ReleaseSlide[];
 }) {
-  const visible = slides.filter(
-    (slide) => slide.show(features) && (owner || !slide.ownerOnly),
-  );
+  const visible: Slide[] = [
+    ...slides
+      .filter(
+        (slide) =>
+          slide.show(features) &&
+          (owner || !slide.ownerOnly) &&
+          (!seenVersion || slide.since > seenVersion),
+      )
+      .map((slide) => ({
+        key: slide.title,
+        icon: slide.icon,
+        title: slide.title,
+        text: slide.text,
+      })),
+    ...releases.map((release) => ({
+      key: release.id,
+      icon: Sparkles,
+      title: release.title,
+      text: release.where ? `Намираш я в ${release.where}.` : "Вече е в Pakto.",
+      requested: release.requested,
+    })),
+  ];
   const [open, setOpen] = useState(true);
   const [index, setIndex] = useState(0);
   const [, startTransition] = useTransition();
-  const slide = visible[index]!;
+  const slide = visible[Math.min(index, visible.length - 1)];
   const last = index === visible.length - 1;
 
   function close() {
     setOpen(false);
     startTransition(() => void dismissWhatsNewAction());
   }
+
+  if (!slide) return null;
 
   return (
     <Dialog
@@ -100,8 +154,13 @@ export function WhatsNewDialog({
         <span className="flex size-12 items-center justify-center bg-blue-tint text-blue">
           <slide.icon className="size-6" aria-hidden />
         </span>
-        <p className="font-mono text-xs text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted-foreground">
           Новото в Pakto · {index + 1} от {visible.length}
+          {slide.requested ? (
+            <span className="bg-ok px-1.5 py-0.5 text-2xs tracking-[0.06em] text-white uppercase">
+              Ти поиска това
+            </span>
+          ) : null}
         </p>
         <DialogTitle className="text-lg leading-tight">
           {slide.title}
@@ -114,7 +173,7 @@ export function WhatsNewDialog({
         <div className="flex gap-1.5" aria-hidden>
           {visible.map((item, position) => (
             <span
-              key={item.title}
+              key={item.key}
               className={
                 position === index
                   ? "h-1.5 w-5 bg-primary"

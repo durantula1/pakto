@@ -34,7 +34,7 @@ test.describe("„Новото в Pakto“ за вече регистриран�
   });
 
   test("потребител, който вече го е видял, не го вижда пак", async ({ page }) => {
-    const version = "2026-11-23";
+    const version = "2026-11-28";
     sql(`update app.profiles set whats_new_seen = '${version}' where id = '${USER_ID}'`);
     await signIn(page);
     await expect(page.getByText(/Новото в Pakto/)).toHaveCount(0);

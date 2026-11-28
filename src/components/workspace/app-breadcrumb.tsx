@@ -26,6 +26,8 @@ const labels: Record<string, string> = {
   "/app/settings/privacy": "Данни и профил",
   "/app/settings/organization": "Фирма",
   "/app/admin": "Админ",
+  "/app/admin/requests": "Заявки за функции",
+  "/app/requests": "Заявки за функции",
 };
 
 /** The record name a detail page publishes for its own path; the layout cannot know it. */

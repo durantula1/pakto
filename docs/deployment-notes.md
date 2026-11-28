@@ -51,7 +51,7 @@ Pakto работи на собствен VPS в Hostinger (KVM 2, Ubuntu 24.04, 
 | `EMAIL_FROM` | app | `Pakto <info@pakto.net>`; трябва да е същата кутия като `SMTP_USER`, иначе Hostinger отказва писмото. |
 | `EMAIL_DAILY_LIMIT` | app | `1000` (Email Starter: 1000 писма за 24 часа). При 90 % известията и напомнянията чакат; кодовете, линковете и поканите минават винаги. |
 | `SUPPORT_EMAIL` | app | `info@pakto.net`: тук идват съобщенията от „Връзка с нас“ (`/contact`) със снимките. |
-| `PLATFORM_ADMIN_EMAILS` | app | `mitqqq35@gmail.com` (по подразбиране в `deploy/compose.yml`, може да се смени в `.env`). Имейлите, разделени със запетая, които виждат `/app/admin`: метрики за всички фирми. Изисква потвърден имейл; за всички останали страницата връща 404. Профилите с тези имейли, техните `+` варианти и фирмите им никога не влизат в метриките. |
+| `PLATFORM_ADMIN_EMAILS` | app | `mitqqq35@gmail.com` (по подразбиране в `deploy/compose.yml`, може да се смени в `.env`). Имейлите, разделени със запетая, които виждат `/app/admin`: метрики за всички фирми и „Заявки за функции“ (`/app/admin/requests`); получават и имейл за всяка нова заявка. Изисква потвърден имейл; за всички останали страницата връща 404. Профилите с тези имейли, техните `+` варианти и фирмите им никога не влизат в метриките. |
 | `FILES_DIR` | app | `/data/files` (томът `files`); локално `.data/files`. |
 | `APP_TAG` | `.env` | Кой образ тече; пише го `deploy.sh`. |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | offsite | Cloudflare R2, токен „Object Read & Write“ само за bucket `pakto-backups`. |
@@ -118,7 +118,7 @@ Pakto работи на собствен VPS в Hostinger (KVM 2, Ubuntu 24.04, 
 ## 7. Вход, файлове, live
 
 - **Служители:** Better Auth (`src/lib/auth/server.ts`), таблици `app.auth_*`, bcrypt пароли. Лимити за опити в паметта на процеса (`src/lib/auth/limits.ts`), по IP от `X-Forwarded-For`, който подава Caddy.
-- **Файлове:** под `FILES_DIR/<папка>/<път>` (`src/lib/storage/`): `change-attachments` (снимки и PDF към оферти, през `/api/attachments/[id]` след проверка на достъпа), `decision-signatures` (подписи на клиенти), `organization-logos` (публични през `/api/logos/...`, кеш за година), `client-choices` (снимки към въпросите „Попитай клиента“, през `/api/choices/[id]/[вариант]` за екипа или портала на проекта). Качването е с подписан билет за 10 минути към `PUT /api/uploads`.
+- **Файлове:** под `FILES_DIR/<папка>/<път>` (`src/lib/storage/`): `change-attachments` (снимки и PDF към оферти, през `/api/attachments/[id]` след проверка на достъпа), `decision-signatures` (подписи на клиенти), `organization-logos` (публични през `/api/logos/...`, кеш за година), `client-choices` (снимки към въпросите „Попитай клиента“, през `/api/choices/[id]/[вариант]` за екипа или портала на проекта), `feature-requests` (снимка към „Заяви функция“, по една на заявка, през `/api/feature-requests/[id]/image` за хората от фирмата и за админа; качва се директно от Server Action-а). Качването е с подписан билет за 10 минути към `PUT /api/uploads`.
 - **Live:** тригерът на `app.staff_notifications` прави `pg_notify('staff_refresh')`, един `LISTEN` на процес (`src/lib/live/hub.ts`), `/api/live` го праща като server-sent events. Порталът на клиента пита `/api/portal/pulse` на интервали.
 - **Пренасочванията от route handlers** се строят от `NEXT_PUBLIC_APP_URL` (`appUrl()`), не от `request.url`: зад Caddy адресът на заявката е този на контейнера (`0.0.0.0:3000`).
 

@@ -61,7 +61,7 @@ export async function finishWelcomeAction(formData: FormData) {
 export async function dismissWhatsNewAction() {
   const { user } = await currentUser();
   await getDatabase().update(profiles)
-    .set({ whatsNewSeen: WHATS_NEW_VERSION, updatedAt: new Date() })
+    .set({ whatsNewSeen: WHATS_NEW_VERSION, featuresSeenAt: new Date(), updatedAt: new Date() })
     .where(eq(profiles.id, user.id));
   revalidatePath("/app", "layout");
 }

@@ -83,6 +83,8 @@ export const profiles = appSchema.table("profiles", {
   welcomeSeenAt: timestamp("welcome_seen_at", { withTimezone: true }),
   /** Version of the "what's new" screens the user has seen (src/lib/whats-new.ts); null = none yet. */
   whatsNewSeen: text("whats_new_seen"),
+  /** Released features already shown in "what's new"; null = everything released since the welcome screens. */
+  featuresSeenAt: timestamp("features_seen_at", { withTimezone: true }),
   ...timestamps,
 }, (table) => [
   index("profiles_deletion_due_idx").on(table.deletionRequestedAt).where(sql`${table.deletionRequestedAt} is not null and ${table.deletedAt} is null`),
@@ -1342,4 +1344,59 @@ export const recordedAgreements = appSchema.table(
     uniqueIndex("recorded_agreements_revision_uidx").on(table.revisionId),
     index("recorded_agreements_project_idx").on(table.projectId),
   ],
+);
+
+export const featureRequestStatus = appSchema.enum("feature_request_status", [
+  "received",
+  "reviewing",
+  "planned",
+  "in_progress",
+  "released",
+  "declined",
+]);
+
+/** "Заяви функция": what a company misses in Pakto. Each company sees only its own; the platform admin sees all. */
+export const featureRequests = appSchema.table(
+  "feature_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    number: bigint("number", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
+    organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    authorUserId: uuid("author_user_id").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    module: text("module", { enum: ["projects", "offers", "tasks", "finance", "catalog", "portal", "other"] }).notNull(),
+    imagePath: text("image_path"),
+    status: featureRequestStatus("status").notNull().default("received"),
+    dueOn: date("due_on"),
+    reply: text("reply"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    internalNote: text("internal_note"),
+    mergedIntoId: uuid("merged_into_id").references((): AnyPgColumn => featureRequests.id, { onDelete: "set null" }),
+    releaseTitle: text("release_title"),
+    releaseWhere: text("release_where"),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("feature_requests_number_idx").on(table.number),
+    index("feature_requests_org_created_idx").on(table.organizationId, table.createdAt.desc()),
+    index("feature_requests_status_idx").on(table.status, table.createdAt.desc()),
+    index("feature_requests_merged_idx").on(table.mergedIntoId).where(sql`${table.mergedIntoId} is not null`),
+    index("feature_requests_released_idx").on(table.releasedAt).where(sql`${table.releasedAt} is not null and ${table.mergedIntoId} is null`),
+  ],
+);
+
+/** Status history of a feature request. Append-only. */
+export const featureRequestEvents = appSchema.table(
+  "feature_request_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    requestId: uuid("request_id").notNull().references(() => featureRequests.id, { onDelete: "cascade" }),
+    status: featureRequestStatus("status").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("feature_request_events_request_idx").on(table.requestId, table.createdAt)],
 );

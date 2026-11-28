@@ -36,7 +36,7 @@ type Notice = { organizationId: string; projectId?: string | null; eventType: st
  */
 export async function notifyUsers(db: Executor, userIds: string[], input: Notice) {
   const recipients = [...new Set(userIds)];
-  if (!recipients.length) return;
+  if (!recipients.length) return [];
   const rows = await db.insert(staffNotifications).values(recipients.map((userId) => ({
     organizationId: input.organizationId, projectId: input.projectId ?? null, userId,
     eventType: input.eventType, title: input.title, body: input.body ?? null, href: input.href,
@@ -45,6 +45,7 @@ export async function notifyUsers(db: Executor, userIds: string[], input: Notice
     const ids = rows.map((row) => row.id);
     after(() => emailStaffNotifications(ids).catch((cause) => console.error("[staff-email]", cause)));
   }
+  return rows.map((row) => row.id);
 }
 
 /** Everyone who follows the project (and holds `permission`, if given), except the person who caused the event. */
@@ -71,7 +72,7 @@ async function emailStaffNotifications(ids: string[]) {
   const appUrl = getPublicEnvironment().NEXT_PUBLIC_APP_URL;
   for (const row of rows) {
     const event = emailEvents[row.eventType as EmailEventType];
-    if (!event || !row.email || !(row.preference ?? event.emailByDefault)) continue;
+    if (!event || "selfSent" in event || !row.email || !(row.preference ?? event.emailByDefault)) continue;
     const url = row.href ? `${appUrl}${row.href}` : `${appUrl}/app/notifications`;
     await sendEmail({
       kind: "staff_notification", retry: true,
