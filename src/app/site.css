@@ -1387,7 +1387,7 @@ html:has(.ys) {
   margin-top: 5rem;
 }
 .ys .trust .col {
-  grid-column: span 3;
+  grid-column: span 4;
   border-top: 2px solid var(--ink);
   padding-top: 1rem;
 }
@@ -1410,6 +1410,154 @@ html:has(.ys) {
 @media (max-width: 48rem) {
   .ys .trust .col {
     grid-column: 1 / -1;
+  }
+}
+
+/* 09: data security, a dark band with a fingerprint */
+.ys .dsec {
+  background: var(--ink);
+  color: var(--paper);
+  margin-top: 7rem;
+  padding: 6rem 0 4rem;
+}
+.ys .dsec-in {
+  align-items: center;
+  row-gap: 3rem;
+}
+.ys .dsec-copy {
+  grid-column: 1 / 8;
+}
+.ys .dsec-num {
+  color: #8fa0ff;
+}
+.ys .dsec h2 {
+  font-size: clamp(2.4rem, 5vw, 4.4rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  margin: 1rem 0 1.25rem;
+  max-width: 16ch;
+}
+.ys .dsec-lead {
+  color: #b9b8b2;
+  max-width: 30rem;
+  margin-bottom: 2.5rem;
+}
+.ys .dsec ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid #333;
+}
+.ys .dsec li {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  gap: 1rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid #333;
+}
+.ys .dsec-ic {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--paper);
+  display: grid;
+  place-items: center;
+}
+.ys .dsec-ic svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.ys .dsec h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.3rem;
+}
+.ys .dsec li p {
+  color: #b9b8b2;
+  font-size: 0.97rem;
+}
+.ys .dsec-vis {
+  grid-column: 9 / 13;
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid #3a3a3a;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.ys .dsec-fp {
+  width: 50%;
+  height: auto;
+  margin-bottom: 3rem;
+}
+.ys .dsec-corner {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  color: #8b8a85;
+}
+.ys .dsec-badge {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--paper);
+  background: var(--ink);
+}
+.ys .dsec-badge .lbl {
+  color: #b9b8b2;
+}
+.ys .dsec-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.5rem;
+  background: #3ddc84;
+}
+.ys .dsec-scan {
+  animation: dsec-scan 2.8s ease-in-out infinite alternate;
+}
+@keyframes dsec-scan {
+  from {
+    transform: translateY(-100px);
+  }
+  to {
+    transform: translateY(100px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ys .dsec-scan {
+    animation: none;
+  }
+}
+.ys .dsec-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #333;
+  color: #8b8a85;
+}
+@media (max-width: 62rem) {
+  .ys .dsec-copy,
+  .ys .dsec-vis {
+    grid-column: 1 / -1;
+  }
+  .ys .dsec-vis {
+    max-width: 26rem;
+  }
+}
+@media (max-width: 48rem) {
+  .ys .dsec {
+    margin-top: 5rem;
+    padding-top: 4rem;
   }
 }
 
