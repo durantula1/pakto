@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { applyAuthHint, verifyAuthHint } from "@/lib/auth/session-hint";
 
+import { DataSecurity } from "./data-security";
 import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
 import { MobileCtaBar } from "./mobile-cta-bar";
@@ -464,11 +465,6 @@ const trust = [
     "Разписка",
     "Копие за клиента",
     "След всяко решение клиентът получава разписка с PDF. Ако нещо не е наред, може да оспори решението и ти веднага ще разбереш.",
-  ],
-  [
-    "Данни",
-    "В Европейския съюз",
-    "Сървъри в ЕС, защитена връзка и възможност да изтеглиш данните си по всяко време.",
   ],
 ] as const;
 
@@ -1239,10 +1235,12 @@ export function Landing() {
         </div>
       </section>
 
+      <DataSecurity />
+
       <section id="vaprosi" className="sec">
         <SectionHead
           className="short"
-          num="09 / Въпроси"
+          num="10 / Въпроси"
           title="Често задавани въпроси."
         />
         <div className="g12">
