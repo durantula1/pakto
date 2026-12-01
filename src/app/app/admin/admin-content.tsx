@@ -17,6 +17,7 @@ import {
   getSystemHealth,
   listAdminOrganizations,
   listUnconfirmedUsers,
+  listUsersWithoutOrganization,
   type AdminFilters,
 } from "@/modules/platform-admin/queries";
 
@@ -104,7 +105,7 @@ const organizationColumns: DataTableColumn[] = [
 ];
 
 export async function AdminContent({ filters }: { filters: AdminFilters }) {
-  const [growth, funnel, activity, offers, client, organizations, unconfirmed, health] = await Promise.all([
+  const [growth, funnel, activity, offers, client, organizations, unconfirmed, withoutOrganization, health] = await Promise.all([
     getGrowth(filters),
     getFunnel(filters),
     getActivity(filters),
@@ -112,6 +113,7 @@ export async function AdminContent({ filters }: { filters: AdminFilters }) {
     getClientSide(filters),
     listAdminOrganizations(),
     listUnconfirmedUsers(),
+    listUsersWithoutOrganization(),
     getSystemHealth(filters),
   ]);
   const inPeriod = periodText[filters.period];
@@ -221,6 +223,21 @@ export async function AdminContent({ filters }: { filters: AdminFilters }) {
         }))}
       /> : <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Още няма фирми освен твоите.</CardContent></Card>}
     </Section>
+
+    {withoutOrganization.length ? <Section title="Регистрирани без фирма" description="Потвърдили са имейла си, но още нямат фирма (не са завършили началните стъпки). Броят им влиза в „Потребители“, но не и в списъка с фирми.">
+      <DataTable
+        label="Регистрирани без фирма"
+        density="compact"
+        columns={[
+          { id: "email", header: "Имейл", skeleton: "text" },
+          { id: "created", header: "Регистриран" },
+        ]}
+        rows={withoutOrganization.map((user) => ({
+          id: user.id,
+          cells: [user.email, dateWithTime.format(user.createdAt)],
+        }))}
+      />
+    </Section> : null}
 
     {unconfirmed.length ? <Section title="Непотвърдени акаунти" description="Регистрирали са се, но не са потвърдили имейла си, затова не могат да влязат. Бутонът изпраща нов линк за потвърждение от info@pakto.net.">
       <DataTable
