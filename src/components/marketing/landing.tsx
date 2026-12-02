@@ -11,6 +11,8 @@ import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
 import { MobileCtaBar } from "./mobile-cta-bar";
 import { ProcessVideo } from "./process-video";
+import { LegalBento } from "./legal-bento";
+import { Pricing } from "./pricing";
 import { SiteFooter, SiteNav } from "./site-chrome";
 
 /*
@@ -32,6 +34,7 @@ const trades = [
   "ремонти и строителство",
   "обзавеждане и монтаж",
   "интериор и дизайн",
+  "адвокатски кантори",
   "уеб и рекламни агенции",
   "събития",
   "автосервизи",
@@ -1164,10 +1167,12 @@ export function Landing() {
         </div>
       </section>
 
+      <LegalBento num="06 / За адвокати" />
+
       <section id="polzi" className="sec">
         <SectionHead
           className="!pb-10"
-          num="06 / Ползи"
+          num="07 / Ползи"
           title="Плащат ти за всяка свършена работа."
           text="По-малко обаждания, по-малко спорове и клиенти, които те препоръчват."
         />
@@ -1204,14 +1209,14 @@ export function Landing() {
 
       <section id="funkcii" className="sec">
         <SectionHead
-          num="07 / Функции"
+          num="08 / Функции"
           title="Всичко от офертата до последното плащане."
           text="Включваш само модулите, които ти трябват: Задачи, Каталог, Финанси, Клиентски портал."
         />
         <div className="rows-list">
           {features.map(([title, text], index) => (
             <div className="br ink rv" key={title}>
-              <span className="k">7.{index + 1}</span>
+              <span className="k">8.{index + 1}</span>
               <h3>{title}</h3>
               <p className="d">{text}</p>
             </div>
@@ -1221,7 +1226,7 @@ export function Landing() {
 
       <section id="sigurnost" className="sec">
         <SectionHead
-          num="08 / Сигурност"
+          num="09 / Сигурност"
           title="Договореното остава договорено."
           text="Какво пази теб и клиента ти, ако някой по-късно не помни."
         />
@@ -1237,10 +1242,12 @@ export function Landing() {
 
       <DataSecurity />
 
+      <Pricing num="11 / Цени" />
+
       <section id="vaprosi" className="sec">
         <SectionHead
           className="short"
-          num="10 / Въпроси"
+          num="12 / Въпроси"
           title="Често задавани въпроси."
         />
         <div className="g12">
