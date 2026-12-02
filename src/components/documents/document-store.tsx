@@ -18,7 +18,9 @@ import {
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import { uploadWithTicket } from "@/lib/storage/upload-client";
 import {
@@ -303,19 +305,29 @@ function DocumentRow({
   portal: boolean;
 }) {
   const [mode, setMode] = useState<"view" | "history" | "move">("view");
+  const [preview, setPreview] = useState(false);
+  const kind = previewKind(item.name);
   return (
     <div className="border-b py-2.5">
       <div className="grid grid-cols-[1.5rem_1fr_auto] items-start gap-2">
         <FileText className="mt-0.5 size-4 text-muted-foreground" />
         <div className="min-w-0">
-          <a
-            href={`/api/documents/${item.id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium break-words hover:text-blue hover:underline"
-          >
-            {item.name}
-          </a>
+          {kind ? (
+            <button
+              type="button"
+              onClick={() => setPreview(true)}
+              className="text-left font-medium break-words hover:text-blue hover:underline"
+            >
+              {item.name}
+            </button>
+          ) : (
+            <a
+              href={`/api/documents/${item.id}?download`}
+              className="font-medium break-words hover:text-blue hover:underline"
+            >
+              {item.name}
+            </a>
+          )}
           <p className="text-xs text-muted-foreground">
             {formatBytes(item.sizeBytes)} · {item.created}
             {item.uploadedBy ? ` · ${item.uploadedBy}` : ""}
@@ -389,15 +401,62 @@ function DocumentRow({
             </Button>
           ) : null}
           {canEdit ? (
-            <ActionForm action={deleteDocumentAction} success="Файлът е изтрит">
-              <input type="hidden" name="documentId" value={item.id} />
-              <IconSubmit label="Изтрий с всички версии" danger>
-                <Trash2 className="size-4" />
-              </IconSubmit>
-            </ActionForm>
+            <ConfirmDialog
+              trigger={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label="Изтрий с всички версии"
+                  className="size-8 p-0 text-late"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              }
+              title="Да изтрия ли файла?"
+              description={`„${item.name}“ ще бъде изтрит${item.versions.length ? ` заедно с всички негови версии (${item.versions.length + 1})` : ""}. Това не може да се върне.`}
+              confirmLabel="Изтрий"
+              action={deleteDocumentAction}
+              fields={{ documentId: item.id }}
+              success="Файлът е изтрит"
+            />
           ) : null}
         </div>
       </div>
+      {kind ? (
+        <Dialog
+          isOpen={preview}
+          onOpenChange={setPreview}
+          className="sm:max-w-4xl"
+        >
+          <DialogHeader>
+            <DialogTitle className="pr-8 break-words">{item.name}</DialogTitle>
+          </DialogHeader>
+          {preview ? (
+            kind === "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/api/documents/${item.id}`}
+                alt={item.name}
+                className="mx-auto max-h-[70vh] max-w-full object-contain"
+              />
+            ) : (
+              <iframe
+                src={`/api/documents/${item.id}`}
+                title={item.name}
+                className="h-[70vh] w-full border"
+              />
+            )
+          ) : null}
+          <div className="flex justify-end">
+            <a
+              href={`/api/documents/${item.id}?download`}
+              className="inline-flex h-9 items-center gap-2 border border-ink px-3 text-sm hover:bg-muted"
+            >
+              <Download className="size-4" /> Свали
+            </a>
+          </div>
+        </Dialog>
+      ) : null}
       {mode === "history" ? (
         <ul className="mt-2 ml-8 grid gap-1 border-l pl-3 text-sm">
           {item.versions.map((version) => (
@@ -445,6 +504,14 @@ function DocumentRow({
       ) : null}
     </div>
   );
+}
+
+/** What the browser can show inside the modal; everything else is downloaded. */
+function previewKind(name: string): "image" | "frame" | null {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (["jpg", "jpeg", "png", "webp"].includes(ext)) return "image";
+  if (["pdf", "txt"].includes(ext)) return "frame";
+  return null;
 }
 
 function IconSubmit({
