@@ -27,7 +27,8 @@ export const eventLabels: Record<string, string> = {
   decision_changes_requested: "Клиентът поиска промяна",
   decision_disputed: "Клиентът оспори решението",
   decision_dispute_resolved: "Оспорването е отбелязано като уредено",
-  portal_staff_session_blocked: "Служител опита да реши вместо клиента. Действието е спряно.",
+  portal_staff_session_blocked:
+    "Служител опита да реши вместо клиента. Действието е спряно.",
   attachment_added: "Прикачен файл",
   attachment_removed: "Премахнат файл",
   revision_canceled: "Новата версия е оттеглена; в сила остава одобрената",
@@ -39,6 +40,8 @@ export const eventLabels: Record<string, string> = {
   milestones_from_offer_schedule: "Етапите от графика получиха дати",
   payment_received: "Записано плащане",
   payment_corrected: "Коригирано плащане",
+  fees_sent: "Хонорарът е изпратен за потвърждение",
+  fees_confirmed: "Клиентът потвърди хонорара",
   payment_assigned: "Плащане отнесено към офертата",
   payment_plan_created: "Платежният план е създаден от условията",
   acceptance_requested: "Поискано приемане на работата",
@@ -79,6 +82,30 @@ export const eventLabels: Record<string, string> = {
   project_restored: "Проектът е върнат от архива",
 };
 
+/** A law firm's words for the same events, plus the events only a case has. */
+export const legalEventLabels: Record<string, string> = {
+  project_created: "Създадено дело",
+  project_updated: "Обновени данни на делото",
+  project_completed: "Делото е приключено",
+  project_reopened: "Делото е отворено отново",
+  project_archived: "Делото е архивирано",
+  project_restored: "Делото е върнато от архива",
+  calendar_event_created: "Добавено заседание или срок",
+  calendar_event_postponed: "Отложено заседание",
+  proceeding_added: "Добавено производство",
+  document_uploaded: "Качен документ",
+  client_document_uploaded: "Клиентът изпрати документ",
+  payment_received: "Записано плащане по хонорар",
+};
+
+export function timelineLabel(eventType: string, legal: boolean) {
+  return (
+    (legal ? legalEventLabels[eventType] : undefined) ??
+    eventLabels[eventType] ??
+    eventType
+  );
+}
+
 /** Events worth a colored dot: the client's decisions and disputes. */
 const eventTones: Record<string, string> = {
   decision_approved: "bg-ok",
@@ -99,11 +126,30 @@ const eventTones: Record<string, string> = {
 
 const dateTime = (value: Date) => dateWithTime.format(value);
 
-export function DocumentTimeline({ changeOrderId, approvedRevisionId, revisions, events, olderEventsHref, latestEventsHref }: {
+export function DocumentTimeline({
+  changeOrderId,
+  approvedRevisionId,
+  revisions,
+  events,
+  olderEventsHref,
+  latestEventsHref,
+}: {
   changeOrderId: string;
   approvedRevisionId: number | null;
-  revisions: Array<{ id: number; revisionNumber: number; status: string; frozenAt: Date | null; total: string; currency: string }>;
-  events: Array<{ id: number; eventType: string; createdAt: Date; metadata?: unknown }>;
+  revisions: Array<{
+    id: number;
+    revisionNumber: number;
+    status: string;
+    frozenAt: Date | null;
+    total: string;
+    currency: string;
+  }>;
+  events: Array<{
+    id: number;
+    eventType: string;
+    createdAt: Date;
+    metadata?: unknown;
+  }>;
   olderEventsHref: string | null;
   latestEventsHref: string | null;
 }) {
@@ -111,50 +157,117 @@ export function DocumentTimeline({ changeOrderId, approvedRevisionId, revisions,
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader><CardTitle>Версии</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Версии</CardTitle>
+        </CardHeader>
         <CardContent>
           {frozen.length ? (
             <ul className="divide-y">
               {frozen.map((revision) => (
-                <li key={revision.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                <li
+                  key={revision.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                >
                   <span className="flex items-center gap-2 text-sm">
-                    <span className="font-medium">Версия {revision.revisionNumber}</span>
+                    <span className="font-medium">
+                      Версия {revision.revisionNumber}
+                    </span>
                     {/* An earlier approval stays in the history; only the latest one is in force. */}
-                    <DocumentStatusBadge status={revision.status === "approved" && revision.id !== approvedRevisionId ? "superseded" : revision.status} />
-                    {revision.id === approvedRevisionId ? <span className="text-xs text-muted-foreground">в сила</span> : null}
+                    <DocumentStatusBadge
+                      status={
+                        revision.status === "approved" &&
+                        revision.id !== approvedRevisionId
+                          ? "superseded"
+                          : revision.status
+                      }
+                    />
+                    {revision.id === approvedRevisionId ? (
+                      <span className="text-xs text-muted-foreground">
+                        в сила
+                      </span>
+                    ) : null}
                   </span>
                   <span className="flex items-center gap-3 text-sm">
-                    <span className="tabular-nums text-muted-foreground">{formatAmount(revision.total)} {currencySymbol(revision.currency)}</span>
-                    <DownloadLink href={`/api/changes/${changeOrderId}/pdf?revision=${revision.id}`} label={`PDF · версия ${revision.revisionNumber}`} className="inline-flex items-center gap-1 font-medium text-blue hover:underline">
+                    <span className="tabular-nums text-muted-foreground">
+                      {formatAmount(revision.total)}{" "}
+                      {currencySymbol(revision.currency)}
+                    </span>
+                    <DownloadLink
+                      href={`/api/changes/${changeOrderId}/pdf?revision=${revision.id}`}
+                      label={`PDF · версия ${revision.revisionNumber}`}
+                      className="inline-flex items-center gap-1 font-medium text-blue hover:underline"
+                    >
                       <Download className="size-3.5" /> PDF
                     </DownloadLink>
                   </span>
                 </li>
               ))}
             </ul>
-          ) : <EmptyResult title="Още няма изпратена версия." />}
+          ) : (
+            <EmptyResult title="Още няма изпратена версия." />
+          )}
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Събития</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle>Събития</CardTitle>
+        </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {latestEventsHref ? <Link href={latestEventsHref} className="text-sm font-medium text-blue hover:underline">Към най-новите събития</Link> : null}
+          {latestEventsHref ? (
+            <Link
+              href={latestEventsHref}
+              className="text-sm font-medium text-blue hover:underline"
+            >
+              Към най-новите събития
+            </Link>
+          ) : null}
           {events.length ? (
             <ol>
               {events.map((event, index) => (
-                <li key={event.id} className="relative flex gap-3 pb-4 last:pb-0">
-                  {index < events.length - 1 ? <span aria-hidden="true" className="absolute top-4 left-[0.3125rem] h-full w-px bg-border" /> : null}
-                  <span aria-hidden="true" className={cn("relative mt-1.5 size-2.5 shrink-0", eventTones[event.eventType] ?? "bg-muted-foreground/50")} />
+                <li
+                  key={event.id}
+                  className="relative flex gap-3 pb-4 last:pb-0"
+                >
+                  {index < events.length - 1 ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-4 left-[0.3125rem] h-full w-px bg-border"
+                    />
+                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "relative mt-1.5 size-2.5 shrink-0",
+                      eventTones[event.eventType] ?? "bg-muted-foreground/50",
+                    )}
+                  />
                   <div>
-                    <p className="text-sm font-medium">{eventLabels[event.eventType] ?? event.eventType}</p>
-                    {eventDetail(event) ? <p className="mt-0.5 text-sm break-words whitespace-pre-line text-muted-foreground">„{eventDetail(event)}“</p> : null}
-                    <p className="text-xs text-muted-foreground">{dateTime(event.createdAt)}</p>
+                    <p className="text-sm font-medium">
+                      {eventLabels[event.eventType] ?? event.eventType}
+                    </p>
+                    {eventDetail(event) ? (
+                      <p className="mt-0.5 text-sm break-words whitespace-pre-line text-muted-foreground">
+                        „{eventDetail(event)}“
+                      </p>
+                    ) : null}
+                    <p className="text-xs text-muted-foreground">
+                      {dateTime(event.createdAt)}
+                    </p>
                   </div>
                 </li>
               ))}
             </ol>
-          ) : <EmptyResult title="Няма събития." />}
-          {olderEventsHref ? <Link href={olderEventsHref} className="text-sm font-medium text-blue hover:underline">По-стари събития</Link> : null}
+          ) : (
+            <EmptyResult title="Няма събития." />
+          )}
+          {olderEventsHref ? (
+            <Link
+              href={olderEventsHref}
+              className="text-sm font-medium text-blue hover:underline"
+            >
+              По-стари събития
+            </Link>
+          ) : null}
         </CardContent>
       </Card>
     </div>

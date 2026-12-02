@@ -6,10 +6,13 @@ import { useEffect, useRef, useState } from "react";
 
 import { applyAuthHint, verifyAuthHint } from "@/lib/auth/session-hint";
 
+import { DataSecurity } from "./data-security";
 import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
 import { MobileCtaBar } from "./mobile-cta-bar";
 import { ProcessVideo } from "./process-video";
+import { LegalTeaser } from "./legal-bento";
+import { Pricing } from "./pricing";
 import { SiteFooter, SiteNav } from "./site-chrome";
 
 /*
@@ -25,12 +28,14 @@ const navLinks = [
   { href: "#proekti", label: "Проекти" },
   { href: "#polzi", label: "Ползи" },
   { href: "#vaprosi", label: "Въпроси" },
+  { href: "/advokati", label: "За адвокати" },
 ];
 
 const trades = [
   "ремонти и строителство",
   "обзавеждане и монтаж",
   "интериор и дизайн",
+  "адвокатски кантори",
   "уеб и рекламни агенции",
   "събития",
   "автосервизи",
@@ -464,11 +469,6 @@ const trust = [
     "Разписка",
     "Копие за клиента",
     "След всяко решение клиентът получава разписка с PDF. Ако нещо не е наред, може да оспори решението и ти веднага ще разбереш.",
-  ],
-  [
-    "Данни",
-    "В Европейския съюз",
-    "Сървъри в ЕС, защитена връзка и възможност да изтеглиш данните си по всяко време.",
   ],
 ] as const;
 
@@ -1168,6 +1168,8 @@ export function Landing() {
         </div>
       </section>
 
+      <LegalTeaser />
+
       <section id="polzi" className="sec">
         <SectionHead
           className="!pb-10"
@@ -1239,10 +1241,14 @@ export function Landing() {
         </div>
       </section>
 
+      <DataSecurity />
+
+      <Pricing num="10 / Цени" />
+
       <section id="vaprosi" className="sec">
         <SectionHead
           className="short"
-          num="09 / Въпроси"
+          num="11 / Въпроси"
           title="Често задавани въпроси."
         />
         <div className="g12">

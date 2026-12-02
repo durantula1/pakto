@@ -110,7 +110,7 @@ export async function getTeamInvite(tokenHash: string) {
     id: teamInvites.id, email: teamInvites.email, role: teamInvites.role,
     permissions: teamInvites.permissions, allProjects: teamInvites.allProjects, projectIds: teamInvites.projectIds,
     expiresAt: teamInvites.expiresAt, acceptedAt: teamInvites.acceptedAt, revokedAt: teamInvites.revokedAt,
-    organizationName: organizations.name, inviterName: profiles.displayName,
+    organizationName: organizations.name, vertical: organizations.vertical, inviterName: profiles.displayName,
   }).from(teamInvites)
     .innerJoin(organizations, eq(organizations.id, teamInvites.organizationId))
     .leftJoin(profiles, eq(profiles.id, teamInvites.createdBy))

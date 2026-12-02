@@ -6,8 +6,10 @@ while true; do
   now=$(date +%H%M)
   call email-outbox
   if [ "${CRON_DAILY_JOBS:-on}" != off ]; then
+    call calendar
     [ "$now" = "0300" ] && call purge-accounts
     [ "$now" = "0700" ] && call offer-reminders
+    [ "$now" = "0730" ] && call "calendar?digest=1"
   fi
   sleep $((60 - $(date +%S | sed 's/^0//')))
 done

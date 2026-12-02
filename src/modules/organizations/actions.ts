@@ -25,7 +25,7 @@ const onboardingSchema = z.object({
   displayName: z.string().trim().min(2).max(100),
   organizationName: z.string().trim().min(2).max(120),
   currency: z.literal("EUR").default("EUR"),
-  profile: z.enum(["solo", "team", "contract"], "Избери как работи фирмата."),
+  profile: z.enum(["solo", "team", "contract", "legal"], "Избери как работи фирмата."),
 });
 
 export async function completeOnboardingAction(
@@ -121,6 +121,10 @@ export async function updateWorkModesAction(formData: FormData) {
     tasks: toggle,
     catalog: toggle,
     finance: toggle,
+    offers: toggle.default("on"),
+    calendar: toggle.default("off"),
+    digest: toggle.default("off"),
+    vertical: z.enum(["general", "legal"]).optional(),
   }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const context = await requireTenantContext();
@@ -132,6 +136,10 @@ export async function updateWorkModesAction(formData: FormData) {
     tasksEnabled: parsed.data.tasks === "on",
     catalogEnabled: parsed.data.catalog === "on",
     financeEnabled: parsed.data.finance === "on",
+    offersEnabled: parsed.data.offers === "on",
+    calendarEnabled: parsed.data.calendar === "on",
+    morningDigestEnabled: parsed.data.calendar === "on" && parsed.data.digest === "on",
+    ...(parsed.data.vertical ? { vertical: parsed.data.vertical } : {}),
     updatedAt: new Date(),
   }).where(eq(organizations.id, context.organizationId));
   revalidatePath("/app", "layout");

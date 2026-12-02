@@ -32,7 +32,9 @@ export async function OffersTable({ filters, page, searchState }: {
     countChangeOrders(filters),
   ]);
   if (!offers.length && page > lastPage(total)) redirect(pageHref("/app/offers", searchState, "page", lastPage(total)));
-  if (!offers.length) return <EmptyState title="Няма оферти" description="Започни с оферта към проекта. Промените се добавят вътре в одобрената оферта." />;
+  if (!offers.length) return filters.context.features.vertical === "legal"
+    ? <EmptyState title="Няма предложения за хонорар" description="Изпрати предложение от делото. Допълненията се добавят към приетото предложение." />
+    : <EmptyState title="Няма оферти" description="Започни с оферта към проекта. Промените се добавят вътре в одобрената оферта." />;
   const changeCounts = await countChangesByOffer(filters.context, offers.map((offer) => offer.id));
   return <DataTable
     label={label}

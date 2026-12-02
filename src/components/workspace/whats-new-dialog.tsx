@@ -28,6 +28,7 @@ type Features = {
   portalMode: "full" | "view_only" | "off";
   tasks: boolean;
   finance: boolean;
+  vertical?: "general" | "legal";
 };
 
 /** Each slide says what is new and where to find it; slides for a module that is off are left out. */
@@ -80,6 +81,8 @@ const slides = [
     title: "Липсва ти нещо? Заяви функция",
     text: "Натисни „Заяви функция“ и опиши какво ти трябва. Отговаряме до 3 работни дни, одобрените идеи пускаме до месец, а в „Заявки за функции“ следиш докъде е стигнала твоята. Когато е готова, ти пишем.",
     show: () => true,
+    // The one release note that is not about offers or stages, so a law firm sees it too.
+    legal: true,
     since: "2026-11-28",
   },
 ];
@@ -114,6 +117,8 @@ export function WhatsNewDialog({
       .filter(
         (slide) =>
           slide.show(features) &&
+          (features.vertical !== "legal" ||
+            ("legal" in slide && slide.legal)) &&
           (owner || !slide.ownerOnly) &&
           (!seenVersion || slide.since > seenVersion),
       )

@@ -17,7 +17,7 @@ import { ClientCombobox } from "@/components/clients/client-combobox";
 import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { CopyPortalLink } from "@/components/change-orders/copy-portal-link";
 import {
-  addViewerAction, createOrRotatePortalLinkAction, makeApproverAction, removeContactAction, resetContactVerificationAction, updateContactAction,
+  addViewerAction, createOrRotatePortalLinkAction, emailPortalLinkAction, makeApproverAction, removeContactAction, resetContactVerificationAction, updateContactAction,
 } from "@/modules/change-portal/staff-actions";
 import { dateWithTime } from "@/lib/dates";
 
@@ -44,12 +44,14 @@ function initials(name: string) {
  * "Достъп на клиента": who follows the project in the portal, who decides, whether they confirmed
  * their email, and each person's own link. The header shows the approver's name as the button.
  */
-export function ClientAccess({ projectId, contacts, canEdit, isOwner, defaultOpen = false }: {
+export function ClientAccess({ projectId, contacts, canEdit, isOwner, defaultOpen = false, legal = false }: {
   projectId: string;
   contacts: AccessContact[];
   canEdit: boolean;
   isOwner: boolean;
   defaultOpen?: boolean;
+  /** A law firm: its words for the contacts (main and additional, not approver and viewer). */
+  legal?: boolean;
 }) {
   const approver = contacts.find((contact) => contact.isPrimary) ?? contacts[0];
   const [adding, setAdding] = useState(false);
@@ -64,17 +66,17 @@ export function ClientAccess({ projectId, contacts, canEdit, isOwner, defaultOpe
       <Dialog className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Достъп на клиента</DialogTitle>
-          <DialogDescription>Всеки контакт има свой линк. Одобрява само един; останалите виждат всичко, без да решават. Наблюдателите не получават имейл: прати им линка сам.</DialogDescription>
+          <DialogDescription>{legal ? "Всеки контакт има свой личен линк. Хонорара потвърждава само основният контакт; останалите виждат делото, без да потвърждават. Допълнителните контакти не получават имейл: пратете им линка сами." : "Всеки контакт има свой линк. Одобрява само един; останалите виждат всичко, без да решават. Наблюдателите не получават имейл: прати им линка сам."}</DialogDescription>
         </DialogHeader>
         <ul className="flex flex-col gap-3">
-          {contacts.map((contact) => <ContactCard key={contact.id} projectId={projectId} contact={contact} canEdit={canEdit} isOwner={isOwner} />)}
+          {contacts.map((contact) => <ContactCard key={contact.id} projectId={projectId} contact={contact} canEdit={canEdit} isOwner={isOwner} legal={legal} />)}
         </ul>
         {canEdit ? adding ? (
           <ActionForm action={addViewerAction} success="Контактът е добавен" onSuccess={() => setAdding(false)} className="grid gap-3 rounded-xl border border-dashed p-3 sm:grid-cols-2">
             <input type="hidden" name="projectId" value={projectId} />
             <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
-              <p className="text-sm font-medium">Нов наблюдател</p>
-              <div role="radiogroup" aria-label="Наблюдател" className={segmentGroupClassName}>
+              <p className="text-sm font-medium">{legal ? "Нов контакт" : "Нов наблюдател"}</p>
+              <div role="radiogroup" aria-label={legal ? "Контакт" : "Наблюдател"} className={segmentGroupClassName}>
                 <label className={segmentClassName}><input type="radio" name="viewerMode" checked={viewerMode === "new"} onChange={() => setViewerMode("new")} aria-label="Нов човек" className="sr-only" />Нов човек</label>
                 <label className={segmentClassName}><input type="radio" name="viewerMode" checked={viewerMode === "existing"} onChange={() => setViewerMode("existing")} aria-label="От клиентите" className="sr-only" />От клиентите</label>
               </div>
@@ -91,7 +93,7 @@ export function ClientAccess({ projectId, contacts, canEdit, isOwner, defaultOpe
             <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="ghost" onPress={() => setAdding(false)}>Отказ</Button><ActionSubmit>Добави</ActionSubmit></div>
           </ActionForm>
         ) : (
-          <Button type="button" variant="ghost" className="h-12 w-full border border-dashed border-foreground/20 text-muted-foreground hover:border-foreground/35 hover:text-foreground" onPress={() => setAdding(true)}><Plus data-icon="inline-start" />Добави наблюдател</Button>
+          <Button type="button" variant="ghost" className="h-12 w-full border border-dashed border-foreground/20 text-muted-foreground hover:border-foreground/35 hover:text-foreground" onPress={() => setAdding(true)}><Plus data-icon="inline-start" />{legal ? "Добави контакт" : "Добави наблюдател"}</Button>
         ) : null}
         <div className="flex justify-end"><DialogClose>Затвори</DialogClose></div>
       </Dialog>
@@ -105,12 +107,12 @@ type Confirm = "approver" | "rotate" | "reset" | "remove";
  * One person with access: who they are and their state on top, then the link to copy (the reason the
  * dialog is opened) and "Редактирай". The rare and risky actions sit in the "⋯" menu, each behind a confirmation.
  */
-function ContactCard({ projectId, contact, canEdit, isOwner }: { projectId: string; contact: AccessContact; canEdit: boolean; isOwner: boolean }) {
+function ContactCard({ projectId, contact, canEdit, isOwner, legal }: { projectId: string; contact: AccessContact; canEdit: boolean; isOwner: boolean; legal: boolean }) {
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const fields = { projectId, contactId: contact.id };
   const menu = [
-    canEdit && !contact.isPrimary ? { id: "approver", label: "Направи одобряващ", icon: UserCheck } : null,
+    canEdit && !contact.isPrimary ? { id: "approver", label: legal ? "Направи основен контакт" : "Направи одобряващ", icon: UserCheck } : null,
     canEdit && isOwner && contact.link ? { id: "rotate", label: "Смени линка", icon: KeyRound } : null,
     canEdit && isOwner && contact.emailVerifiedAt ? { id: "reset", label: "Отмени потвърждението", icon: ShieldOff } : null,
   ].filter((item) => item !== null);
@@ -125,7 +127,7 @@ function ContactCard({ projectId, contact, canEdit, isOwner }: { projectId: stri
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="font-medium">{contact.name}</p>
-            <Badge variant="outline" title={contactRoleHint(contact.isPrimary)}>{contactRoleLabel(contact.isPrimary)}</Badge>
+            <Badge variant="outline" title={contactRoleHint(contact.isPrimary, legal)}>{contactRoleLabel(contact.isPrimary, legal)}</Badge>
             {contact.emailVerifiedAt ? <Badge variant="success-soft"><ShieldCheck className="size-3" />Имейлът е потвърден</Badge> : <Badge variant="warning-soft">Непотвърден</Badge>}
           </div>
           <div className="mt-1 flex flex-col gap-0.5 text-sm text-muted-foreground">
@@ -151,6 +153,12 @@ function ContactCard({ projectId, contact, canEdit, isOwner }: { projectId: stri
         </ActionForm>
       ) : (
         <div className="mt-4 flex items-center gap-2">
+          {legal && canEdit && contact.email ? (
+            <ActionForm action={emailPortalLinkAction} success="Писмото е изпратено">
+              <input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="contactId" value={contact.id} />
+              <ActionSubmit className="h-9" variant="outline">Прати линка по имейл</ActionSubmit>
+            </ActionForm>
+          ) : null}
           {contact.link ? <CopyPortalLink url={contact.link} className="h-9" label="Копирай линка" /> : canEdit ? (
             <ActionForm action={createOrRotatePortalLinkAction} success="Линкът е създаден">
               <input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="contactId" value={contact.id} />
@@ -179,7 +187,7 @@ function ContactCard({ projectId, contact, canEdit, isOwner }: { projectId: stri
         </div>
       )}
 
-      <ConfirmDialog {...dialog("approver")} title={`Да стане ли ${contact.name} одобряващ?`} description="Решенията по офертите и промените минават към този човек. Досегашният одобряващ остава наблюдател със същия линк." confirmLabel="Направи одобряващ" tone="default" action={makeApproverAction} success="Одобряващият е сменен" />
+      <ConfirmDialog {...dialog("approver")} title={legal ? `Да стане ли ${contact.name} основен контакт?` : `Да стане ли ${contact.name} одобряващ?`} description={legal ? "Хонорарите за потвърждение отиват към този човек. Досегашният основен контакт остава допълнителен със същия линк." : "Решенията по офертите и промените минават към този човек. Досегашният одобряващ остава наблюдател със същия линк."} confirmLabel={legal ? "Направи основен контакт" : "Направи одобряващ"} tone="default" action={makeApproverAction} success={legal ? "Основният контакт е сменен" : "Одобряващият е сменен"} />
       <ConfirmDialog {...dialog("rotate")} title="Да сменя ли линка?" description="Старият линк спира да работи веднага. Устройство, на което клиентът е потвърдил имейла си с код, остава влязло; всички други трябва да отворят новия линк, затова го прати." confirmLabel="Смени линка" tone="default" action={createOrRotatePortalLinkAction} fields={{ ...fields, rotate: "true" }} success="Линкът е сменен" />
       <ConfirmDialog {...dialog("reset")} title="Да отменя ли потвърждението на имейла?" description={`Имейлът ${contact.email ?? ""} се изчиства, всички устройства излизат и се създава нов линк. Прати го на правилния човек: той ще потвърди своя имейл.`} confirmLabel="Отмени потвърждението" action={resetContactVerificationAction} success="Потвърждението е отменено" />
       <ConfirmDialog {...dialog("remove")} title={`Да премахна ли ${contact.name}?`} description="Линкът му спира да работи веднага. Историята остава." confirmLabel="Премахни" action={removeContactAction} success="Контактът е премахнат" />

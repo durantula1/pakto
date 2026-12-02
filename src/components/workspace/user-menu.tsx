@@ -35,6 +35,7 @@ type Props = {
   owner: boolean;
   /** One of PLATFORM_ADMIN_EMAILS: adds the link to /app/admin. */
   admin: boolean;
+  companyLabel?: string;
   /** `sidebar`: full-width row at the bottom of the desktop sidebar. `header`: round avatar in the mobile header. */
   variant: "sidebar" | "header";
 };
@@ -68,6 +69,7 @@ export function UserMenu({
   owner,
   admin,
   variant,
+  companyLabel = "Фирма",
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -77,7 +79,13 @@ export function UserMenu({
     { id: "/app/settings/notifications", label: "Известия", icon: Bell },
     { id: "/app/settings/privacy", label: "Данни и профил", icon: ShieldCheck },
     ...(owner
-      ? [{ id: "/app/settings/organization", label: "Фирма", icon: Building2 }]
+      ? [
+          {
+            id: "/app/settings/organization",
+            label: companyLabel,
+            icon: Building2,
+          },
+        ]
       : []),
     ...(admin
       ? [{ id: "/app/admin", label: "Админ", icon: ChartNoAxesColumn }]

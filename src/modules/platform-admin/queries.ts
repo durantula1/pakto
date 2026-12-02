@@ -297,6 +297,8 @@ export type AdminOrganizationRow = {
   id: string;
   name: string;
   ownerEmail: string | null;
+  /** "legal" for a law firm, "general" for the rest. */
+  vertical: string;
   createdAt: Date;
   members: number;
   projects: number;
@@ -308,7 +310,7 @@ export type AdminOrganizationRow = {
 /** Every company (not limited by the period), most recently active first. */
 export async function listAdminOrganizations(): Promise<AdminOrganizationRow[]> {
   const result = await rows<Record<string, unknown>>(sql`
-    select o.id, o.name, o.created_at,
+    select o.id, o.name, o.vertical, o.created_at,
       (select u.email from app.organization_members m join app.auth_users u on u.id = m.user_id
         where m.organization_id = o.id and m.role = 'owner' order by m.created_at limit 1) as owner_email,
       (select count(*) from app.organization_members m where m.organization_id = o.id and m.status = 'active') as members,
@@ -327,6 +329,7 @@ export async function listAdminOrganizations(): Promise<AdminOrganizationRow[]> 
   return result.map((row) => ({
     id: String(row.id),
     name: String(row.name),
+    vertical: String(row.vertical),
     ownerEmail: row.owner_email == null ? null : String(row.owner_email),
     createdAt: new Date(row.created_at as string),
     members: toNumber(row.members),

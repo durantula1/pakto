@@ -1,0 +1,458 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Plus } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
+import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { useVertical } from "@/components/workspace/terms-provider";
+import {
+  EventForm,
+  type EventFormOptions,
+  type EventFormValues,
+} from "@/components/calendar/event-form";
+import {
+  completeEventAction,
+  deleteEventAction,
+  postponeEventAction,
+} from "@/modules/calendar/actions";
+import {
+  eventKindLabel,
+  eventKindTone,
+  eventStatusLabels,
+  reminderLabel,
+  reminderRecipientLabels,
+} from "@/modules/calendar/labels";
+import type {
+  CalendarEventKind,
+  CalendarEventStatus,
+  ReminderRecipient,
+} from "@/db/schema";
+import { cn } from "@/lib/utils";
+
+/** What the calendar sends to the browser for one event; dates are already Sofia wall-clock strings. */
+export type EventView = {
+  id: string;
+  kind: CalendarEventKind;
+  title: string;
+  location: string | null;
+  notes: string | null;
+  date: string;
+  time: string | null;
+  endTime: string | null;
+  whenLabel: string;
+  status: CalendarEventStatus;
+  outcomeNote: string | null;
+  clientVisible: boolean;
+  assigneeUserId: string | null;
+  assigneeName: string | null;
+  projectId: string | null;
+  projectName: string | null;
+  proceedingId: string | null;
+  proceedingLabel: string | null;
+  postponedToId: string | null;
+  reminders: { minutes: number; recipient: ReminderRecipient; sent: boolean }[];
+};
+
+const sheetClassName =
+  "w-full overflow-y-auto sm:max-w-md data-[side=right]:sm:max-w-md";
+
+export function KindTag({
+  kind,
+  className,
+}: {
+  kind: CalendarEventKind;
+  className?: string;
+}) {
+  const legal = useVertical() === "legal";
+  return (
+    <span
+      className={cn(
+        "inline-flex h-5 shrink-0 items-center border px-1.5 font-mono text-3xs tracking-[0.06em] uppercase",
+        eventKindTone[kind],
+        className,
+      )}
+    >
+      {eventKindLabel(kind, legal)}
+    </span>
+  );
+}
+
+export function NewEventButton({
+  options,
+  defaults,
+  label = "Ново събитие",
+  variant = "default",
+}: {
+  options: EventFormOptions;
+  defaults?: EventFormValues;
+  label?: string;
+  variant?: "default" | "outline";
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <SheetTrigger isOpen={open} onOpenChange={setOpen}>
+      <Button
+        type="button"
+        variant={variant}
+        className="min-h-10 gap-2 px-4 font-semibold"
+      >
+        <Plus className="size-4" /> {label}
+      </Button>
+      <SheetContent side="right" className={sheetClassName}>
+        <SheetHeader className="px-6 pt-6">
+          <SheetTitle className="text-lg font-semibold">
+            Ново събитие
+          </SheetTitle>
+        </SheetHeader>
+        <div className="px-6 pb-8">
+          <EventForm
+            options={options}
+            values={defaults}
+            onDone={() => setOpen(false)}
+          />
+        </div>
+      </SheetContent>
+    </SheetTrigger>
+  );
+}
+
+/** A row in a list or a chip in the month grid; opens the event's sheet. */
+export function EventItem({
+  event,
+  options,
+  compact = false,
+  initiallyOpen = false,
+}: {
+  event: EventView;
+  options: EventFormOptions;
+  compact?: boolean;
+  initiallyOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const router = useRouter();
+  const params = useSearchParams();
+  function onOpenChange(value: boolean) {
+    setOpen(value);
+    if (!value && params.get("event") === event.id) {
+      const next = new URLSearchParams(params);
+      next.delete("event");
+      router.replace(`?${next}`, { scroll: false });
+    }
+  }
+  const muted = event.status !== "scheduled";
+  return (
+    <SheetTrigger isOpen={open} onOpenChange={onOpenChange}>
+      {compact ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className={cn(
+            "h-auto w-full justify-start gap-1 rounded-none px-1 py-0.5 text-left text-xs font-normal",
+            event.kind === "deadline" && "text-late",
+            event.kind === "hearing" && "font-semibold",
+            muted && "line-through opacity-60",
+          )}
+        >
+          <span className="font-mono">{event.time ?? "•"}</span>{" "}
+          <span className="truncate">{event.title}</span>
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          className={cn(
+            "grid h-auto w-full grid-cols-[4rem_1fr_auto] items-start gap-3 rounded-none border-b px-0 py-3 text-left font-normal whitespace-normal hover:bg-muted/50",
+            event.kind === "deadline" &&
+              event.status === "scheduled" &&
+              "bg-late/5",
+          )}
+        >
+          <span
+            className={cn(
+              "pt-0.5 font-mono text-sm",
+              event.kind === "deadline" && "font-semibold text-late",
+            )}
+          >
+            {event.time ?? "цял ден"}
+          </span>
+          <span className="min-w-0">
+            <span
+              className={cn(
+                "block font-semibold",
+                muted && "line-through opacity-60",
+              )}
+            >
+              {event.title}
+            </span>
+            <span className="block text-sm text-muted-foreground">
+              {[
+                event.proceedingLabel ?? event.projectName,
+                event.location,
+                event.assigneeName,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              {muted ? ` · ${eventStatusLabels[event.status]}` : ""}
+            </span>
+          </span>
+          <KindTag kind={event.kind} />
+        </Button>
+      )}
+      <SheetContent side="right" className={sheetClassName}>
+        <EventDetails
+          event={event}
+          options={options}
+          onClose={() => onOpenChange(false)}
+        />
+      </SheetContent>
+    </SheetTrigger>
+  );
+}
+
+function EventDetails({
+  event,
+  options,
+  onClose,
+}: {
+  event: EventView;
+  options: EventFormOptions;
+  onClose: () => void;
+}) {
+  const [mode, setMode] = useState<"view" | "edit" | "postpone" | "done">(
+    "view",
+  );
+  const legal = useVertical() === "legal";
+  const values: EventFormValues = {
+    id: event.id,
+    title: event.title,
+    kind: event.kind,
+    date: event.date,
+    time: event.time ?? "",
+    endTime: event.endTime ?? "",
+    location: event.location,
+    notes: event.notes,
+    projectId: event.projectId,
+    proceedingId: event.proceedingId,
+    assigneeUserId: event.assigneeUserId,
+    clientVisible: event.clientVisible,
+    reminders: [
+      ...new Set(
+        event.reminders
+          .filter((item) => item.recipient !== "client")
+          .map((item) => item.minutes),
+      ),
+    ],
+    remindClient: event.reminders.some((item) => item.recipient === "client"),
+  };
+  return (
+    <>
+      <SheetHeader className="px-6 pt-6">
+        <div className="flex items-center gap-2">
+          <KindTag kind={event.kind} />
+          <span className="font-mono text-2xs text-muted-foreground uppercase">
+            {eventStatusLabels[event.status]}
+          </span>
+        </div>
+        <SheetTitle className="text-xl font-bold tracking-tight">
+          {event.title}
+        </SheetTitle>
+      </SheetHeader>
+      <div className="grid gap-5 px-6 pb-8">
+        {mode === "edit" ? (
+          <EventForm options={options} values={values} onDone={onClose} />
+        ) : mode === "postpone" ? (
+          <ActionForm
+            action={postponeEventAction}
+            success="Отложено. Новото събитие е в календара."
+            onSuccess={onClose}
+            className="grid gap-4"
+          >
+            <input type="hidden" name="eventId" value={event.id} />
+            <p className="text-sm text-muted-foreground">
+              Това събитие се отбелязва като отложено и се създава ново, със
+              същите {legal ? "дело" : "проект"}, място, хора и напомняния.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="grid gap-1.5 text-sm font-medium">
+                Нова дата
+                <Input name="date" type="date" required className="h-11" />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Час
+                <Input
+                  name="time"
+                  type="time"
+                  defaultValue={event.time ?? ""}
+                  className="h-11"
+                />
+              </label>
+            </div>
+            <label className="grid gap-1.5 text-sm font-medium">
+              Защо е отложено
+              <Textarea
+                name="note"
+                rows={2}
+                maxLength={2000}
+                placeholder={
+                  legal
+                    ? "Нередовно призоваване на ответника"
+                    : "По молба на клиента"
+                }
+              />
+            </label>
+            {event.clientVisible && options.portal ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="notifyClient"
+                  defaultChecked
+                  className="size-4 accent-primary"
+                />{" "}
+                Уведоми клиента за новата дата
+              </label>
+            ) : null}
+            <ActionSubmit className="h-11">Отложи</ActionSubmit>
+          </ActionForm>
+        ) : mode === "done" ? (
+          <ActionForm
+            action={completeEventAction}
+            success="Отбелязано като проведено"
+            onSuccess={onClose}
+            className="grid gap-4"
+          >
+            <input type="hidden" name="eventId" value={event.id} />
+            <label className="grid gap-1.5 text-sm font-medium">
+              Какво стана (по желание)
+              <Textarea
+                name="note"
+                rows={3}
+                maxLength={2000}
+                placeholder={
+                  legal
+                    ? "Даден ход по същество, обявено за решаване"
+                    : "Огледът е направен"
+                }
+              />
+            </label>
+            <ActionSubmit className="h-11">
+              {event.kind === "deadline" ? "Изпълнено" : "Проведено"}
+            </ActionSubmit>
+          </ActionForm>
+        ) : (
+          <>
+            <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2 border-y py-4 text-sm">
+              <dt className="text-muted-foreground">Кога</dt>
+              <dd className="font-medium">{event.whenLabel}</dd>
+              {event.location ? (
+                <>
+                  <dt className="text-muted-foreground">Място</dt>
+                  <dd>{event.location}</dd>
+                </>
+              ) : null}
+              {event.projectName ? (
+                <>
+                  <dt className="text-muted-foreground">
+                    {legal ? "Дело" : "Проект"}
+                  </dt>
+                  <dd>
+                    <a
+                      href={`/app/projects/${event.projectId}`}
+                      className="text-blue hover:underline"
+                    >
+                      {event.projectName}
+                    </a>
+                  </dd>
+                </>
+              ) : null}
+              {event.proceedingLabel ? (
+                <>
+                  <dt className="text-muted-foreground">Производство</dt>
+                  <dd>{event.proceedingLabel}</dd>
+                </>
+              ) : null}
+              <dt className="text-muted-foreground">За кого</dt>
+              <dd>{event.assigneeName ?? "Целия екип"}</dd>
+              <dt className="text-muted-foreground">Напомняния</dt>
+              <dd>
+                {event.reminders.length
+                  ? event.reminders.map((item) => (
+                      <span
+                        key={`${item.minutes}-${item.recipient}`}
+                        className="block"
+                      >
+                        {reminderLabel(item.minutes)} ·{" "}
+                        {reminderRecipientLabels[item.recipient].toLowerCase()}
+                        {item.sent ? " ✓" : ""}
+                      </span>
+                    ))
+                  : "Няма"}
+              </dd>
+              {event.clientVisible ? (
+                <>
+                  <dt className="text-muted-foreground">Клиентът</dt>
+                  <dd>Вижда го в портала</dd>
+                </>
+              ) : null}
+            </dl>
+            {event.notes ? (
+              <p className="whitespace-pre-wrap text-sm">{event.notes}</p>
+            ) : null}
+            {event.outcomeNote ? (
+              <p className="border-l-2 border-ink pl-3 text-sm">
+                <b>{eventStatusLabels[event.status]}:</b> {event.outcomeNote}
+              </p>
+            ) : null}
+            {event.status === "scheduled" ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  onPress={() => setMode("done")}
+                  className="h-11"
+                >
+                  {event.kind === "deadline" ? "Изпълнено" : "Проведено"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onPress={() => setMode("postpone")}
+                  className="h-11"
+                >
+                  Отложено за…
+                </Button>
+              </div>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onPress={() => setMode("edit")}
+              >
+                Редактирай
+              </Button>
+              <ActionForm
+                action={deleteEventAction}
+                success="Събитието е изтрито"
+                onSuccess={onClose}
+              >
+                <input type="hidden" name="eventId" value={event.id} />
+                <ActionSubmit variant="outline" className="text-late">
+                  Изтрий
+                </ActionSubmit>
+              </ActionForm>
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

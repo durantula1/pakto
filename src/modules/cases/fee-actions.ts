@@ -1,0 +1,279 @@
+"use server";
+
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import "@/lib/zod-messages";
+
+import { getDatabase } from "@/db";
+import {
+  organizations,
+  paymentInstallments,
+  projectReceipts,
+  timelineEvents,
+} from "@/db/schema";
+import { attempt, type ActionResult } from "@/lib/action-result";
+import { requireProjectCapability } from "@/lib/authz/project-access";
+import { requireTenantContext } from "@/lib/authz/tenant-context";
+import { formatAmount } from "@/lib/money";
+import { getPortalSession } from "@/modules/change-portal/session";
+import { sofiaToday } from "@/modules/finance/queries";
+import { sendClientEmail } from "@/modules/notifications/client";
+import { notifyProjectStaff } from "@/modules/notifications/staff";
+import { createOrRotatePortalLinkAction } from "@/modules/change-portal/staff-actions";
+import { requireActiveProject } from "@/modules/projects/lifecycle";
+import { recordReceiptAction } from "@/modules/projects/operations";
+
+/**
+ * A law firm's fees, as simple as a list: a fee is a case installment with a name and an amount.
+ * The firm can ask the client to confirm the open ones; the client says yes from the portal.
+ */
+
+const uuid = z.uuid();
+const amount = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\s/g, "").replace(",", "."))
+  .pipe(
+    z
+      .string()
+      .regex(
+        /^\d{1,10}(\.\d{1,2})?$/,
+        "Въведете сума, например 1200 или 1200,50.",
+      ),
+  )
+  .refine((value) => Number(value) > 0, "Сумата трябва да е над нула.");
+
+function refresh(projectId: string) {
+  revalidatePath(`/app/projects/${projectId}`);
+  revalidatePath("/app/finance");
+}
+
+export async function addFeeAction(formData: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const data = z
+      .object({
+        projectId: uuid,
+        title: z
+          .string()
+          .trim()
+          .min(2, "Напишете за какво е хонорарът.")
+          .max(180),
+        amount,
+        dueOn: z.union([z.literal(""), z.iso.date()]).optional(),
+      })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    await requireProjectCapability(context, data.projectId, "payment");
+    await requireActiveProject(context.organizationId, data.projectId, {
+      allowCompleted: true,
+    });
+    const [organization] = await getDatabase()
+      .select({ currency: organizations.defaultCurrency })
+      .from(organizations)
+      .where(eq(organizations.id, context.organizationId))
+      .limit(1);
+    await getDatabase()
+      .insert(paymentInstallments)
+      .values({
+        organizationId: context.organizationId,
+        projectId: data.projectId,
+        offerId: null,
+        milestoneId: null,
+        kind: "other",
+        title: data.title,
+        amount: data.amount,
+        currency: organization?.currency ?? "EUR",
+        dueOn: data.dueOn || sofiaToday(),
+        createdBy: context.userId,
+      });
+    refresh(data.projectId);
+  }, "Хонорарът не беше добавен.");
+}
+
+/** "Платен": the whole rest of the fee, received today by bank transfer. */
+export async function markFeePaidAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  const { projectId, installmentId } = z
+    .object({ projectId: uuid, installmentId: uuid })
+    .parse(Object.fromEntries(formData));
+  const context = await requireTenantContext();
+  const [row] = await getDatabase()
+    .select({
+      amount: paymentInstallments.amount,
+      received: sql<string>`coalesce((select sum(${projectReceipts.amount}) from ${projectReceipts} where ${projectReceipts.installmentId} = ${paymentInstallments.id}), 0)::text`,
+    })
+    .from(paymentInstallments)
+    .where(
+      and(
+        eq(paymentInstallments.id, installmentId),
+        eq(paymentInstallments.projectId, projectId),
+        eq(paymentInstallments.organizationId, context.organizationId),
+      ),
+    )
+    .limit(1);
+  if (!row) return { error: "Хонорарът не е намерен." };
+  const rest = Number(row.amount) - Number(row.received);
+  if (rest <= 0) return { error: "Хонорарът вече е платен." };
+  const form = new FormData();
+  form.set("projectId", projectId);
+  form.set("installmentId", installmentId);
+  form.set("kind", "other");
+  form.set("amount", rest.toFixed(2));
+  form.set("method", "bank");
+  form.set("receivedOn", sofiaToday());
+  form.set("allowOverpay", "1");
+  return recordReceiptAction(form);
+}
+
+export async function deleteFeeAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const { projectId, installmentId } = z
+      .object({ projectId: uuid, installmentId: uuid })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    await requireProjectCapability(context, projectId, "payment");
+    await getDatabase().transaction(async (tx) => {
+      const [receipt] = await tx
+        .select({ id: projectReceipts.id })
+        .from(projectReceipts)
+        .where(eq(projectReceipts.installmentId, installmentId))
+        .limit(1);
+      if (receipt)
+        throw new Error("По този хонорар има плащане и не може да се изтрие.");
+      const [removed] = await tx
+        .delete(paymentInstallments)
+        .where(
+          and(
+            eq(paymentInstallments.id, installmentId),
+            eq(paymentInstallments.projectId, projectId),
+            eq(paymentInstallments.organizationId, context.organizationId),
+            isNull(paymentInstallments.clientConfirmedAt),
+          ),
+        )
+        .returning({ id: paymentInstallments.id });
+      if (!removed)
+        throw new Error("Потвърден от клиента хонорар не се изтрива.");
+    });
+    refresh(projectId);
+  }, "Хонорарът не беше изтрит.");
+}
+
+/** Asks the client, by email, to confirm every fee of the case they have not confirmed yet. */
+export async function requestFeeConfirmationAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const { projectId } = z
+      .object({ projectId: uuid })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    await requireProjectCapability(context, projectId, "payment");
+    if (context.features.portalMode === "off")
+      throw new Error("Клиентският портал е изключен в настройките.");
+    const db = getDatabase();
+    const where = and(
+      eq(paymentInstallments.projectId, projectId),
+      eq(paymentInstallments.organizationId, context.organizationId),
+      isNull(paymentInstallments.offerId),
+      isNull(paymentInstallments.clientConfirmedAt),
+    );
+    const open = await db
+      .select({
+        title: paymentInstallments.title,
+        amount: paymentInstallments.amount,
+      })
+      .from(paymentInstallments)
+      .where(where);
+    if (!open.length)
+      throw new Error("Няма хонорари, които чакат потвърждение.");
+    // The client's personal link is made here if the case has none yet: one click, not two.
+    const link = new FormData();
+    link.set("projectId", projectId);
+    const linked = await createOrRotatePortalLinkAction(link);
+    if (linked?.error) throw new Error(linked.error);
+    const total = open.reduce((sum, item) => sum + Number(item.amount), 0);
+    const sent = await sendClientEmail(projectId, {
+      subject: `Хонорар за потвърждение · ${formatAmount(total.toFixed(2))} €`,
+      intro:
+        "Моля, прегледайте хонорара по делото и го потвърдете от личния си линк.",
+      facts: open.map(
+        (item) =>
+          [item.title, `${formatAmount(item.amount)} €`] as [string, string],
+      ),
+      cta: "Прегледайте и потвърдете",
+    });
+    if (!sent)
+      throw new Error(
+        "Клиентът няма имейл. Добавете го от бутона с името му горе вдясно.",
+      );
+    await db
+      .update(paymentInstallments)
+      .set({ confirmationRequestedAt: new Date(), updatedAt: new Date() })
+      .where(where);
+    await db
+      .insert(timelineEvents)
+      .values({
+        organizationId: context.organizationId,
+        projectId,
+        actorType: "staff",
+        actorId: context.userId,
+        eventType: "fees_sent",
+        visibility: "client",
+        metadata: { count: open.length, total: total.toFixed(2) },
+      });
+    refresh(projectId);
+  }, "Хонорарът не беше изпратен.");
+}
+
+/** The client confirms every fee the firm asked about. */
+export async function confirmFeesAction(input: {
+  projectPublicId: string;
+}): Promise<ActionResult> {
+  return attempt(async () => {
+    const { projectPublicId } = z
+      .object({ projectPublicId: z.uuid() })
+      .parse(input);
+    const session = await getPortalSession(projectPublicId);
+    if (!session)
+      throw new Error("Линкът е изтекъл. Отворете делото отново от имейла.");
+    const db = getDatabase();
+    const confirmed = await db
+      .update(paymentInstallments)
+      .set({ clientConfirmedAt: new Date(), updatedAt: new Date() })
+      .where(
+        and(
+          eq(paymentInstallments.projectId, session.projectId),
+          eq(paymentInstallments.organizationId, session.organizationId),
+          isNull(paymentInstallments.clientConfirmedAt),
+          sql`${paymentInstallments.confirmationRequestedAt} is not null`,
+        ),
+      )
+      .returning({ amount: paymentInstallments.amount });
+    if (!confirmed.length) return;
+    const total = confirmed.reduce((sum, item) => sum + Number(item.amount), 0);
+    await db
+      .insert(timelineEvents)
+      .values({
+        organizationId: session.organizationId,
+        projectId: session.projectId,
+        actorType: "portal_contact",
+        actorId: session.contactId,
+        eventType: "fees_confirmed",
+        visibility: "client",
+        metadata: { count: confirmed.length, total: total.toFixed(2) },
+      });
+    await notifyProjectStaff(db, {
+      organizationId: session.organizationId,
+      projectId: session.projectId,
+      eventType: "client_fees_confirmed",
+      title: `${session.contactName} потвърди хонорара`,
+      body: `${formatAmount(total.toFixed(2))} € · ${session.projectName}`,
+      href: `/app/projects/${session.projectId}?tab=payments`,
+    });
+    revalidatePath(`/portal/${projectPublicId}`);
+  }, "Потвърждението не беше записано.");
+}
