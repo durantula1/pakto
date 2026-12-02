@@ -44,6 +44,7 @@ const navLinks = [
   { href: "/", label: "Начало" },
   { href: "#problem", label: "Проблемът" },
   { href: "#vazmozhnosti", label: "Възможности" },
+  { href: "#klientat", label: "Клиентът" },
   { href: "#taina", label: "Тайна" },
   { href: "#ceni", label: "Цени" },
   { href: "/faq", label: "Въпроси" },
@@ -108,7 +109,7 @@ export default function LawFirmsPage() {
             </span>
             <h1>
               Пропуснат срок не се поправя.{" "}
-              <span className="adv-blue">Pakto Ви пише преди него.</span>
+              <span className="adv-blue">Pakto Ви напомня преди него.</span>
             </h1>
             <p>
               Заседанията, сроковете и документите на кантората, подредени по
@@ -230,16 +231,100 @@ export default function LawFirmsPage() {
 
         <LegalBento />
 
+        <section id="klientat" className="sec">
+          <Head
+            num="03 / Клиентът"
+            title="Клиентът знае какво става. И не Ви звъни."
+            text="Получава личен линк по имейл. Без регистрация и без парола вижда своето дело, документите и хонорара, които сте му изпратили."
+          />
+          <div className="adv-client">
+            <div className="adv-client-phone" aria-hidden="true">
+              <div className="adv-client-screen">
+                <span className="adv-client-firm">Стоянова и партньори</span>
+                <b className="adv-client-title">Вашето дело</b>
+                <span className="adv-client-no">гр.д. 1482/2026 · СРС</span>
+                <div className="adv-client-card">
+                  <span>Следващо заседание</span>
+                  <b className="blue">14 януари, 10:30</b>
+                  <span className="plain">СРС, зала 12</span>
+                </div>
+                <div className="adv-client-card">
+                  <span>Хонорар за потвърждение</span>
+                  <div className="adv-client-fee">
+                    <span>Представителство, I инстанция</span>
+                    <b>1 800 €</b>
+                  </div>
+                  <span className="adv-client-btn">Потвърждавам хонорара</span>
+                </div>
+                <div className="adv-client-card">
+                  <span>Документи</span>
+                  <div className="adv-client-doc">
+                    <span>Протокол 26.11.pdf</span>
+                    <span>от кантората</span>
+                  </div>
+                  <div className="adv-client-doc">
+                    <span>Договор за наем.pdf</span>
+                    <span>качен от Вас</span>
+                  </div>
+                  <span className="adv-client-up">+ Качете документ</span>
+                </div>
+              </div>
+            </div>
+            <ol className="adv-client-list">
+              <li>
+                <span>01</span>
+                <div>
+                  <h3>Вижда делото си</h3>
+                  <p>
+                    Производствата и номерата им, и заседанията, които отметнете
+                    „Клиентът го вижда“. Нищо вътрешно не излиза.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span>02</span>
+                <div>
+                  <h3>Потвърждава хонорара</h3>
+                  <p>
+                    Изпращате го с едно натискане. Клиентът го потвърждава от
+                    линка, а Вие виждате датата и часа на потвърждението.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span>03</span>
+                <div>
+                  <h3>Праща документи сам</h3>
+                  <p>
+                    Качва договори и снимки в делото, вместо да ги пръска по
+                    имейли. Вие получавате известие.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span>04</span>
+                <div>
+                  <h3>Не пропуска срещата</h3>
+                  <p>
+                    Ако изберете, ден преди събитието получава напомняне по
+                    имейл. Линкът можете да спрете по всяко време.
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </section>
+
         <section id="taina" className="sec">
           <Head
-            num="03 / Тайна"
+            num="04 / Тайна"
             title="Делата на кантората са само Ваши."
             text="Нищо не излиза извън кантората, докато не решите да го споделите."
           />
           <Rows rows={secrecy} label="Данни" />
         </section>
 
-        <Pricing num="04 / Цени" legal />
+        <Pricing num="05 / Цени" legal />
 
         <section id="beta" className="final adv-final">
           <div className="adv-final-in">

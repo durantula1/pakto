@@ -2480,3 +2480,33 @@ html:has(.ys) {
 .ys .ui .ur.lp-key b:last-child { color: var(--blue); font-family: var(--font-mono); font-size: 0.85rem; }
 .ys .lp .ui { font-size: 1rem; }
 .ys .lp .ui .uh, .ys .lp .ui .ur { padding: 0.85rem 1.1rem; }
+
+/* /advokati "03 / Клиентът": the client's private link on a phone and what the client can do. */
+.ys .adv-client { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4rem; align-items: center; padding: 1.5rem 2rem 4rem; }
+.ys .adv-client-phone { justify-self: center; width: 19rem; padding: 0.6rem; background: var(--ink); border-radius: 2.4rem; transform: rotate(-2deg); }
+.ys .adv-client-screen { display: flex; flex-direction: column; gap: 0.2rem; padding: 2rem 1rem 1.2rem; background: var(--paper); border-radius: 1.9rem; color: var(--ink); }
+.ys .adv-client-firm { font-family: var(--font-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--g); }
+.ys .adv-client-title { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; }
+.ys .adv-client-no { font-family: var(--font-mono); font-size: 0.68rem; color: var(--g); }
+.ys .adv-client-card { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.8rem; padding: 0.75rem 0.85rem; background: #fff; border: 1px solid var(--ink); }
+.ys .adv-client-card > span:first-child { font-family: var(--font-mono); font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--g); }
+.ys .adv-client-card .blue { color: var(--blue); font-size: 1.1rem; }
+.ys .adv-client-card .plain { font-size: 0.78rem; }
+.ys .adv-client-fee, .ys .adv-client-doc { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.8rem; }
+.ys .adv-client-fee b { font-family: var(--font-mono); white-space: nowrap; }
+.ys .adv-client-doc { padding: 0.3rem 0; border-bottom: 1px solid #e5e3dc; }
+.ys .adv-client-doc span:last-child { color: var(--g); font-size: 0.7rem; white-space: nowrap; }
+.ys .adv-client-btn { margin-top: 0.4rem; padding: 0.55rem; background: var(--blue); color: #fff; font-size: 0.8rem; font-weight: 600; text-align: center; }
+.ys .adv-client-up { margin-top: 0.4rem; padding: 0.45rem; border: 1px dashed var(--ink); font-size: 0.76rem; font-weight: 600; text-align: center; }
+.ys .adv-client-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); }
+.ys .adv-client-list li { display: flex; gap: 1rem; padding: 1.6rem 1.4rem; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background: var(--card); }
+.ys .adv-client-list li > span { font-family: var(--font-mono); font-size: 0.8rem; color: var(--blue); padding-top: 0.3rem; }
+.ys .adv-client-list h3 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 0.5rem; }
+.ys .adv-client-list p { color: var(--g); font-size: 0.95rem; line-height: 1.5; }
+@media (max-width: 64rem) {
+  .ys .adv-client { grid-template-columns: 1fr; gap: 3rem; padding: 2rem 1.1rem 3rem; }
+}
+@media (max-width: 36rem) {
+  .ys .adv-client-list { grid-template-columns: 1fr; }
+  .ys .adv-client-phone { width: 17rem; }
+}
