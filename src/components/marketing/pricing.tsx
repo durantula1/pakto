@@ -56,9 +56,12 @@ const plans = [
   },
 ] as const;
 
-/** /advokati speaks to the firm as "Вие" and in its words (дела, предложения за хонорар). */
+/**
+ * /advokati speaks to the firm as "Вие" and in its words. Law firms are limited by users, not by
+ * cases (Mitko, 02.12.2026): every plan has unlimited cases. An empty string hides the line.
+ */
 const legalItems: Record<string, string> = {
-  "Работиш по 2 проекта едновременно": "Водите 2 дела едновременно",
+  "Работиш по 2 проекта едновременно": "Неограничен брой дела",
   "Клиентът потвърждава офертата с код от имейл":
     "Клиентът потвърждава хонорара с едно натискане",
   "Договорените цени и срокове остават записани":
@@ -71,7 +74,7 @@ const legalItems: Record<string, string> = {
     "Производства, изчисляване на срокове и хранилище за файлове",
   "До 20 често ползвани позиции за по-бързи оферти":
     "Заседанията и в Google или Apple календара",
-  "Неограничен брой проекти и дела": "Неограничен брой дела",
+  "Неограничен брой проекти и дела": "",
   "Задачи за екипа и екран с това, което предстои днес":
     "Общ календар на кантората за целия екип",
   "Вноските и плащанията по всеки проект":
@@ -159,12 +162,14 @@ export function Pricing({
               </p>
               <p className="lbl pr-incl">{plan.included}</p>
               <ul>
-                {plan.items.map(([text, strong]) => (
-                  <li key={text} className={strong ? "new" : undefined}>
-                    <Check className="size-4" />
-                    {legal ? (legalItems[text] ?? text) : text}
-                  </li>
-                ))}
+                {plan.items
+                  .filter(([text]) => !legal || legalItems[text] !== "")
+                  .map(([text, strong]) => (
+                    <li key={text} className={strong ? "new" : undefined}>
+                      <Check className="size-4" />
+                      {legal ? (legalItems[text] ?? text) : text}
+                    </li>
+                  ))}
               </ul>
             </article>
           ))}

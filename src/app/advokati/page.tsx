@@ -8,7 +8,7 @@ import { AuthHint } from "@/components/marketing/auth-hint";
 import { LegalBento } from "@/components/marketing/legal-bento";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
 import { Pricing } from "@/components/marketing/pricing";
-import { SiteFooter, SubpageHeader } from "@/components/marketing/site-chrome";
+import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
 
 export const metadata: Metadata = {
   title: "Pakto за адвокатски кантори",
@@ -62,6 +62,15 @@ const secrecy: [string, string, string][] = [
   ],
 ];
 
+const navLinks = [
+  { href: "/", label: "Начало" },
+  { href: "#problem", label: "Проблемът" },
+  { href: "#vazmozhnosti", label: "Възможности" },
+  { href: "#taina", label: "Тайна" },
+  { href: "#ceni", label: "Цени" },
+  { href: "/faq", label: "Въпроси" },
+];
+
 function Rows({
   rows,
   label,
@@ -105,7 +114,14 @@ export default function LawFirmsPage() {
     <>
       <AuthHint />
       <main className="ys">
-        <SubpageHeader />
+        <SiteNav
+          links={navLinks}
+          signup={
+            <LegalSignupLink className="mf-when-out btn ink sm">
+              Започнете безплатно
+            </LegalSignupLink>
+          }
+        />
 
         <section className="adv-hero pad">
           <div className="adv-hero-copy">
@@ -143,52 +159,79 @@ export default function LawFirmsPage() {
             </ul>
           </div>
 
-          <div className="adv-today" aria-hidden="true">
-            <div className="adv-today-top">
-              <span>Днес · сряда, 9 декември</span>
-              <span>Кантора</span>
+          <div className="adv-stage" aria-hidden="true">
+            <div className="adv-mail">
+              <span className="adv-mail-from">
+                <b>Pakto</b> · до адв. Стоянова · 07:30
+              </span>
+              <b>Утре изтича срок: Отговор на исковата молба</b>
+              <span>т.д. 88/2026 · СГС · 3 търговско отделение</span>
             </div>
-            <div className="adv-today-stats">
-              <div>
-                <span>Днес</span>
-                <b>3</b>
+
+            <div className="adv-today">
+              <div className="adv-today-top">
+                <span>Днес · сряда, 9 декември</span>
+                <span>Стоянова и партньори</span>
               </div>
-              <div className="late">
-                <span>Срокове до 7 дни</span>
-                <b>4</b>
+              <div className="adv-today-stats">
+                <div>
+                  <span>Днес</span>
+                  <b>3</b>
+                </div>
+                <div className="late">
+                  <span>Срокове до 7 дни</span>
+                  <b>4</b>
+                </div>
+                <div>
+                  <span>Активни дела</span>
+                  <b>38</b>
+                </div>
               </div>
-              <div>
-                <span>Активни дела</span>
-                <b>38</b>
+              <ul>
+                <li>
+                  <span className="mono">09:30</span>
+                  <span className="tag h">Заседание</span>
+                  <span>
+                    гр.д. 1482/2026 · СРС<small>зала 12 · адв. Стоянова</small>
+                  </span>
+                </li>
+                <li>
+                  <span className="mono">14:00</span>
+                  <span className="tag m">Среща</span>
+                  <span>
+                    Иван Петров<small>подписване на пълномощно</small>
+                  </span>
+                </li>
+                <li className="late">
+                  <span className="mono">цял ден</span>
+                  <span className="tag s">Срок</span>
+                  <span>
+                    Становище по експертизата
+                    <small>гр.д. 1482/2026 · изтича днес</small>
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="adv-phone">
+              <div className="adv-phone-in">
+                <span className="adv-phone-firm">Стоянова и партньори</span>
+                <b className="adv-phone-title">Вашето дело</b>
+                <span className="adv-phone-no">гр.д. 1482/2026 · СРС</span>
+                <div className="adv-phone-next">
+                  <span>Следващо заседание</span>
+                  <b>14 януари</b>
+                  <span>10:30 · зала 12</span>
+                </div>
+                <div className="adv-phone-fee">
+                  <span>Хонорар · I инстанция</span>
+                  <b>1 800 €</b>
+                  <span className="adv-phone-btn">Потвърждавам хонорара</span>
+                </div>
               </div>
             </div>
-            <ul>
-              <li>
-                <span className="mono">09:30</span>
-                <span className="tag h">Заседание</span>
-                <span>
-                  гр.д. 1482/2026 · СРС<small>зала 12 · адв. Стоянова</small>
-                </span>
-              </li>
-              <li>
-                <span className="mono">14:00</span>
-                <span className="tag m">Среща</span>
-                <span>
-                  Иван Петров<small>подписване на пълномощно</small>
-                </span>
-              </li>
-              <li className="late">
-                <span className="mono">цял ден</span>
-                <span className="tag s">Срок</span>
-                <span>
-                  Отговор на исковата молба
-                  <small>т.д. 88/2026 · СГС · изтича днес</small>
-                </span>
-              </li>
-            </ul>
-            <div className="adv-today-foot">
-              <i /> Напомняне изпратено на адв. Стоянова · 1 ден преди
-            </div>
+
+            <span className="adv-stamp">✓ Потвърден 18:04</span>
           </div>
         </section>
 

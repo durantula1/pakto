@@ -12,8 +12,11 @@ import { productDefinition } from "@/lib/seo/site";
  */
 export function SiteNav({
   links = [],
+  signup,
 }: {
   links?: { href: string; label: string }[];
+  /** Replaces the visitor's sign-up button (the law-firm page uses its own). */
+  signup?: React.ReactNode;
 }) {
   return (
     <header className="nav">
@@ -48,13 +51,15 @@ export function SiteNav({
           <Link href="/app" className="mf-when-in btn ink sm">
             Към проектите
           </Link>
-          <Link
-            href="/sign-up"
-            prefetch={false}
-            className="mf-when-out btn ink sm"
-          >
-            Започни безплатно
-          </Link>
+          {signup ?? (
+            <Link
+              href="/sign-up"
+              prefetch={false}
+              className="mf-when-out btn ink sm"
+            >
+              Започни безплатно
+            </Link>
+          )}
         </div>
       </div>
     </header>
