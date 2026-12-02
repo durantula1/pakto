@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { LegalSignupLink } from "./legal-signup-link";
 import { ArrowRight } from "lucide-react";
 
 /**
@@ -7,27 +6,20 @@ import { ArrowRight } from "lucide-react";
  * (chosen by Mitko 01.12.2026, mockup legal/src/nachalna-bento.html). Each tile shows the real
  * screen in miniature instead of an icon.
  */
-export function LegalBento({ num }: { num: string }) {
+export function LegalBento() {
   return (
-    <section id="advokati" className="sec lb">
+    <section id="vazmozhnosti" className="sec lb">
       <div className="g12 sh">
-        <div className="num lbl">{num}</div>
-        <h2 className="rv">
-          Адвокат ли си? <span className="lb-blue">Pakto води и дела.</span>
+        <div className="num lbl">02 / Възможности</div>
+        <h2>
+          Всичко за кантората. <span className="lb-blue">На едно място.</span>
         </h2>
-        <p className="rv">
+        <p>
           Календар със заседания и срокове, напомняния по имейл, досие и файлове
-          за всяко дело и личен линк за клиента. Включваш само каквото ти
+          за всяко дело и личен линк за клиента. Включвате само каквото Ви
           трябва.
         </p>
       </div>
-      <div className="lb-ctas pad">
-        <Link href="/advokati" className="btn p">
-          Виж Pakto за адвокати <ArrowRight className="size-4" />
-        </Link>
-        <LegalSignupLink className="btn">Започни като кантора</LegalSignupLink>
-      </div>
-
       <div className="lb-grid">
         <div className="lb-t lb-white lb-c7 lb-r2">
           <span className="lb-n">
@@ -86,7 +78,7 @@ export function LegalBento({ num }: { num: string }) {
             <span>02 · Сутрешен имейл</span>
             <span>пусни / спри</span>
           </span>
-          <h3>Денят ти в 7:30.</h3>
+          <h3>Денят Ви в 7:30.</h3>
           <div className="lb-viz lb-mail" aria-hidden="true">
             <div className="lb-mh">Днес и утре · вторник, 8 декември</div>
             <div className="lb-row">
@@ -108,7 +100,7 @@ export function LegalBento({ num }: { num: string }) {
             <span>03 · Напомняния</span>
             <span>по имейл</span>
           </span>
-          <h3>Напомня на теб, на колегата и на клиента.</h3>
+          <h3>Напомня на Вас, на колегата и на клиента.</h3>
           <div className="lb-viz lb-rem" aria-hidden="true">
             <div>
               <span>1 седмица преди срока</span>
@@ -184,7 +176,7 @@ export function LegalBento({ num }: { num: string }) {
           <span className="lb-n">
             <span>06 · Абонамент</span>
           </span>
-          <h3>В календара на телефона ти.</h3>
+          <h3>В календара на телефона Ви.</h3>
           <p>
             Един личен адрес и заседанията се виждат в Google или Apple
             календар.
@@ -238,7 +230,7 @@ export function LegalBento({ num }: { num: string }) {
             <span>09 · Модули</span>
             <span>Настройки</span>
           </span>
-          <h3>Включваш само нужното.</h3>
+          <h3>Включвате само нужното.</h3>
           <div className="lb-viz lb-tg" aria-hidden="true">
             <div>
               <span>Календар</span>
@@ -305,6 +297,29 @@ export function LegalBento({ num }: { num: string }) {
             </div>
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** The small "Адвокат ли си?" band on the home page; everything else for law firms is on /advokati. */
+export function LegalTeaser() {
+  return (
+    <section id="advokati" className="pad lt">
+      <div className="lt-box">
+        <div>
+          <span className="lbl">За адвокати</span>
+          <h2>
+            Адвокат ли си? <span className="lb-blue">Pakto води и дела.</span>
+          </h2>
+          <p>
+            Заседания и срокове с напомняния, досие и файлове за всяко дело и
+            личен линк за клиента.
+          </p>
+        </div>
+        <Link href="/advokati" className="btn p">
+          Виж Pakto за адвокати <ArrowRight className="size-4" />
+        </Link>
       </div>
     </section>
   );

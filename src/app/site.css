@@ -2374,3 +2374,14 @@ html:has(.ys) {
   .ys .adv-hero { padding-top: 2.5rem; }
   .ys .adv-ctas { flex-direction: column; }
 }
+
+/* Home page: the small "Адвокат ли си?" band that leads to /advokati. */
+.ys .lt { padding-top: 5rem; }
+.ys .lt-box { display: flex; align-items: center; justify-content: space-between; gap: 2rem; border: 1px solid var(--ink); background: #fff; padding: 2rem 2.25rem; }
+.ys .lt-box h2 { font-size: clamp(1.8rem, 3.4vw, 3rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin: 0.6rem 0 0.75rem; }
+.ys .lt-box p { color: var(--g); max-width: 40rem; }
+.ys .lt-box .btn { flex-shrink: 0; }
+@media (max-width: 48rem) {
+  .ys .lt { padding-top: 3.5rem; }
+  .ys .lt-box { flex-direction: column; align-items: stretch; padding: 1.5rem 1.25rem; }
+}

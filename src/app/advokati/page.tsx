@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import "../site.css";
 
 import { AuthHint } from "@/components/marketing/auth-hint";
+import { LegalBento } from "@/components/marketing/legal-bento";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
 import { Pricing } from "@/components/marketing/pricing";
 import { SiteFooter, SubpageHeader } from "@/components/marketing/site-chrome";
@@ -40,70 +41,6 @@ const problems: [string, string, string][] = [
     "04",
     "„Кой колега ходи утре в Районния?“",
     "Всяко заседание има отговорник и той получава напомняне. А в 7:30 сутринта всеки получава „Днес и утре“.",
-  ],
-];
-
-const calendar: [string, string, string][] = [
-  [
-    "А",
-    "Заседания, срокове, срещи, задачи",
-    "Седмичен и месечен изглед, „Всички“ или „Моите“. Всяко събитие е вързано с делото и производството си.",
-  ],
-  [
-    "Б",
-    "Напомняния по имейл",
-    "На Вас, на отговорника или на клиента: седмица, ден, два часа или час преди събитието.",
-  ],
-  [
-    "В",
-    "Отложено заседание",
-    "Отбелязвате новата дата с едно действие. Старото заседание остава в историята, а клиентът може да получи имейл.",
-  ],
-  [
-    "Г",
-    "Google или Apple Календар",
-    "Абонирате се с един личен линк и събитията на кантората се появяват и в календара на телефона Ви.",
-  ],
-];
-
-const dossier: [string, string, string][] = [
-  [
-    "А",
-    "Производства",
-    "Едно дело може да мине през няколко инстанции. За всяка пазите съд, номер, състав и статус.",
-  ],
-  [
-    "Б",
-    "Срочник",
-    "Въвеждате датата на връчване, а Pakto смята последния ден по ГПК, АПК или НПК, с почивните и празничните дни, и го слага в календара.",
-  ],
-  [
-    "В",
-    "Файлове",
-    "Папки, версии на един документ, снимка с телефона и архив на цялото дело с едно сваляне.",
-  ],
-  [
-    "Г",
-    "Какво вижда клиентът",
-    "Всеки документ е вътрешен, докато не решите да го споделите.",
-  ],
-];
-
-const client: [string, string, string][] = [
-  [
-    "01",
-    "Личен линк, без регистрация",
-    "Клиентът вижда само своето дело и само документите, които сте споделили.",
-  ],
-  [
-    "02",
-    "Знае кога е следващото заседание",
-    "И получава напомняне, ако сте го включили за него.",
-  ],
-  [
-    "03",
-    "Изпраща документи сам",
-    "Качва ги от линка си, те отиват в папка „От клиента“, а Вие получавате известие.",
   ],
 ];
 
@@ -190,7 +127,7 @@ export default function LawFirmsPage() {
             <LegalSignupLink className="btn p">
               Започнете безплатно <ArrowRight className="size-4" />
             </LegalSignupLink>
-            <Link href="#kalendar" className="btn">
+            <Link href="#vazmozhnosti" className="btn">
               Вижте как работи
             </Link>
           </div>
@@ -210,51 +147,18 @@ export default function LawFirmsPage() {
           <Rows rows={problems} label="Проблеми и решения" />
         </section>
 
-        <section id="kalendar" className="sec">
-          <Head
-            num="02 / Календар"
-            title="Календар, който знае за делата."
-            text="Заседания, срокове и срещи с клиенти в една седмица. Пуска се от настройките на кантората."
-          />
-          <Rows rows={calendar} label="Календар" />
-        </section>
-
-        <section id="dosie" className="sec">
-          <Head
-            num="03 / Досие"
-            title="Всичко по делото, на едно място."
-            text="Съд, номер, състав, производства, срокове и файлове. Делото е папка, която не се губи."
-          />
-          <Rows rows={dossier} label="Досие" />
-        </section>
-
-        <section id="klient" className="sec">
-          <Head
-            num="04 / Клиентът"
-            title="Спокоен клиент, по-малко обаждания."
-            text="Клиентът няма акаунт и парола. Отваря делото си от линк, който Вие му изпращате."
-          />
-          <Rows rows={client} label="Клиентът" />
-        </section>
-
-        <section id="honorar" className="sec">
-          <Head
-            num="05 / Хонорар · по избор"
-            title="Договорен хонорар, без недоразумения."
-            text="Ако желаете, изпращате предложение за хонорар. Клиентът го приема от линка си, а приемането остава записано с дата и час. Не Ви трябва? Изключвате го от настройките."
-          />
-        </section>
+        <LegalBento />
 
         <section id="taina" className="sec">
           <Head
-            num="06 / Тайна"
+            num="03 / Тайна"
             title="Делата на кантората са само Ваши."
             text="Адвокатската тайна е и наша грижа. Ето какво правим с данните."
           />
           <Rows rows={secrecy} label="Данни" />
         </section>
 
-        <Pricing num="07 / Цени" legal />
+        <Pricing num="04 / Цени" legal />
 
         <section id="beta" className="final">
           <div className="in">
