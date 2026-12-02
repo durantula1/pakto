@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import { completeOnboardingAction } from "@/modules/organizations/actions";
 import { useKeepFormValues } from "@/lib/use-keep-form-values";
+import { setSignupProfile } from "./signup-profile";
 
 /** The ways of working offered at sign-up, with firms a visitor can recognise themselves in. */
 const profiles = [
@@ -93,6 +94,7 @@ export function OnboardingForm({ defaultName }: { defaultName: string }) {
                   name="profile"
                   value={profile.value}
                   defaultChecked={preset === profile.value}
+                  onChange={(event) => setSignupProfile(event.target.value)}
                   required
                   className="mt-1 size-4 shrink-0 accent-primary"
                 />
