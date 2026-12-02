@@ -1,0 +1,89 @@
+import { CalendarDays, FileText } from "lucide-react";
+
+import { ClientUpload } from "@/components/portal/client-upload";
+import { dateWithTime } from "@/lib/dates";
+import { eventKindLabel } from "@/modules/calendar/labels";
+import { instanceLabels, proceedingStatusLabels } from "@/modules/cases/labels";
+import { formatBytes } from "@/modules/documents/config";
+import type { CaseFile } from "@/modules/cases/queries";
+import type { CalendarEvent } from "@/modules/calendar/queries";
+import type { ProjectDocument } from "@/modules/documents/queries";
+
+const dayFormat = new Intl.DateTimeFormat("bg-BG", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Sofia" });
+const shortDay = new Intl.DateTimeFormat("bg-BG", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Sofia" });
+
+/**
+ * "Вашето дело" in the client portal of a law firm: the next hearing or meeting the firm shared,
+ * the proceedings, the documents shared with the client, and a way to send documents back.
+ */
+export function CasePanel({ projectPublicId, events, caseFile, documents, canUpload, legal }: {
+  projectPublicId: string;
+  events: CalendarEvent[];
+  caseFile: CaseFile | null;
+  documents: ProjectDocument[];
+  canUpload: boolean;
+  legal: boolean;
+}) {
+  const now = Date.now();
+  const upcoming = events.filter((event) => event.clientVisible && event.status === "scheduled" && event.startsAt.getTime() >= now - 3 * 3600_000);
+  const next = upcoming[0];
+  const shared = documents.filter((item) => item.clientVisible);
+  const sent = documents.filter((item) => item.fromClient);
+  return (
+    <section aria-label={legal ? "Вашето дело" : "Календар и документи"} className="grid gap-5">
+      <div className="grid gap-4 border border-ink bg-card p-5">
+        <span className="font-mono text-2xs tracking-[0.06em] text-blue uppercase">{legal ? "Вашето дело" : "Предстои"}</span>
+        {next ? (
+          <div className="grid gap-1">
+            <span className="text-sm text-muted-foreground">Следващо: {eventKindLabel(next.kind, legal).toLowerCase()}</span>
+            <b className="text-2xl leading-tight tracking-tight first-letter:uppercase">{dayFormat.format(next.startsAt)}{next.allDay ? "" : `, ${dateWithTime.format(next.startsAt).split(" ").pop()}`}</b>
+            <span>{next.title}{next.location ? ` · ${next.location}` : ""}</span>
+          </div>
+        ) : <p className="text-muted-foreground">{legal ? "Няма насрочено заседание или среща. Ще Ви уведомим, когато има." : "Няма насрочени срещи."}</p>}
+        {upcoming.length > 1 ? (
+          <ul className="grid gap-1 border-t pt-3 text-sm">
+            {upcoming.slice(1, 6).map((event) => <li key={event.id} className="flex gap-2"><CalendarDays className="mt-0.5 size-4 shrink-0 text-blue" /><span>{dateWithTime.format(event.startsAt)} · {event.title}{event.location ? ` · ${event.location}` : ""}</span></li>)}
+          </ul>
+        ) : null}
+      </div>
+
+      {caseFile?.proceedings.length ? (
+        <div className="grid gap-2">
+          <h2 className="text-lg font-semibold">Производства</h2>
+          <ol className="grid border-t border-ink">
+            {caseFile.proceedings.map((item, index) => (
+              <li key={item.id} className="grid grid-cols-[2rem_1fr_auto] items-baseline gap-2 border-b py-2.5 text-sm">
+                <span className="font-mono text-blue">{String(index + 1).padStart(2, "0")}</span>
+                <span><b className="font-medium">{instanceLabels[item.instance]}</b>{item.court ? ` · ${item.court}` : ""}{item.caseNumber ? <span className="block text-muted-foreground">{item.caseNumber}</span> : null}</span>
+                <span className="font-mono text-3xs uppercase text-muted-foreground">{proceedingStatusLabels[item.status]}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+
+      <div className="grid gap-3">
+        <h2 className="text-lg font-semibold">Документи</h2>
+        {shared.length ? (
+          <ul className="grid border-t border-ink">
+            {shared.map((item) => (
+              <li key={item.id} className="border-b py-2.5">
+                <a href={`/api/documents/${item.id}`} target="_blank" rel="noreferrer" className="flex items-start gap-2 hover:text-blue">
+                  <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0"><span className="block font-medium break-words">{item.name}</span><span className="text-xs text-muted-foreground">{item.folder ? `${item.folder} · ` : ""}{shortDay.format(item.createdAt)} · {formatBytes(item.sizeBytes)}</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">Още няма споделени документи.</p>}
+        {canUpload ? (
+          <div className="grid gap-2 border-t pt-4">
+            <p className="text-sm text-muted-foreground">Имате документ за {legal ? "делото" : "проекта"}? Изпратете го оттук: договор, призовка, снимка на писмо. Отива директно при {legal ? "адвоката" : "фирмата"}.</p>
+            <ClientUpload projectPublicId={projectPublicId} />
+            {sent.length ? <p className="text-xs text-muted-foreground">Изпратени от Вас: {sent.map((item) => item.name).join(", ")}</p> : null}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

@@ -36,6 +36,10 @@ import { clientNavigation } from "@/modules/change-portal/session";
 import { maskEmail } from "@/lib/email/send";
 import { scopeView } from "@/modules/projects/scope";
 import { dateOnly } from "@/lib/dates";
+import { CasePanel } from "@/components/portal/case-panel";
+import { listProjectEvents } from "@/modules/calendar/queries";
+import { getCaseFile } from "@/modules/cases/queries";
+import { listProjectDocuments } from "@/modules/documents/queries";
 
 const dateFormat = dateOnly;
 
@@ -54,10 +58,16 @@ export default async function PortalProjectPage({
   if (!data || !data.state) notFound();
   const path = `/portal/${projectPublicId}`;
   const state = data.state;
-  const [navigation, choices] = await Promise.all([
+  // A law firm's client sees "Вашето дело": shared hearings, proceedings and documents.
+  const legal = data.session.organizationVertical === "legal";
+  const offersOn = data.session.offersEnabled;
+  const [navigation, choices, caseEvents, caseFile, caseDocuments] = await Promise.all([
     clientNavigation(data.session),
     // Questions are answered only through the full portal; a view-only one shows none.
     data.session.portalMode === "full" ? listProjectChoices(data.session.organizationId, data.session.projectId) : Promise.resolve([]),
+    legal && data.session.calendarEnabled ? listProjectEvents(data.session.organizationId, data.session.projectId) : Promise.resolve([]),
+    legal ? getCaseFile(data.session.organizationId, data.session.projectId) : Promise.resolve(null),
+    legal ? listProjectDocuments(data.session.organizationId, data.session.projectId, { clientOnly: true }) : Promise.resolve([]),
   ]);
   const openChoices = choices.filter((choice) => !choice.answer);
   const isApprover = data.session.contactRole === "approver";
@@ -178,10 +188,12 @@ export default async function PortalProjectPage({
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-4">
-        <p className="inline-flex max-w-full min-w-0 items-center gap-1.5 self-start bg-card px-3 py-2 text-sm text-muted-foreground">
-          <MapPin className="size-4 shrink-0 text-blue" />
-          <span className="truncate">{data.project.siteAddress}</span>
-        </p>
+        {data.project.siteAddress ? (
+          <p className="inline-flex max-w-full min-w-0 items-center gap-1.5 self-start bg-card px-3 py-2 text-sm text-muted-foreground">
+            <MapPin className="size-4 shrink-0 text-blue" />
+            <span className="truncate">{data.project.siteAddress}</span>
+          </p>
+        ) : null}
         <h1 className="max-w-[18ch] text-[2rem] leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.05]">
           {data.project.name}
         </h1>
@@ -207,7 +219,7 @@ export default async function PortalProjectPage({
         >
           <Lock className="size-4 shrink-0 text-muted-foreground" />
           <span>
-            Проектът е приключен
+            {legal ? "Делото е приключено" : "Проектът е приключен"}
             {data.project.completedAt
               ? ` на ${dateFormat.format(data.project.completedAt)}`
               : "."}{" "}
@@ -233,7 +245,7 @@ export default async function PortalProjectPage({
                 ? "Дължимата вноска е отворена по-долу. Платили сте я? Натиснете „Платих“."
                 : stage
                   ? `${stage.status === "in_progress" ? "Сега се работи по" : "Следва"} „${stage.title}“ до ${sentenceEnd(formatShortDay(stage.dueOn))}`
-                  : "Когато фирмата изпрати нова оферта или промяна, ще получите имейл."}
+                  : legal ? "Когато има ново заседание, документ или предложение за хонорар, ще получите имейл." : "Когато фирмата изпрати нова оферта или промяна, ще получите имейл."}
             </span>
           ) : null
         }
@@ -310,17 +322,27 @@ export default async function PortalProjectPage({
             }
           />
         </div>
-      ) : (
+      ) : legal && !offersOn ? null : (
         <p className="rounded-3xl bg-card p-5 text-sm leading-6 text-muted-foreground">
-          Плащанията и графикът ще се появят тук, след като одобрите
-          оферта.
+          {legal ? "Хонорарът и плащанията ще се появят тук, след като приемете предложение за хонорар." : "Плащанията и графикът ще се появят тук, след като одобрите оферта."}
         </p>
       )}
 
-      {/* 3. What did we agree? */}
-      <AgreementTree state={state} portalPublicId={projectPublicId} />
+      {legal ? (
+        <CasePanel
+          projectPublicId={projectPublicId}
+          events={caseEvents}
+          caseFile={caseFile}
+          documents={caseDocuments}
+          canUpload={data.session.portalMode === "full" && data.project.status !== "archived"}
+          legal
+        />
+      ) : null}
 
-      <section
+      {/* 3. What did we agree? */}
+      {offersOn ? <AgreementTree state={state} portalPublicId={projectPublicId} /> : null}
+
+      {offersOn ? <section
         id="offers"
         aria-label="Оферти и промени"
         className="scroll-mt-20"
@@ -356,10 +378,10 @@ export default async function PortalProjectPage({
         ) : !pending.length && !agreed.size ? (
           <EmptyResult
             className="rounded-3xl bg-card"
-            title="Още няма оферти."
+            title={legal ? "Още няма предложения за хонорар." : "Още няма оферти."}
           />
         ) : null}
-      </section>
+      </section> : null}
     </div>
   );
 }
