@@ -72,7 +72,20 @@ export async function openProject(page: Page, tab = "overview") {
 
 /** Marks the "what's new" dialog as seen so it does not cover the page. */
 export function markWhatsNewSeen() {
-  sql(`update app.profiles set whats_new_seen = '2026-11-23' where id = '${USER_ID}'`);
+  const version = /WHATS_NEW_VERSION\s*=\s*"([^"]+)"/.exec(readFileSync("src/lib/whats-new.ts", "utf8"))?.[1];
+  if (!version) throw new Error("No WHATS_NEW_VERSION in src/lib/whats-new.ts");
+  sql(`update app.profiles set whats_new_seen = '${version}' where id = '${USER_ID}'`);
+  acceptCurrentLegal();
+}
+
+/** Records the demo user's consent to the current terms and privacy versions (src/lib/legal.ts), so the "confirm the terms" banner does not block actions. */
+export function acceptCurrentLegal() {
+  const source = readFileSync("src/lib/legal.ts", "utf8");
+  for (const document of ["terms", "privacy"]) {
+    const version = new RegExp(`${document}: \\{ version: "([^"]+)"`).exec(source)?.[1];
+    if (!version) throw new Error(`No ${document} version in src/lib/legal.ts`);
+    sql(`insert into app.user_consents (user_id, document, version) values ('${USER_ID}', '${document}', '${version}') on conflict do nothing`);
+  }
 }
 
 /** Last email sent to an address, from Mailpit (http://localhost:8025). Used for one-time codes. */
