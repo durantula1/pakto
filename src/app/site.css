@@ -2385,3 +2385,30 @@ html:has(.ys) {
   .ys .lt { padding-top: 3.5rem; }
   .ys .lt-box { flex-direction: column; align-items: stretch; padding: 1.5rem 1.25rem; }
 }
+
+/* /advokati: the closing call to action, a short line and one deadline as it looks in Pakto. */
+.ys .adv-final-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 4rem; align-items: center; padding: 5.5rem 2rem; }
+.ys .adv-final .lbl { color: #dfe3ff; }
+.ys .adv-final h2 { font-size: clamp(2.4rem, 4.6vw, 4.6rem); letter-spacing: -0.05em; line-height: 0.98; font-weight: 800; margin: 1.1rem 0 1.4rem; }
+.ys .adv-final p { max-width: 32rem; font-size: 1.1rem; color: #dfe3ff; }
+.ys .adv-final-ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+.ys .adv-final .btn.adv-ghost { background: transparent; color: #fff; border-color: #fff; }
+.ys .adv-final .btn.adv-ghost:hover { background: #fff; color: var(--ink); }
+.ys .adv-card { background: #fff; color: var(--ink); border: 1px solid var(--ink); transform: rotate(1.5deg); max-width: 26rem; justify-self: end; width: 100%; }
+.ys .adv-card-top { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 1.1rem; border-bottom: 1px solid var(--ink); font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.ys .adv-card-top span:first-child { color: var(--late); font-weight: 600; }
+.ys .adv-card-title { padding: 1.1rem 1.1rem 0; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.03em; line-height: 1.1; }
+.ys .adv-card-date { display: flex; align-items: flex-end; gap: 0.9rem; padding: 0.5rem 1.1rem 1.1rem; }
+.ys .adv-card-date b { font-family: var(--font-mono); font-size: 3.4rem; line-height: 1; letter-spacing: -0.04em; color: var(--late); }
+.ys .adv-card-date span { display: flex; flex-direction: column; font-weight: 600; padding-bottom: 0.3rem; }
+.ys .adv-card-date small { font-weight: 400; color: var(--g); font-size: 0.78rem; }
+.ys .adv-card ul { border-top: 1px solid var(--ink); }
+.ys .adv-card li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 1.1rem; border-bottom: 1px solid #e5e3dc; font-size: 0.9rem; }
+.ys .adv-card li .mono { font-family: var(--font-mono); color: var(--ok); }
+.ys .adv-card-foot { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.1rem; font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--blue); }
+.ys .adv-card-foot i { width: 0.5rem; height: 0.5rem; background: var(--blue); display: inline-block; }
+@media (max-width: 56rem) {
+  .ys .adv-final-in { grid-template-columns: 1fr; gap: 3rem; padding: 3.5rem 1.1rem 4rem; }
+  .ys .adv-card { justify-self: start; transform: none; max-width: none; }
+  .ys .adv-final-ctas { flex-direction: column; }
+}

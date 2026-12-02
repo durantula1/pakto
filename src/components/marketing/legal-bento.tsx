@@ -12,12 +12,12 @@ export function LegalBento() {
       <div className="g12 sh">
         <div className="num lbl">02 / Възможности</div>
         <h2>
-          Всичко за кантората. <span className="lb-blue">На едно място.</span>
+          Делата, сроковете, клиентите.{" "}
+          <span className="lb-blue">В едно приложение.</span>
         </h2>
         <p>
-          Календар със заседания и срокове, напомняния по имейл, досие и файлове
-          за всяко дело и личен линк за клиента. Включвате само каквото Ви
-          трябва.
+          Календар, напомняния, досие с файлове и личен линк за клиента.
+          Включвате само това, което ползвате.
         </p>
       </div>
       <div className="lb-grid">
@@ -26,8 +26,10 @@ export function LegalBento() {
             <span>01 · Календар</span>
             <span>Седмица · Месец</span>
           </span>
-          <h3>Заседания, срокове и срещи в една седмица.</h3>
-          <p>Всяко събитие е вързано с делото си и има отговорник.</p>
+          <h3>Седмицата на кантората с един поглед.</h3>
+          <p>
+            Всяко заседание и всеки срок са към делото си и имат отговорник.
+          </p>
           <div className="lb-viz lb-wk" aria-hidden="true">
             <div>
               <span className="lb-d">ПОН 07</span>
@@ -76,7 +78,7 @@ export function LegalBento() {
         <div className="lb-t lb-blue-t lb-c5">
           <span className="lb-n">
             <span>02 · Сутрешен имейл</span>
-            <span>пусни / спри</span>
+            <span>по желание</span>
           </span>
           <h3>Денят Ви в 7:30.</h3>
           <div className="lb-viz lb-mail" aria-hidden="true">
@@ -100,7 +102,7 @@ export function LegalBento() {
             <span>03 · Напомняния</span>
             <span>по имейл</span>
           </span>
-          <h3>Напомня на Вас, на колегата и на клиента.</h3>
+          <h3>Напомняне, преди да е станало късно.</h3>
           <div className="lb-viz lb-rem" aria-hidden="true">
             <div>
               <span>1 седмица преди срока</span>
@@ -122,10 +124,10 @@ export function LegalBento() {
             <span>04 · Производства</span>
             <span>едно дело, много номера</span>
           </span>
-          <h3>От районния съд до ВКС, в едно дело.</h3>
+          <h3>От районния съд до ВКС. В едно дело.</h3>
           <p>
-            Новата инстанция е ново производство в същото дело. Историята остава
-            цяла.
+            Всяка инстанция е отделно производство със свой номер. Историята на
+            делото остава цяла.
           </p>
           <div className="lb-viz lb-chain" aria-hidden="true">
             <div>
@@ -151,8 +153,8 @@ export function LegalBento() {
             <span>05 · Хранилище</span>
             <span>файлове по дело</span>
           </span>
-          <h3>Всеки документ на мястото си.</h3>
-          <p>Папки, версии, снимка от телефона и всичко наведнъж в ZIP.</p>
+          <h3>Документите са в делото, не в пощата.</h3>
+          <p>Папки, версии, снимка от телефона и цялото дело в един ZIP.</p>
           <div className="lb-viz lb-fold" aria-hidden="true">
             <div>
               <span>▸ Искове и жалби</span>
@@ -176,11 +178,8 @@ export function LegalBento() {
           <span className="lb-n">
             <span>06 · Абонамент</span>
           </span>
-          <h3>В календара на телефона Ви.</h3>
-          <p>
-            Един личен адрес и заседанията се виждат в Google или Apple
-            календар.
-          </p>
+          <h3>Заседанията и в телефона Ви.</h3>
+          <p>Абонирате календара си в Google или Apple с един личен линк.</p>
           <div className="lb-viz lb-sub" aria-hidden="true">
             <span>Google</span>
             <span>Apple</span>
@@ -193,7 +192,7 @@ export function LegalBento() {
             <span>07 · Клиентски портал</span>
             <span>без регистрация</span>
           </span>
-          <h3>Клиентът знае какво става, без да звъни.</h3>
+          <h3>Клиентът проверява сам, вместо да звъни.</h3>
           <div className="lb-viz lb-ph" aria-hidden="true">
             <div>
               <span className="lb-lb">Следващо заседание</span>14 януари, 10:30
@@ -212,7 +211,7 @@ export function LegalBento() {
             <span>08 · Хонорари</span>
             <span>по избор</span>
           </span>
-          <h3>Хонорарът, приет с код от имейла.</h3>
+          <h3>Хонорарът, приет писмено.</h3>
           <div className="lb-viz lb-fee" aria-hidden="true">
             <div>
               <span>Представителство, I инстанция</span>
@@ -230,7 +229,7 @@ export function LegalBento() {
             <span>09 · Модули</span>
             <span>Настройки</span>
           </span>
-          <h3>Включвате само нужното.</h3>
+          <h3>Включвате само това, което ползвате.</h3>
           <div className="lb-viz lb-tg" aria-hidden="true">
             <div>
               <span>Календар</span>
@@ -257,10 +256,10 @@ export function LegalBento() {
 
         <div className="lb-t lb-c8">
           <span className="lb-n">
-            <span>10 · Говори като кантора</span>
+            <span>10 · Вашият речник</span>
             <span>тип фирма: Адвокатска кантора</span>
           </span>
-          <h3>Pakto говори езика на кантората.</h3>
+          <h3>Дела, не проекти.</h3>
           <div className="lb-viz lb-terms">
             <div>
               <s>Проекти</s>
@@ -279,9 +278,9 @@ export function LegalBento() {
         <div className="lb-t lb-white lb-c4">
           <span className="lb-n">
             <span>11 · Срочник</span>
-            <span>с празниците</span>
+            <span>с почивните дни</span>
           </span>
-          <h3>Pakto смята кога изтича срокът.</h3>
+          <h3>Последният ден, сметнат вместо Вас.</h3>
           <div className="lb-viz lb-dl" aria-hidden="true">
             <div>
               <span>Връчено</span>
