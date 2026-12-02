@@ -16,8 +16,8 @@ export function LegalBento() {
           <span className="lb-blue">В едно приложение.</span>
         </h2>
         <p>
-          Календар, напомняния, досие с файлове и личен линк за клиента.
-          Включвате само това, което ползвате.
+          Календар с напомняния, досие с файлове, хонорари и личен линк за
+          клиента.
         </p>
       </div>
       <div className="lb-grid">
@@ -102,7 +102,7 @@ export function LegalBento() {
             <span>03 · Напомняния</span>
             <span>по имейл</span>
           </span>
-          <h3>Напомняне, преди да е станало късно.</h3>
+          <h3>Имейл преди всеки срок и заседание.</h3>
           <div className="lb-viz lb-rem" aria-hidden="true">
             <div>
               <span>1 седмица преди срока</span>
@@ -115,6 +115,10 @@ export function LegalBento() {
             <div>
               <span>1 ден преди срещата</span>
               <span className="mono">✓ на клиента</span>
+            </div>
+            <div>
+              <span>2 дни преди срока</span>
+              <span className="mono">✓ на екипа</span>
             </div>
           </div>
         </div>
@@ -179,7 +183,7 @@ export function LegalBento() {
             <span>06 · Свързване</span>
           </span>
           <h3>Заседанията и в телефона Ви.</h3>
-          <p>Свързвате Google или Apple Календар с едно натискане.</p>
+          <p>Свързвате Google, Apple или Outlook. Промените идват до час.</p>
           <div className="lb-viz lb-sub" aria-hidden="true">
             <span>Google</span>
             <span>Apple</span>
@@ -199,7 +203,8 @@ export function LegalBento() {
               · зала 12
             </div>
             <div>
-              <span className="lb-lb">Последно</span>Заседанието беше отложено
+              <span className="lb-lb">Хонорар за потвърждение</span>
+              Представителство, I инст. · 1 800 €
             </div>
             <div>
               <span className="lb-lb">Документи за Вас</span>Протокол 26.11.pdf
@@ -209,19 +214,19 @@ export function LegalBento() {
         <div className="lb-t lb-white lb-c4">
           <span className="lb-n">
             <span>08 · Хонорари</span>
-            <span>по избор</span>
+            <span>потвърдени от клиента</span>
           </span>
-          <h3>Хонорарът, приет писмено.</h3>
+          <h3>Клиентът потвърждава хонорара с едно натискане.</h3>
           <div className="lb-viz lb-fee" aria-hidden="true">
             <div>
               <span>Представителство, I инстанция</span>
               <span className="mono">1 800 €</span>
             </div>
             <div>
-              <span>Явяване над третото заседание</span>
-              <span className="mono">150 € / бр.</span>
+              <span>Изготвяне на въззивна жалба</span>
+              <span className="mono">600 €</span>
             </div>
-            <div className="okb">✓ Прието · 21.10 · 18:04</div>
+            <div className="okb">✓ Потвърден · 21.10 · 18:04</div>
           </div>
         </div>
         <div className="lb-t lb-c4">
@@ -244,11 +249,7 @@ export function LegalBento() {
               <i className="sw" />
             </div>
             <div>
-              <span>Финанси</span>
-              <i className="sw" />
-            </div>
-            <div>
-              <span>Задачи</span>
+              <span>Клиентски портал</span>
               <i className="sw off" />
             </div>
           </div>
@@ -256,28 +257,28 @@ export function LegalBento() {
 
         <div className="lb-t lb-c8">
           <span className="lb-n">
-            <span>10 · Вашият речник</span>
-            <span>тип фирма: Адвокатска кантора</span>
+            <span>10 · Клиенти</span>
+            <span>досие на клиента</span>
           </span>
-          <h3>Дела, не проекти.</h3>
-          <div className="lb-viz lb-terms">
+          <h3>Всеки клиент с делата и хонорарите си.</h3>
+          <div className="lb-viz lb-fold" aria-hidden="true">
             <div>
-              <s>Проекти</s>
-              <b>Дела</b>
+              <span>Иван Петров · гр.д. 1482/2026 · СРС</span>
+              <span>заседание 14.01</span>
             </div>
             <div>
-              <s>Оферта</s>
-              <b>Предложение за хонорар</b>
+              <span>Иван Петров · изп.д. 377/2026 · ЧСИ</span>
+              <span>срок 18.12</span>
             </div>
             <div>
-              <s>Оферти</s>
-              <b>Хонорари</b>
+              <span>Хонорари: потвърдени 2 400 €, платени 1 800 €</span>
+              <span>600 € остават</span>
             </div>
           </div>
         </div>
         <div className="lb-t lb-white lb-c4">
           <span className="lb-n">
-            <span>11 · Срочник</span>
+            <span>11 · Изчисли срок</span>
             <span>с почивните дни</span>
           </span>
           <h3>Последният ден, сметнат вместо Вас.</h3>

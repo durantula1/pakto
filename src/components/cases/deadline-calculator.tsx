@@ -99,14 +99,16 @@ export function DeadlineCalculator({
   return (
     <SheetTrigger isOpen={open} onOpenChange={setOpen}>
       <Button type="button" variant="outline" className="min-h-10 gap-2 px-4">
-        <Calculator className="size-4" /> Срочник
+        <Calculator className="size-4" /> Изчисли срок
       </Button>
       <SheetContent
         side="right"
         className="w-full overflow-y-auto sm:max-w-md data-[side=right]:sm:max-w-md"
       >
         <SheetHeader className="px-6 pt-6">
-          <SheetTitle className="text-lg font-semibold">Срочник</SheetTitle>
+          <SheetTitle className="text-lg font-semibold">
+            Изчисли срок
+          </SheetTitle>
           <SheetDescription>
             Денят на връчване не се брои. Срок, който изтича в почивен ден, се
             пренася на следващия работен ден.
