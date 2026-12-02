@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
+import { useVertical } from "@/components/workspace/terms-provider";
+
 const messages: Record<string, string> = {
   "invite-created": "Поканата е създадена",
   "client-created": "Клиентът е добавен",
@@ -18,22 +20,30 @@ const messages: Record<string, string> = {
 
 /** Something the user has to act on; shown as a lasting warning instead of a success toast. */
 const warnings: Record<string, string> = {
-  "sent-no-email": "Изпратено, но клиентът няма имейл. Копирай защитения линк и му го прати сам.",
-  "sent-email-failed": "Изпратено, но имейлът до клиента не тръгна. Копирай защитения линк и му го прати сам.",
-  "revision-saved-not-sent": "Новата версия е запазена, но не беше изпратена. Изпрати я от бутона „Изпрати на клиента“.",
+  "sent-no-email":
+    "Изпратено, но клиентът няма имейл. Копирай защитения линк и му го прати сам.",
+  "sent-email-failed":
+    "Изпратено, но имейлът до клиента не тръгна. Копирай защитения линк и му го прати сам.",
+  "revision-saved-not-sent":
+    "Новата версия е запазена, но не беше изпратена. Изпрати я от бутона „Изпрати на клиента“.",
+};
+
+const legalMessages: Record<string, string> = {
+  "project-created": "Делото е създадено",
 };
 
 export function ActionNotice() {
+  const legal = useVertical() === "legal";
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const notice = searchParams.get("notice");
   useEffect(() => {
     if (!notice || !(messages[notice] || warnings[notice])) return;
     if (warnings[notice]) toast.warning(warnings[notice], { duration: 15000 });
-    else toast.success(messages[notice]);
+    else toast.success((legal && legalMessages[notice]) || messages[notice]);
     const url = new URL(window.location.href);
     url.searchParams.delete("notice");
     window.history.replaceState(window.history.state, "", url.toString());
-  }, [pathname, notice]);
+  }, [pathname, notice, legal]);
   return null;
 }

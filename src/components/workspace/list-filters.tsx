@@ -51,7 +51,10 @@ export function SearchField({ id = "list-search", label = "Търси", query, p
   </Field>;
 }
 
-export function ListFilters({ query, status, statusOptions, projectFilter, project, placeholder, label, className }: {
+export function ListFilters({ query, status, statusOptions, projectFilter, project, placeholder, label, className, projectLabel = "Проект", allProjectsLabel = "Всички проекти" }: {
+  /** A law firm says "Дело" / "Всички дела". */
+  projectLabel?: string;
+  allProjectsLabel?: string;
   query: string;
   status: string;
   statusOptions: { value: string; label: string }[];
@@ -64,7 +67,7 @@ export function ListFilters({ query, status, statusOptions, projectFilter, proje
 }) {
   return <FilterBar className={className}>
     <SearchField query={query} placeholder={placeholder} label={label} />
-    {projectFilter ? <Field className={projectFieldClassName}><FieldLabel>Проект</FieldLabel><ProjectCombobox key={project?.id ?? "all"} name="projectId" defaultValue={project} allLabel="Всички проекти" /></Field> : null}
+    {projectFilter ? <Field className={projectFieldClassName}><FieldLabel>{projectLabel}</FieldLabel><ProjectCombobox key={project?.id ?? "all"} name="projectId" defaultValue={project} allLabel={allProjectsLabel} aria-label={projectLabel} /></Field> : null}
     <Field className={statusFieldClassName}><FieldLabel>Статус</FieldLabel><FilterSelect name="status" value={status} options={statusOptions} /></Field>
   </FilterBar>;
 }

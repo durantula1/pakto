@@ -85,6 +85,8 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(false) }],
       })),
+      // Files shown in the case's preview modal are framed by our own pages.
+      { source: "/api/documents/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       { source: "/portal/:path*", headers: portalHeaders },
       { source: "/access/:path*", headers: portalHeaders },
     ];

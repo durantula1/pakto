@@ -14,7 +14,10 @@ export function EmptyResult({
   description,
   children,
   className,
+  art = true,
 }: {
+  /** false for an empty block inside a page that has other blocks: text only, no picture. */
+  art?: boolean;
   title: ReactNode;
   description?: ReactNode;
   /** Usually `EmptyResultActions`. */
@@ -24,11 +27,13 @@ export function EmptyResult({
   return (
     <div
       className={cn(
-        "flex flex-col items-center px-4 py-6 text-center",
+        art
+          ? "flex flex-col items-center px-4 py-6 text-center"
+          : "flex flex-col px-4 py-4",
         className,
       )}
     >
-      <NoResultsArt className="mx-auto mb-3 max-w-32" />
+      {art ? <NoResultsArt className="mx-auto mb-3 max-w-32" /> : null}
       <p className="text-sm font-medium">{title}</p>
       {description ? (
         <p className="mt-1 max-w-md text-sm text-muted-foreground">

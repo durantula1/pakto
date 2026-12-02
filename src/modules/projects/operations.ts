@@ -358,6 +358,16 @@ function emailReceipt(projectId: string, input: { amount: string; currency: stri
       : [["Сума", sum(input.amount)], ["Дата", formatDay(input.receivedOn)], ["Начин на плащане", methodLabels[input.method] ?? input.method]],
     cta: "Вижте плащанията",
     outro: "Ако нещо не е вярно, натиснете „Не е вярно?“ до плащането в портала.",
+    // A law firm's portal has no "Не е вярно?" button: the client calls the lawyer.
+    legal: {
+      intro: cancelled
+        ? `Кантората анулира плащането от ${sum(input.corrected!.previous)} от ${formatDay(input.receivedOn)}. Беше записано по грешка и вече не се брои.`
+        : input.corrected
+          ? `Кантората коригира плащането от ${formatDay(input.receivedOn)}: ${sum(input.corrected.previous)} → ${sum(input.amount)}.`
+          : "Кантората записа, че е получила плащане по хонорара от Вас. Моля, проверете дали всичко е вярно.",
+      cta: "Отворете делото",
+      outro: "Ако нещо не е вярно, обадете се на адвоката си.",
+    },
   });
 }
 

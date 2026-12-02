@@ -1,13 +1,20 @@
+import { FeesSwitch } from "@/components/workspace/fees-switch";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
-import { FinanceContentSkeleton, FinanceToolbarSkeleton } from "./finance-content";
+import { isLawFirm } from "@/lib/authz/vertical";
+import {
+  FinanceContentSkeleton,
+  FinanceToolbarSkeleton,
+} from "./finance-content";
 
-export default function FinanceLoading() {
+export default async function FinanceLoading() {
+  const legal = await isLawFirm();
   return (
     <PageShell loading className="gap-4">
       <PageHeader page="finance" variant="hidden" />
-      <FinanceToolbarSkeleton />
-      <FinanceContentSkeleton />
+      {legal ? <FeesSwitch current="payments" /> : null}
+      <FinanceToolbarSkeleton legal={legal} />
+      <FinanceContentSkeleton legal={legal} />
     </PageShell>
   );
 }

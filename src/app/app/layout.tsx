@@ -7,6 +7,7 @@ import {
   Contact,
   BookOpen,
   Bell,
+  CalendarDays,
   CheckSquare,
   FolderKanban,
   CirclePlus,
@@ -61,8 +62,13 @@ import {
 import { dateOnly } from "@/lib/dates";
 import { WHATS_NEW_VERSION } from "@/lib/whats-new";
 import { WhatsNewDialog } from "@/components/workspace/whats-new-dialog";
+import { pathLabelsFor, termsFor } from "@/lib/terms";
+import { TermsProvider } from "@/components/workspace/terms-provider";
 import { NewRequestDialog } from "@/components/feature-requests/new-request-dialog";
-import { countRequestNews, unseenReleases } from "@/modules/feature-requests/queries";
+import {
+  countRequestNews,
+  unseenReleases,
+} from "@/modules/feature-requests/queries";
 
 const deletionDateFormat = dateOnly;
 
@@ -106,18 +112,29 @@ export default async function WorkspaceLayout({
   const userMenu = {
     name: account?.displayName ?? "Профил",
     email: account?.email ?? "",
-    roleLabel: roleLabel(context),
+    roleLabel: roleLabel(context, context.features.vertical === "legal"),
     organizationName: context.organizationName,
     owner: context.role === "owner",
     admin,
+    companyLabel: context.features.vertical === "legal" ? "Кантора" : "Фирма",
   };
-  const quickCreate = can(context, "offers.edit")
-    ? { href: "/app/offers/new", label: "Нова оферта" }
-    : can(context, "changes.draft")
-      ? { href: "/app/offers/changes/new", label: "Нова промяна" }
-      : null;
+  const terms = termsFor(context.features.vertical);
+  const offers = context.features.offers;
+  const calendar = context.features.calendar;
+  // Without offers the "+" opens a new project (case) instead.
+  const quickCreate =
+    offers && can(context, "offers.edit")
+      ? { href: "/app/offers/new", label: terms.newOffer }
+      : offers && can(context, "changes.draft")
+        ? { href: "/app/offers/changes/new", label: terms.newChange }
+        : can(context, "projects.create")
+          ? { href: "/app/projects?new=1", label: terms.newProject }
+          : null;
   const clients = seesClients(context);
   const finance = can(context, "finance.view") && context.features.finance;
+  // A law firm reaches payments from "Хонорари" (proposals and payments are two views of it).
+  const lawFirm = context.features.vertical === "legal";
+  const financeInMenu = finance && !lawFirm;
   // Modules the company switched off disappear from every menu (Settings → Company → Modules).
   const tasks = context.features.tasks;
   const catalog = context.features.catalog;
@@ -129,6 +146,7 @@ export default async function WorkspaceLayout({
       label: string;
       icon: React.ReactNode;
       badge?: React.ReactNode;
+      also?: string[];
     }[];
   }[] = [
     {
@@ -141,10 +159,27 @@ export default async function WorkspaceLayout({
         },
         {
           href: "/app/projects",
-          label: "Проекти",
+          label: terms.projects,
           icon: <FolderKanban className="size-4" />,
         },
-        ...(tasks ? [{ href: "/app/tasks", label: "Задачи", icon: <CheckSquare className="size-4" /> }] : []),
+        ...(calendar
+          ? [
+              {
+                href: "/app/calendar",
+                label: "Календар",
+                icon: <CalendarDays className="size-4" />,
+              },
+            ]
+          : []),
+        ...(tasks
+          ? [
+              {
+                href: "/app/tasks",
+                label: "Задачи",
+                icon: <CheckSquare className="size-4" />,
+              },
+            ]
+          : []),
         ...(clients
           ? [
               {
@@ -154,14 +189,28 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
-        {
-          href: "/app/offers",
-          label: "Оферти",
-          icon: <FileText className="size-4" />,
-        },
+        ...(offers
+          ? [
+              {
+                href: "/app/offers",
+                label: terms.offers,
+                icon: <FileText className="size-4" />,
+              },
+            ]
+          : []),
+        ...(lawFirm && finance
+          ? [
+              {
+                href: "/app/fees",
+                label: "Хонорари",
+                icon: <Euro className="size-4" />,
+                also: ["/app/finance"],
+              },
+            ]
+          : []),
       ],
     },
-    ...(finance
+    ...(financeInMenu
       ? [
           {
             label: "Финанси",
@@ -176,9 +225,17 @@ export default async function WorkspaceLayout({
         ]
       : []),
     {
-      label: "Фирма",
+      label: lawFirm ? "Кантора" : "Фирма",
       links: [
-        ...(catalog ? [{ href: "/app/catalog", label: "Каталог", icon: <BookOpen className="size-4" /> }] : []),
+        ...(catalog
+          ? [
+              {
+                href: "/app/catalog",
+                label: "Каталог",
+                icon: <BookOpen className="size-4" />,
+              },
+            ]
+          : []),
         ...(owner
           ? [
               {
@@ -211,23 +268,51 @@ export default async function WorkspaceLayout({
   ];
   const palettePages: PaletteLink[] = [
     { href: "/app", label: "Работен преглед", icon: "dashboard" },
-    { href: "/app/projects", label: "Проекти", icon: "projects" },
-    ...(tasks ? [{ href: "/app/tasks", label: "Задачи", icon: "tasks" as const }] : []),
+    { href: "/app/projects", label: terms.projects, icon: "projects" },
+    ...(calendar
+      ? [
+          {
+            href: "/app/calendar",
+            label: "Календар",
+            icon: "calendar" as const,
+          },
+        ]
+      : []),
+    ...(tasks
+      ? [{ href: "/app/tasks", label: "Задачи", icon: "tasks" as const }]
+      : []),
     ...(clients
       ? [{ href: "/app/clients", label: "Клиенти", icon: "clients" as const }]
       : []),
-    { href: "/app/offers", label: "Оферти", icon: "offers" },
+    ...(offers
+      ? [{ href: "/app/offers", label: terms.offers, icon: "offers" as const }]
+      : []),
+    ...(lawFirm && finance
+      ? [{ href: "/app/fees", label: "Хонорари", icon: "finance" as const }]
+      : []),
     { href: "/app/notifications", label: "Известия", icon: "notifications" },
     ...(finance
-      ? [{ href: "/app/finance", label: "Плащания", icon: "finance" as const }]
+      ? [
+          {
+            href: "/app/finance",
+            label: financeInMenu ? "Плащания" : "Получени плащания",
+            icon: "finance" as const,
+          },
+        ]
       : []),
-    ...(catalog ? [{ href: "/app/catalog", label: "Каталог", icon: "catalog" as const }] : []),
+    ...(catalog
+      ? [{ href: "/app/catalog", label: "Каталог", icon: "catalog" as const }]
+      : []),
     ...(owner
       ? [{ href: "/app/team", label: "Екип", icon: "team" as const }]
       : []),
     { href: "/app/settings", label: "Настройки", icon: "settings" },
     { href: "/app/requests", label: "Заявки за функции", icon: "requests" },
-    { href: "/app/guide", label: "Как работи", icon: "guide" },
+    {
+      href: "/app/guide",
+      label: lawFirm ? "Как работи Pakto" : "Как работи",
+      icon: "guide",
+    },
     ...(admin
       ? [{ href: "/app/admin", label: "Админ", icon: "admin" as const }]
       : []),
@@ -238,26 +323,26 @@ export default async function WorkspaceLayout({
       ? [
           {
             href: "/app/projects?new=1",
-            label: "Нов проект",
+            label: terms.newProject,
             icon: "projects" as const,
             command: "new-project" as const,
           },
         ]
       : []),
-    ...(can(context, "offers.edit")
+    ...(offers && can(context, "offers.edit")
       ? [
           {
             href: "/app/offers/new",
-            label: "Нова оферта",
+            label: terms.newOffer,
             icon: "offers" as const,
           },
         ]
       : []),
-    ...(can(context, "changes.draft")
+    ...(offers && can(context, "changes.draft")
       ? [
           {
             href: "/app/offers/changes/new",
-            label: "Нова промяна",
+            label: terms.newChange,
             icon: "offers" as const,
           },
         ]
@@ -265,172 +350,211 @@ export default async function WorkspaceLayout({
   ];
   const recent = recentNotifications(context);
   return (
-    <div
-      id={WORKSPACE_SHELL_ID}
-      data-ink={sidebarCollapsed ? "collapsed" : "expanded"}
-      className="group/shell min-h-dvh bg-background transition-[padding] duration-200 motion-reduce:transition-none lg:pl-[16.875rem] lg:data-[sidebar=collapsed]:pl-[5.125rem]"
-    >
-      <Suspense fallback={null}>
-        <NavigationProgress />
-      </Suspense>
-      <LiveNotifications />
-      <Suspense fallback={null}>
-        <ActionNotice />
-      </Suspense>
-      <aside className="hidden flex-col overflow-x-hidden border-r border-ink bg-paper text-foreground transition-[width] duration-200 motion-reduce:transition-none lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[16.875rem] lg:overflow-y-auto lg:group-data-[sidebar=collapsed]/shell:w-[5.125rem]">
-        <Link
-          href="/app"
-          aria-label="Pakto, работен преглед"
-          className="flex h-[3.75rem] shrink-0 items-center border-b border-ink px-5 lg:group-data-[sidebar=collapsed]/shell:justify-center lg:group-data-[sidebar=collapsed]/shell:px-0"
-        >
-          <Image
-            src="/pakto-logo.svg"
-            alt=""
-            width={73}
-            height={24}
-            loading="eager"
-            className="h-6 w-auto lg:group-data-[sidebar=collapsed]/shell:hidden"
-          />
-          <Image
-            src="/pakto-mark.svg"
-            alt=""
-            width={32}
-            height={32}
-            loading="eager"
-            className="hidden size-8 lg:group-data-[sidebar=collapsed]/shell:block"
-          />
-        </Link>
-        <div
-          title={context.organizationName}
-          className="border-b border-ink px-5 py-4 lg:group-data-[sidebar=collapsed]/shell:sr-only"
-        >
-          <p className="line-clamp-2 text-sm leading-tight font-bold">
-            {context.organizationName}
-          </p>
-          <p className="mt-1 truncate font-mono text-2xs text-muted-foreground">
-            {roleLabel(context)}
-          </p>
-        </div>
-        <nav
-          aria-label="Основна навигация"
-          className="flex flex-col gap-3 py-3"
-        >
-          {groups.map((group) => (
-            <div key={group.label} className="flex flex-col">
-              <span className="px-5 pb-1.5 font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase lg:group-data-[sidebar=collapsed]/shell:sr-only">
-                {group.label}
-              </span>
-              {group.links.map((link) => (
-                <NavLink
-                  key={link.href}
-                  href={link.href}
-                  label={link.label}
-                  icon={link.icon}
-                  badge={link.badge}
-                />
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="mx-3 mt-auto mb-3 border border-blue bg-blue-tint p-3.5 lg:group-data-[sidebar=collapsed]/shell:hidden">
-          <p className="text-sm font-bold">Липсва ти нещо в Pakto?</p>
-          <p className="mt-1 mb-2.5 text-xs leading-snug text-muted-foreground">Опиши го. Одобрените идеи пускаме до месец и ти пишем, когато са готови.</p>
-          <NewRequestDialog trigger="box" />
-        </div>
-        <div className="border-t border-ink p-3 lg:group-data-[sidebar=collapsed]/shell:mt-auto">
-          <UserMenu variant="sidebar" {...userMenu} />
-        </div>
-      </aside>
-      <section className="min-w-0 pb-24 lg:pb-0">
-        <header className="sticky top-0 z-30 flex h-[3.75rem] items-center justify-between gap-3 border-b border-ink bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-7">
-          <Wordmark href="/app" className="lg:hidden" />
-          <div className="hidden min-w-0 items-center gap-3 lg:flex">
-            <SidebarToggle />
-            <span aria-hidden="true" className="h-5 w-px bg-border" />
-            <AppBreadcrumb organizationName={context.organizationName} />
+    <TermsProvider vertical={context.features.vertical}>
+      <div
+        id={WORKSPACE_SHELL_ID}
+        data-ink={sidebarCollapsed ? "collapsed" : "expanded"}
+        className="group/shell min-h-dvh bg-background transition-[padding] duration-200 motion-reduce:transition-none lg:pl-[16.875rem] lg:data-[sidebar=collapsed]:pl-[5.125rem]"
+      >
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
+        <LiveNotifications />
+        <Suspense fallback={null}>
+          <ActionNotice />
+        </Suspense>
+        <aside className="hidden flex-col overflow-x-hidden border-r border-ink bg-paper text-foreground transition-[width] duration-200 motion-reduce:transition-none lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[16.875rem] lg:overflow-y-auto lg:group-data-[sidebar=collapsed]/shell:w-[5.125rem]">
+          <Link
+            href="/app"
+            aria-label="Pakto, работен преглед"
+            className="flex h-[3.75rem] shrink-0 items-center border-b border-ink px-5 lg:group-data-[sidebar=collapsed]/shell:justify-center lg:group-data-[sidebar=collapsed]/shell:px-0"
+          >
+            <Image
+              src="/pakto-logo.svg"
+              alt=""
+              width={73}
+              height={24}
+              loading="eager"
+              className="h-6 w-auto lg:group-data-[sidebar=collapsed]/shell:hidden"
+            />
+            <Image
+              src="/pakto-mark.svg"
+              alt=""
+              width={32}
+              height={32}
+              loading="eager"
+              className="hidden size-8 lg:group-data-[sidebar=collapsed]/shell:block"
+            />
+          </Link>
+          <div
+            title={context.organizationName}
+            className="border-b border-ink px-5 py-4 lg:group-data-[sidebar=collapsed]/shell:sr-only"
+          >
+            <p className="line-clamp-2 text-sm leading-tight font-bold">
+              {context.organizationName}
+            </p>
+            <p className="mt-1 truncate font-mono text-2xs text-muted-foreground">
+              {roleLabel(context, context.features.vertical === "legal")}
+            </p>
           </div>
-          <div className="flex items-center gap-2">
-            <NewRequestDialog trigger="header" className="max-lg:hidden" />
-            <NewRequestDialog trigger="icon" className="lg:hidden" />
-            <CommandPalette pages={palettePages} actions={paletteActions} />
-            <Suspense fallback={<NotificationBellFallback />}>
-              <NotificationBell items={recent} unread={unread} />
-            </Suspense>
-            <div className="lg:hidden">
-              <UserMenu variant="header" {...userMenu} />
-            </div>
+          <nav
+            aria-label="Основна навигация"
+            className="flex flex-col gap-3 py-3"
+          >
+            {groups.map((group) => (
+              <div key={group.label} className="flex flex-col">
+                <span className="px-5 pb-1.5 font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase lg:group-data-[sidebar=collapsed]/shell:sr-only">
+                  {group.label}
+                </span>
+                {group.links.map((link) => (
+                  <NavLink
+                    key={link.href}
+                    href={link.href}
+                    label={link.label}
+                    icon={link.icon}
+                    badge={link.badge}
+                    also={link.also}
+                  />
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="mx-3 mt-auto mb-3 border border-blue bg-blue-tint p-3.5 lg:group-data-[sidebar=collapsed]/shell:hidden">
+            <p className="text-sm font-bold">Липсва ти нещо в Pakto?</p>
+            <p className="mt-1 mb-2.5 text-xs leading-snug text-muted-foreground">
+              Опиши го. Одобрените идеи пускаме до месец и ти пишем, когато са
+              готови.
+            </p>
+            <NewRequestDialog trigger="box" />
           </div>
-        </header>
-        {/* Collapsing gives the content the room the sidebar frees, not just a left shift. */}
-        <main className="max-w-content px-4 pt-6 pb-8 transition-[max-width] duration-200 motion-reduce:transition-none sm:px-6 lg:px-7 lg:pt-8 lg:group-data-[sidebar=collapsed]/shell:max-w-[93.5rem]">
-          {pendingDeletion ? (
-            <div className="mb-6">
-              <DeletionPendingBanner
-                deleteOn={deletionDateFormat.format(
-                  accountDeletionDate(pendingDeletion),
-                )}
-                companyName={
-                  account?.closureRequested ? context.organizationName : null
-                }
+          <div className="border-t border-ink p-3 lg:group-data-[sidebar=collapsed]/shell:mt-auto">
+            <UserMenu variant="sidebar" {...userMenu} />
+          </div>
+        </aside>
+        <section className="min-w-0 pb-24 lg:pb-0">
+          <header className="sticky top-0 z-30 flex h-[3.75rem] items-center justify-between gap-3 border-b border-ink bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-7">
+            <Wordmark href="/app" className="lg:hidden" />
+            <div className="hidden min-w-0 items-center gap-3 lg:flex">
+              <SidebarToggle />
+              <span aria-hidden="true" className="h-5 w-px bg-border" />
+              <AppBreadcrumb
+                organizationName={context.organizationName}
+                overrides={pathLabelsFor(context.features.vertical)}
               />
             </div>
-          ) : null}
-          {account?.consentMissing ? (
-            <div className="mb-6">
-              <ConsentBanner />
+            <div className="flex items-center gap-2">
+              <NewRequestDialog trigger="header" className="max-lg:hidden" />
+              <NewRequestDialog trigger="icon" className="lg:hidden" />
+              <CommandPalette
+                pages={palettePages}
+                actions={paletteActions}
+                searchHint={lawFirm ? "дело, клиент" : undefined}
+              />
+              <Suspense fallback={<NotificationBellFallback />}>
+                <NotificationBell items={recent} unread={unread} />
+              </Suspense>
+              <div className="lg:hidden">
+                <UserMenu variant="header" {...userMenu} />
+              </div>
             </div>
-          ) : null}
-          {account?.welcomeSeen && (account.whatsNewSeen !== WHATS_NEW_VERSION || releases.length) ? (
-            <WhatsNewDialog owner={owner} features={context.features} seenVersion={account.whatsNewSeen} releases={releases} />
-          ) : null}
-          {children}
-        </main>
-        <DownloadTray aboveMobileNav />
-        <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 border-t border-ink bg-paper px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 text-foreground lg:hidden">
-          <NavLink
-            href="/app/projects"
-            label="Проекти"
-            icon={<FolderKanban className="size-5" />}
-            variant="tab"
-          />
-          <NavLink
-            href="/app/offers"
-            label="Оферти"
-            icon={<FileText className="size-5" />}
-            variant="tab"
-          />
-          {quickCreate ? (
-            <Link
-              href={quickCreate.href}
-              prefetch={true}
-              aria-label={quickCreate.label}
-              className="mx-auto grid size-12 -translate-y-4 place-items-center bg-primary text-primary-foreground shadow-[6px_6px_0_var(--ink)] ring-4 ring-card"
-            >
-              <CirclePlus className="size-6" />
-            </Link>
-          ) : (
-            <span />
-          )}
-          {/* The bell in the header already opens notifications; members who see clients get them here instead. */}
-          {clients ? (
+          </header>
+          {/* Collapsing gives the content the room the sidebar frees, not just a left shift. */}
+          <main className="max-w-content px-4 pt-6 pb-8 transition-[max-width] duration-200 motion-reduce:transition-none sm:px-6 lg:px-7 lg:pt-8 lg:group-data-[sidebar=collapsed]/shell:max-w-[93.5rem]">
+            {pendingDeletion ? (
+              <div className="mb-6">
+                <DeletionPendingBanner
+                  deleteOn={deletionDateFormat.format(
+                    accountDeletionDate(pendingDeletion),
+                  )}
+                  companyName={
+                    account?.closureRequested ? context.organizationName : null
+                  }
+                />
+              </div>
+            ) : null}
+            {account?.consentMissing ? (
+              <div className="mb-6">
+                <ConsentBanner />
+              </div>
+            ) : null}
+            {account?.welcomeSeen &&
+            (account.whatsNewSeen !== WHATS_NEW_VERSION || releases.length) ? (
+              <WhatsNewDialog
+                owner={owner}
+                features={context.features}
+                seenVersion={account.whatsNewSeen}
+                releases={releases}
+              />
+            ) : null}
+            {children}
+          </main>
+          <DownloadTray aboveMobileNav />
+          <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 border-t border-ink bg-paper px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 text-foreground lg:hidden">
             <NavLink
-              href="/app/clients"
-              label="Клиенти"
-              icon={<Contact className="size-5" />}
+              href="/app/projects"
+              label={terms.projects}
+              icon={<FolderKanban className="size-5" />}
               variant="tab"
             />
-          ) : (
-            <NavLink
-              href="/app/notifications"
-              label="Известия"
-              icon={<Bell className="size-5" />}
-              badge={unreadBadge}
-              variant="tab"
+            {offers ? (
+              <NavLink
+                href="/app/offers"
+                label={terms.offers}
+                icon={<FileText className="size-5" />}
+                variant="tab"
+              />
+            ) : calendar ? (
+              <NavLink
+                href="/app/calendar"
+                label="Календар"
+                icon={<CalendarDays className="size-5" />}
+                variant="tab"
+              />
+            ) : (
+              <span />
+            )}
+            {quickCreate ? (
+              <Link
+                href={quickCreate.href}
+                prefetch={true}
+                aria-label={quickCreate.label}
+                className="mx-auto grid size-12 -translate-y-4 place-items-center bg-primary text-primary-foreground shadow-[6px_6px_0_var(--ink)] ring-4 ring-card"
+              >
+                <CirclePlus className="size-6" />
+              </Link>
+            ) : (
+              <span />
+            )}
+            {/* The bell in the header already opens notifications; members who see clients get them here instead. */}
+            {clients ? (
+              <NavLink
+                href="/app/clients"
+                label="Клиенти"
+                icon={<Contact className="size-5" />}
+                variant="tab"
+              />
+            ) : (
+              <NavLink
+                href="/app/notifications"
+                label="Известия"
+                icon={<Bell className="size-5" />}
+                badge={unreadBadge}
+                variant="tab"
+              />
+            )}
+            <MobileMoreMenu
+              owner={owner}
+              finance={financeInMenu}
+              tasks={tasks}
+              catalog={catalog}
+              admin={admin}
+              calendar={calendar && offers}
+              fees={lawFirm && finance}
+              legal={lawFirm}
             />
-          )}
-          <MobileMoreMenu owner={owner} finance={finance} tasks={tasks} catalog={catalog} admin={admin} />
-        </nav>
-      </section>
-    </div>
+          </nav>
+        </section>
+      </div>
+    </TermsProvider>
   );
 }

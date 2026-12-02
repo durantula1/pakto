@@ -10,10 +10,17 @@ import { getAccountSummary } from "@/modules/account/queries";
 export const metadata: Metadata = { title: "Добре дошъл в Pakto" };
 
 /** Shown once after sign-up or after joining a team; `?again` replays it from "Как работи". */
-export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ again?: string }> }) {
+export default async function WelcomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ again?: string }>;
+}) {
   const context = await getOptionalTenantContext();
   if (!context) redirect("/onboarding");
-  const [account, { again }] = await Promise.all([getAccountSummary(context.userId), searchParams]);
+  const [account, { again }] = await Promise.all([
+    getAccountSummary(context.userId),
+    searchParams,
+  ]);
   if (!account) redirect("/auth/signed-out");
   if (account.welcomeSeen && again === undefined) redirect("/app");
   const firstName = account.displayName.trim().split(/\s+/)[0] ?? "";
@@ -21,15 +28,15 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
     <>
       <SignupConversionSlot />
       <WelcomeCarousel
-      firstName={firstName}
-      organizationName={context.organizationName}
-      owner={context.role === "owner"}
-      roleLabel={roleLabel(context)}
-      finance={can(context, "finance.view") && context.features.finance}
-      features={context.features}
-      createsProjects={can(context, "projects.create")}
-      editsOffers={can(context, "offers.edit")}
-    />
+        firstName={firstName}
+        organizationName={context.organizationName}
+        owner={context.role === "owner"}
+        roleLabel={roleLabel(context, context.features.vertical === "legal")}
+        finance={can(context, "finance.view") && context.features.finance}
+        features={context.features}
+        createsProjects={can(context, "projects.create")}
+        editsOffers={can(context, "offers.edit")}
+      />
     </>
   );
 }

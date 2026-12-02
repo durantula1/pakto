@@ -46,7 +46,7 @@ Pakto работи на собствен VPS в Hostinger (KVM 2, Ubuntu 24.04, 
 | `BETTER_AUTH_SECRET` | app | Подписва сесиите на служителите. Смяната изкарва всички служители. Локално може да липсва (извежда се от `PORTAL_LINK_SECRET`). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | app | „Продължи с Google“ при вход и регистрация. От Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application). Authorized JavaScript origin: `https://pakto.net`; Authorized redirect URI: `https://pakto.net/api/auth/callback/google` (локално и `http://localhost:3000/api/auth/callback/google`). Без двата ключа бутонът не се показва. Четат се при старт на контейнера. |
 | `CRON_SECRET` | app + cron | Bearer токенът за `/api/cron/*`, поне 16 знака. |
-| `CRON_DAILY_JOBS` | cron | `on` по подразбиране; `off` спира `purge-accounts` и `offer-reminders` (опашката с писма продължава). |
+| `CRON_DAILY_JOBS` | cron | `on` по подразбиране; `off` спира `purge-accounts`, `offer-reminders` и `calendar` (опашката с писма продължава). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | app | `smtp.hostinger.com`, `465`, `info@pakto.net`, паролата на кутията от hPanel → Emails. Локално: Mailpit (`127.0.0.1`, `1025`, без потребител). |
 | `EMAIL_FROM` | app | `Pakto <info@pakto.net>`; трябва да е същата кутия като `SMTP_USER`, иначе Hostinger отказва писмото. |
 | `EMAIL_DAILY_LIMIT` | app | `1000` (Email Starter: 1000 писма за 24 часа). При 90 % известията и напомнянията чакат; кодовете, линковете и поканите минават винаги. |
@@ -66,8 +66,10 @@ Pakto работи на собствен VPS в Hostinger (KVM 2, Ubuntu 24.04, 
 | Кога | Път | Какво |
 |---|---|---|
 | всяка минута | `/api/cron/email-outbox` | Повторни опити за писма (след 1, 5, 15, 60, 180 мин.), трие записи по-стари от 30 дни. |
+| всяка минута | `/api/cron/calendar` | Напомнянията за събития от календара (до отговорника, екипа или клиента). Закъснели с над 3 часа се пропускат. |
 | 03:00 | `/api/cron/purge-accounts` | Изтрива профили след гратисния период. |
 | 07:00 | `/api/cron/offer-reminders` | Напомняния, изтичане на оферти и дневното писмо до клиентите за графика. |
+| 07:30 | `/api/cron/calendar?digest=1` | Сутрешният имейл „Днес и утре“ (пон.–пет.) до хората от фирми с включен календар и сутрешен имейл. |
 
 Нова cron задача: ред в `loop.sh` и ред тук.
 
@@ -118,7 +120,7 @@ Pakto работи на собствен VPS в Hostinger (KVM 2, Ubuntu 24.04, 
 ## 7. Вход, файлове, live
 
 - **Служители:** Better Auth (`src/lib/auth/server.ts`), таблици `app.auth_*`, bcrypt пароли. Лимити за опити в паметта на процеса (`src/lib/auth/limits.ts`), по IP от `X-Forwarded-For`, който подава Caddy.
-- **Файлове:** под `FILES_DIR/<папка>/<път>` (`src/lib/storage/`): `change-attachments` (снимки и PDF към оферти, през `/api/attachments/[id]` след проверка на достъпа), `decision-signatures` (подписи на клиенти), `organization-logos` (публични през `/api/logos/...`, кеш за година), `client-choices` (снимки към въпросите „Попитай клиента“, през `/api/choices/[id]/[вариант]` за екипа или портала на проекта), `feature-requests` (снимка към „Заяви функция“, по една на заявка, през `/api/feature-requests/[id]/image` за хората от фирмата и за админа; качва се директно от Server Action-а). Качването е с подписан билет за 10 минути към `PUT /api/uploads`.
+- **Файлове:** под `FILES_DIR/<папка>/<път>` (`src/lib/storage/`): `change-attachments` (снимки и PDF към оферти, през `/api/attachments/[id]` след проверка на достъпа), `decision-signatures` (подписи на клиенти), `organization-logos` (публични през `/api/logos/...`, кеш за година), `client-choices` (снимки към въпросите „Попитай клиента“, през `/api/choices/[id]/[вариант]` за екипа или портала на проекта), `feature-requests` (снимка към „Заяви функция“, по една на заявка, през `/api/feature-requests/[id]/image` за хората от фирмата и за админа; качва се директно от Server Action-а), `project-documents` (файловете по делата на кантори: папки, версии, качени от клиента; през `/api/projects/[projectId]/documents` след проверка на достъпа до делото или портала, ZIP на цялото дело). Качването е с подписан билет за 10 минути към `PUT /api/uploads`.
 - **Live:** тригерът на `app.staff_notifications` прави `pg_notify('staff_refresh')`, един `LISTEN` на процес (`src/lib/live/hub.ts`), `/api/live` го праща като server-sent events. Порталът на клиента пита `/api/portal/pulse` на интервали.
 - **Пренасочванията от route handlers** се строят от `NEXT_PUBLIC_APP_URL` (`appUrl()`), не от `request.url`: зад Caddy адресът на заявката е този на контейнера (`0.0.0.0:3000`).
 

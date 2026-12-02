@@ -27,7 +27,7 @@ export async function ReleasedRequestCards({
           <div className="min-w-0 flex-1">
             <p className="font-semibold">Готово е: „{release.title}“</p>
             <p className="text-sm text-muted-foreground">
-              Функцията, която фирмата ти заяви, е изпълнена.
+              Функцията, която заяви, е изпълнена.
               {release.where ? ` Къде е: ${release.where}` : ""}
             </p>
           </div>

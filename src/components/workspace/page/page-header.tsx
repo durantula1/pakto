@@ -2,16 +2,19 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 
-import { workspacePageCopy, type WorkspacePage } from "@/components/workspace/page-copy";
+import { pageCopyFor, type WorkspacePage } from "@/components/workspace/page-copy";
+import { getOptionalTenantContext } from "@/lib/authz/tenant-context";
+import { termsFor } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 
 const backClassName = "self-start text-sm text-muted-foreground hover:text-foreground";
 
 /**
  * The one header for list, form and dashboard pages. It renders from static copy only,
- * so `loading.tsx` shows the exact same header while the page's data streams in.
+ * so `loading.tsx` shows the exact same header while the page's data streams in. The firm type
+ * (a law firm says "Дела") comes from the tenant context the layout has already read.
  */
-export function PageHeader({ page, back, actions, variant = "default" }: {
+export async function PageHeader({ page, back, actions, variant = "default" }: {
   page: WorkspacePage;
   /** Omit `href` in loading states, where the real target is not known yet. */
   back?: { href?: string; label: string };
@@ -19,7 +22,8 @@ export function PageHeader({ page, back, actions, variant = "default" }: {
   /** `hidden`: the top bar's breadcrumb is the visible title; only a screen-reader heading remains. */
   variant?: "default" | "hidden";
 }) {
-  const copy = workspacePageCopy[page];
+  const context = await getOptionalTenantContext();
+  const copy = pageCopyFor(page, termsFor(context?.features.vertical));
   if (variant === "hidden") return <h1 className="sr-only">{copy.title}</h1>;
   return (
     <div className="flex flex-col gap-4">

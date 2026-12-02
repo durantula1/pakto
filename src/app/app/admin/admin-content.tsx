@@ -208,7 +208,7 @@ export async function AdminContent({ filters }: { filters: AdminFilters }) {
           id: organization.id,
           cells: [
             <div key="name" className="min-w-0">
-              <p className="font-medium">{organization.name}</p>
+              <p className="font-medium">{organization.name}{organization.vertical === "legal" ? <span className="ml-2 border border-ink px-1.5 py-0.5 align-middle font-mono text-2xs tracking-wide uppercase">Адвокатска кантора</span> : null}</p>
               <p className="truncate text-sm text-muted-foreground">{organization.ownerEmail ?? "Без собственик"}</p>
             </div>,
             dateOnly.format(organization.createdAt),

@@ -3,7 +3,14 @@
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
 
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 /** Labels match the sidebar, so the last crumb reads as the page title. */
 const labels: Record<string, string> = {
@@ -16,6 +23,8 @@ const labels: Record<string, string> = {
   "/app/offers": "Оферти",
   "/app/offers/new": "Нова оферта",
   "/app/offers/changes/new": "Нова промяна",
+  "/app/calendar": "Календар",
+  "/app/fees": "Хонорари",
   "/app/notifications": "Известия",
   "/app/team": "Екип",
   "/app/finance": "Плащания",
@@ -57,16 +66,29 @@ export function BreadcrumbCurrent({ label }: { label: string }) {
  * a member) is labelled only when its page renders `BreadcrumbCurrent`; otherwise the trail ends
  * at the parent section.
  */
-export function AppBreadcrumb({ organizationName }: { organizationName: string }) {
+export function AppBreadcrumb({
+  organizationName,
+  overrides = {},
+}: {
+  organizationName: string;
+  overrides?: Record<string, string>;
+}) {
   const pathname = usePathname();
-  const record = useSyncExternalStore(subscribe, () => current, () => null);
+  const record = useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => null,
+  );
   const segments = pathname.split("/").filter(Boolean);
   const crumbs = segments
     .map((_, index) => "/" + segments.slice(0, index + 1).join("/"))
     // "/app" is the organization crumb itself; it only gets its own label on the dashboard.
-    .filter((href) => href in labels && (href !== "/app" || pathname === "/app"))
-    .map((href) => ({ href, label: labels[href] }));
-  if (record?.path === pathname) crumbs.push({ href: pathname, label: record.label });
+    .filter(
+      (href) => href in labels && (href !== "/app" || pathname === "/app"),
+    )
+    .map((href) => ({ href, label: overrides[href] ?? labels[href] }));
+  if (record?.path === pathname)
+    crumbs.push({ href: pathname, label: record.label });
 
   return (
     <Breadcrumb className="min-w-0">
@@ -78,9 +100,11 @@ export function AppBreadcrumb({ organizationName }: { organizationName: string }
           <Fragment key={crumb.href}>
             <BreadcrumbSeparator />
             <BreadcrumbItem className="max-w-64">
-              {crumb.href === pathname
-                ? <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
-                : <BreadcrumbLink href={crumb.href}>{crumb.label}</BreadcrumbLink>}
+              {crumb.href === pathname ? (
+                <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+              ) : (
+                <BreadcrumbLink href={crumb.href}>{crumb.label}</BreadcrumbLink>
+              )}
             </BreadcrumbItem>
           </Fragment>
         ))}

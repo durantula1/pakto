@@ -1,3 +1,5 @@
+import type { Terms } from "@/lib/terms";
+
 /** Page titles, with a subtitle only where it says something the title and menu do not. */
 export const workspacePageCopy: Record<
   WorkspacePage,
@@ -36,6 +38,12 @@ export const workspacePageCopy: Record<
   notifications: {
     title: "Известия",
   },
+  calendar: {
+    title: "Календар",
+  },
+  fees: {
+    title: "Хонорари",
+  },
   team: {
     title: "Екип",
   },
@@ -70,6 +78,7 @@ export const workspacePageCopy: Record<
 export type WorkspacePage =
   | "admin"
   | "catalog"
+  | "fees"
   | "guide"
   | "dashboard"
   | "projects"
@@ -78,6 +87,7 @@ export type WorkspacePage =
   | "clients"
   | "offers"
   | "notifications"
+  | "calendar"
   | "team"
   | "finance"
   | "settings"
@@ -86,3 +96,36 @@ export type WorkspacePage =
   | "newChange"
   | "requests"
   | "adminRequests";
+
+/** The titles that change with the firm's words (src/lib/terms.ts); the rest stay as above. */
+export function pageCopyFor(page: WorkspacePage, terms: Terms) {
+  const copy = workspacePageCopy[page];
+  if (terms.project === "Проект") return copy;
+  const titles: Partial<
+    Record<WorkspacePage, { title: string; description?: string }>
+  > = {
+    projects: { title: terms.projects },
+    offers: {
+      title: terms.offers,
+      description:
+        "Предложенията за хонорар и допълненията към тях. Клиентът ги приема с код от имейла.",
+    },
+    newProject: { title: terms.newProject },
+    requests: {
+      title: "Заявки за функции",
+      description:
+        "Тук кантората ти заявява какво липсва в Pakto и следи докъде е стигнало. Всички в екипа виждат заявките, за да не пишете едно и също два пъти.",
+    },
+    newOffer: { title: "Ново предложение за хонорар" },
+    newChange: {
+      title: terms.newChange,
+      description:
+        "Допълнителен хонорар за нова инстанция, нова задача или промяна в уговореното.",
+    },
+    catalog: {
+      title: "Шаблони",
+      description: "Шаблони за предложенията за хонорар.",
+    },
+  };
+  return titles[page] ?? copy;
+}

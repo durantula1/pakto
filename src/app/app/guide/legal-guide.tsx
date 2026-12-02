@@ -1,0 +1,267 @@
+import Link from "next/link";
+import {
+  BellRing,
+  Calculator,
+  CalendarCheck2,
+  Euro,
+  EyeOff,
+  Eye,
+  FolderOpen,
+  Users,
+} from "lucide-react";
+
+import type { OrganizationFeatures } from "@/lib/authz/tenant-context";
+
+/**
+ * "Как работи Pakto" for a law firm: how one case is kept, from the first entry to closing it.
+ * Only what a law firm has: no offers, stages, change requests or tasks.
+ */
+export function LegalGuide({ features }: { features: OrganizationFeatures }) {
+  const portal = features.portalMode !== "off";
+  const promises = [
+    {
+      icon: FolderOpen,
+      title: "Всичко по делото на едно място",
+      text: "Производства, заседания, срокове, документи и хонорари в досието на делото, не в тетрадка и чатове.",
+    },
+    ...(features.calendar
+      ? [
+          {
+            icon: BellRing,
+            title: "Не изпускаш срок",
+            text: "Pakto изчислява срока, а календарът напомня по имейл ден и седмица преди него.",
+          },
+        ]
+      : []),
+    ...(portal
+      ? [
+          {
+            icon: Eye,
+            title: "Клиентът знае какво става",
+            text: "От личен линк вижда делото и това, което споделиш, без да ти звъни.",
+          },
+        ]
+      : []),
+  ];
+  const steps = [
+    {
+      title: "Ново дело",
+      text: "„Ново дело“: клиент, вид на делото, съд и номер. Съдът и номерът са по желание, ако делото още не е заведено.",
+    },
+    {
+      title: "Производства",
+      text: "В „Досие“ всяка инстанция или изпълнително дело е отделно производство със свой номер. Новата инстанция е „+ Ново производство“.",
+    },
+    ...(features.calendar
+      ? [
+          {
+            title: "Заседания и срокове",
+            text: "„Ново събитие“ в досието или в календара. За срок от връчване натисни „Изчисли срок“: пресмята датата и я записва с едно натискане.",
+          },
+        ]
+      : []),
+    {
+      title: "Документи",
+      text: "„Файлове“: папки за искове, доказателства, протоколи и решения. Качваш от компютъра или снимаш с телефона.",
+    },
+    ...(features.finance
+      ? [
+          {
+            title: "Хонорари",
+            text: "Табът „Хонорари“: за какво е и сумата, после „Добави“. „Изпрати за потвърждение“ го праща на клиента, „Платен“ записва плащането.",
+          },
+        ]
+      : []),
+    {
+      title: "Приключване",
+      text: "Менюто „…“ горе вдясно в делото → „Приключи делото“. Всичко остава за справка и може да се отвори отново.",
+    },
+  ];
+  const visibility = [
+    {
+      who: "Клиентът вижда",
+      icon: Eye,
+      items: [
+        "Делото и производствата му",
+        ...(features.calendar
+          ? [
+              "Заседанията и сроковете, при които си отметнал „Клиентът го вижда в портала“",
+            ]
+          : []),
+        "Документите, които споделиш",
+        ...(features.finance
+          ? ["Хонорарите, които му изпратиш за потвърждение"]
+          : []),
+      ],
+    },
+    {
+      who: "Клиентът не вижда",
+      icon: EyeOff,
+      items: [
+        "Вътрешните бележки",
+        "Несподелените документи и събития",
+        ...(features.finance ? ["Хонорарите, докато не ги изпратиш"] : []),
+      ],
+    },
+    {
+      who: "Екипът",
+      icon: Users,
+      items: [
+        "Всеки вижда делата, до които има достъп",
+        "Собственикът вижда всичко и дава правата",
+        "Напомнянията отиват при отговорника на събитието",
+      ],
+    },
+  ];
+
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {promises.map(({ icon: Icon, title, text }) => (
+          <div key={title} className="border border-ink bg-card p-4">
+            <Icon className="size-5 text-blue" />
+            <p className="mt-3 font-semibold">{title}</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              {text}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <section className="border border-ink bg-card p-4 sm:p-6">
+        <h2 className="text-lg font-semibold">Как се води едно дело</h2>
+        <ol className="mt-4 grid gap-3 sm:grid-cols-2">
+          {steps.map(({ title, text }, index) => (
+            <li key={title} className="flex items-start gap-3 bg-muted/50 p-3">
+              <span className="font-mono text-sm text-blue tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <p className="font-medium">{title}</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  {text}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {features.calendar ? (
+        <section className="border border-ink bg-card p-4 sm:p-6">
+          <h2 className="text-lg font-semibold">Календарът и напомнянията</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                icon: CalendarCheck2,
+                title: "В телефона ти",
+                text: "„Календар“ → „Свържи с календар“ → Google, Apple или Outlook. Заседанията се появяват там и се обновяват на около час.",
+              },
+              {
+                icon: BellRing,
+                title: "Напомняне по имейл",
+                text: "Всяко събитие има напомняне: до отговорника, до целия екип или до клиента. Избираш го в самото събитие.",
+              },
+              ...(features.morningDigest
+                ? [
+                    {
+                      icon: Calculator,
+                      title: "Сутрин в 7:30",
+                      text: "Имейл „Днес и утре“ с твоите заседания и срещи и сроковете до 7 дни.",
+                    },
+                  ]
+                : []),
+            ].map(({ icon: Icon, title, text }) => (
+              <div
+                key={title}
+                className="flex items-start gap-3 bg-muted/50 p-3"
+              >
+                <Icon className="mt-0.5 size-5 shrink-0 text-blue" />
+                <div>
+                  <p className="font-medium">{title}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    {text}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {features.finance ? (
+        <section className="border border-ink bg-card p-4 sm:p-6">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <Euro className="size-5 text-blue" />
+            Хонорарът на клиента
+          </h2>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                label: "Не е изпратен на клиента",
+                text: "Записан е само при теб. Можеш да го изтриеш.",
+              },
+              {
+                label: "Чака потвърждение от клиента",
+                text: "Клиентът е получил имейл. „Напомни“ праща писмото отново.",
+              },
+              {
+                label: "Потвърден от клиента",
+                text: "Клиентът натисна „Потвърждавам хонорара“. Датата и часът са записани.",
+              },
+            ].map(({ label, text }) => (
+              <div key={label} className="bg-muted/50 p-3">
+                <dt className="text-sm font-medium">{label}</dt>
+                <dd className="mt-1 text-sm leading-6 text-muted-foreground">
+                  {text}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      {portal ? (
+        <section className="grid gap-3 lg:grid-cols-3">
+          {visibility.map(({ who, icon: Icon, items }) => (
+            <div key={who} className="border border-ink bg-card p-4 sm:p-5">
+              <p className="flex items-center gap-2 font-semibold">
+                <Icon className="size-4 text-blue" />
+                {who}
+              </p>
+              <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
+                {items.map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="mt-2.5 size-1.5 shrink-0 bg-primary"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      <p className="text-sm text-muted-foreground">
+        Липсва ти нещо или не е ясно?{" "}
+        <Link
+          href="/app/requests"
+          className="font-medium text-blue underline-offset-4 hover:underline"
+        >
+          Заяви функция
+        </Link>{" "}
+        или{" "}
+        <Link
+          href="/contact?from=/app/guide"
+          className="font-medium text-blue underline-offset-4 hover:underline"
+        >
+          пиши ни
+        </Link>
+        .
+      </p>
+    </>
+  );
+}

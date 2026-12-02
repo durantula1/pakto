@@ -11,6 +11,8 @@ import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
 import { MobileCtaBar } from "./mobile-cta-bar";
 import { ProcessVideo } from "./process-video";
+import { LegalTeaser } from "./legal-bento";
+import { Pricing } from "./pricing";
 import { SiteFooter, SiteNav } from "./site-chrome";
 
 /*
@@ -26,12 +28,14 @@ const navLinks = [
   { href: "#proekti", label: "Проекти" },
   { href: "#polzi", label: "Ползи" },
   { href: "#vaprosi", label: "Въпроси" },
+  { href: "/advokati", label: "За адвокати" },
 ];
 
 const trades = [
   "ремонти и строителство",
   "обзавеждане и монтаж",
   "интериор и дизайн",
+  "адвокатски кантори",
   "уеб и рекламни агенции",
   "събития",
   "автосервизи",
@@ -1164,6 +1168,8 @@ export function Landing() {
         </div>
       </section>
 
+      <LegalTeaser />
+
       <section id="polzi" className="sec">
         <SectionHead
           className="!pb-10"
@@ -1237,10 +1243,12 @@ export function Landing() {
 
       <DataSecurity />
 
+      <Pricing num="10 / Цени" />
+
       <section id="vaprosi" className="sec">
         <SectionHead
           className="short"
-          num="10 / Въпроси"
+          num="11 / Въпроси"
           title="Често задавани въпроси."
         />
         <div className="g12">

@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 
 import { SignupConversionSlot } from "@/components/analytics/signup-conversion-slot";
 import { Wordmark } from "@/components/brand/wordmark";
-import { PERMISSION_GROUPS, can, roleLabel } from "@/lib/authz/permissions";
+import { LEGAL_PERMISSION_GROUPS, PERMISSION_GROUPS, can, roleLabel } from "@/lib/authz/permissions";
 import { hashPortalToken } from "@/lib/crypto/portal-token";
 import { getSessionUser } from "@/lib/auth/server";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
@@ -33,16 +33,17 @@ export default async function JoinTeamPage({ params }: PageProps<"/join/[token]"
   }
   const user = await getSessionUser();
   const next = encodeURIComponent(`/join/${token}`);
-  const granted = PERMISSION_GROUPS.flatMap((group) => group.items).filter((item) => can(invite, item.key));
+  const legal = invite.vertical === "legal";
+  const granted = (legal ? LEGAL_PERMISSION_GROUPS : PERMISSION_GROUPS).flatMap((group) => group.items).filter((item) => can(invite, item.key));
 
   const summary = <>
     <div>
       <p className="text-sm font-semibold text-blue">Покана за екипа</p>
       <h1 className="mt-1 text-2xl font-semibold tracking-tight">{invite.organizationName}</h1>
-      <p className="mt-2 text-muted-foreground">{invite.inviterName ? `${invite.inviterName} те кани` : "Поканен си"} като <strong className="text-foreground">{roleLabel(invite)}</strong>.</p>
+      <p className="mt-2 text-muted-foreground">{invite.inviterName ? `${invite.inviterName} те кани` : "Поканен си"} като <strong className="text-foreground">{roleLabel(invite, legal)}</strong>.</p>
     </div>
     <div className="bg-secondary p-4 text-sm">
-      <p className="font-medium">Проекти: {invite.role === "owner" || invite.allProjects ? "всички" : invite.projectIds.length ? `${invite.projectIds.length} избрани` : "ще бъдат добавени"}</p>
+      <p className="font-medium">{legal ? "Дела" : "Проекти"}: {invite.role === "owner" || invite.allProjects ? "всички" : invite.projectIds.length ? `${invite.projectIds.length} избрани` : "ще бъдат добавени"}</p>
       <ul className="mt-2 grid gap-1">
         {granted.map((item) => <li key={item.key} className="flex items-center gap-2"><Check className="size-4 text-blue" />{item.label}</li>)}
       </ul>
