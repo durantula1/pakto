@@ -15,6 +15,7 @@ import { updateDefaultTaxRateAction, updateClientRemindersAction, updateOfferVal
 import { stageWarningChoices } from "@/modules/work/labels";
 import { getOrganizationSettings } from "@/modules/organizations/queries";
 import { orForbidden } from "@/lib/authz/page-access";
+import { termsFor } from "@/lib/terms";
 
 const tabs = ["company", "modules", "offers", "deadlines", "data"] as const;
 
@@ -26,6 +27,9 @@ export default async function OrganizationSettingsPage({ searchParams }: PagePro
   await orForbidden(requireOwner(context));
   const organization = await getOrganizationSettings(context.organizationId);
   if (!organization) return null;
+  const terms = termsFor(organization.vertical);
+  const legal = organization.vertical === "legal";
+  const onOff = [{ value: "on", label: "Включен" }, { value: "off", label: "Изключен" }];
 
   // Each row saves on its own, so a typo in one field never blocks another.
   return <>
@@ -33,7 +37,7 @@ export default async function OrganizationSettingsPage({ searchParams }: PagePro
       <TabsList>
         <TabsTrigger id="company">Фирмен профил</TabsTrigger>
         <TabsTrigger id="modules">Модули</TabsTrigger>
-        <TabsTrigger id="offers">Оферти</TabsTrigger>
+        <TabsTrigger id="offers">{terms.offers}</TabsTrigger>
         <TabsTrigger id="deadlines">Срокове и писма</TabsTrigger>
         <TabsTrigger id="data">Данни</TabsTrigger>
       </TabsList>
@@ -55,7 +59,7 @@ export default async function OrganizationSettingsPage({ searchParams }: PagePro
         </SettingsGroup>
       </TabsContent>
       <TabsContent id="offers" className="flex flex-col gap-7 pt-4">
-        <SettingsGroup title="Оферти по подразбиране" description="Важат за новите оферти. Всяка оферта може да ги смени.">
+        <SettingsGroup title={`${terms.offers} по подразбиране`} description={legal ? "Важат за новите предложения за хонорар. Всяко предложение може да ги смени." : "Важат за новите оферти. Всяка оферта може да ги смени."}>
           <SettingsRow label="ДДС" description="„Без ДДС“ е за фирми, които не са регистрирани по ЗДДС, или за необлагаеми услуги.">
             <AutoSaveForm action={updateDefaultTaxRateAction} className="flex w-full flex-wrap items-center gap-2">
               <VatRateField compact defaultValue={organization.defaultTaxRate} className="w-full @xl:max-w-sm" />
@@ -88,8 +92,20 @@ export default async function OrganizationSettingsPage({ searchParams }: PagePro
             <SettingsRow label="Модул „Каталог“" description="Услуги и материали с цени, които се добавят в офертите с едно докосване.">
               <AutoSaveSelect label="Модул „Каталог“" name="catalog" value={organization.catalogEnabled ? "on" : "off"} options={[{ value: "on", label: "Включен" }, { value: "off", label: "Изключен" }]} />
             </SettingsRow>
-            <SettingsRow label="Модул „Финанси“" description="Планът за плащане в офертите, плащанията по проектите и страницата „Плащания“.">
-              <AutoSaveSelect label="Модул „Финанси“" name="finance" value={organization.financeEnabled ? "on" : "off"} options={[{ value: "on", label: "Включен" }, { value: "off", label: "Изключен" }]} />
+            <SettingsRow label="Модул „Финанси“" description={`Планът за плащане в офертите, плащанията по ${terms.projectsDative} и страницата „${terms.finance}“.`}>
+              <AutoSaveSelect label="Модул „Финанси“" name="finance" value={organization.financeEnabled ? "on" : "off"} options={onOff} />
+            </SettingsRow>
+            <SettingsRow label={`Модул „${terms.offers}“`} description={legal ? "Предложения за хонорар, които клиентът приема с код от имейла. Изключен: Pakto остава досие, календар и хранилище за делата." : "Офертите и промените, които клиентът одобрява. Изключен: Pakto остава проекти, етапи и документи."}>
+              <AutoSaveSelect label={`Модул „${terms.offers}“`} name="offers" value={organization.offersEnabled ? "on" : "off"} options={onOff} />
+            </SettingsRow>
+            <SettingsRow label="Модул „Календар“" description={legal ? "Заседания, срокове и срещи, напомняне по имейл и абонамент от Google или Apple календар." : "Срещи, огледи и срокове, напомняне по имейл и абонамент от Google или Apple календар."}>
+              <AutoSaveSelect label="Модул „Календар“" name="calendar" value={organization.calendarEnabled ? "on" : "off"} options={onOff} />
+            </SettingsRow>
+            <SettingsRow label="Сутрешен имейл „Днес и утре“" description="Всеки работен ден в 7:30 всеки от екипа получава своите събития за днес и утре и сроковете до 7 дни. Работи с модул „Календар“.">
+              <AutoSaveSelect label="Сутрешен имейл „Днес и утре“" name="digest" value={organization.morningDigestEnabled ? "on" : "off"} options={[{ value: "on", label: "Пуснат" }, { value: "off", label: "Спрян" }]} />
+            </SettingsRow>
+            <SettingsRow label="Тип на фирмата" description="„Адвокатска кантора“ сменя думите в Pakto: дела вместо проекти, хонорари вместо плащания, предложения за хонорар вместо оферти.">
+              <AutoSaveSelect label="Тип на фирмата" name="vertical" value={organization.vertical} options={[{ value: "general", label: "Проекти и услуги" }, { value: "legal", label: "Адвокатска кантора" }]} />
               <AutoSaveStatus />
             </SettingsRow>
           </AutoSaveForm>

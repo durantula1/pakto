@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, CheckSquare, ChartNoAxesColumn, Compass, Euro, LayoutDashboard, LifeBuoy, Lightbulb, Menu, Settings, Users } from "lucide-react";
+import { BookOpen, CalendarDays, CheckSquare, ChartNoAxesColumn, Compass, Euro, LayoutDashboard, LifeBuoy, Lightbulb, Menu, Settings, Users } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
-export function MobileMoreMenu({ owner, finance, tasks, catalog, admin }: { owner: boolean; finance: boolean; tasks: boolean; catalog: boolean; admin: boolean }) {
+export function MobileMoreMenu({ owner, finance, tasks, catalog, admin, calendar = false }: { owner: boolean; finance: boolean; tasks: boolean; catalog: boolean; admin: boolean; calendar?: boolean }) {
   const [open, setOpen] = useState(false);
   const items = [
     { href: "/app", label: "Работен преглед", icon: LayoutDashboard },
+    ...(calendar ? [{ href: "/app/calendar", label: "Календар", icon: CalendarDays }] : []),
     ...(tasks ? [{ href: "/app/tasks", label: "Задачи", icon: CheckSquare }] : []),
     ...(catalog ? [{ href: "/app/catalog", label: "Каталог и шаблони", icon: BookOpen }] : []),
     ...(owner ? [{ href: "/app/team", label: "Екип", icon: Users }] : []),

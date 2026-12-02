@@ -17,11 +17,16 @@ import {
  * Самостоятелна дейност: one person, clients approve with a link, no Задачи or Каталог.
  * Екип с онлайн одобрение: everything on.
  * Работа по договор: agreed on paper, the team records it; the client portal is for viewing.
+ * Адвокатска кантора: legal words, calendar and morning email on, offers as fee proposals, no Каталог.
  */
 const workProfilePresets = {
   solo: { approvalMode: "client", portalMode: "full", tasksEnabled: false, catalogEnabled: false, financeEnabled: true },
   team: { approvalMode: "client", portalMode: "full", tasksEnabled: true, catalogEnabled: true, financeEnabled: true },
   contract: { approvalMode: "staff", portalMode: "view_only", tasksEnabled: true, catalogEnabled: true, financeEnabled: true },
+  legal: {
+    approvalMode: "client", portalMode: "full", tasksEnabled: true, catalogEnabled: false, financeEnabled: true,
+    vertical: "legal", offersEnabled: true, calendarEnabled: true, morningDigestEnabled: true,
+  },
 } as const satisfies Record<WorkProfile, Partial<typeof organizations.$inferInsert>>;
 
 function slugify(value: string) {

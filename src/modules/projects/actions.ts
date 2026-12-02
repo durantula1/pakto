@@ -8,6 +8,8 @@ import "@/lib/zod-messages";
 
 import { getDatabase } from "@/db";
 import {
+  caseDetails,
+  caseProceedings,
   projectContacts,
   projectMembers,
   projects,
@@ -22,8 +24,12 @@ import { clientConfirmedEmail, findClientDuplicate, findUsableClient } from "@/m
 
 const projectSchema = z.object({
   name: z.string().trim().min(2, "Въведи име на проекта.").max(160),
-  siteAddress: z.string().trim().min(3, "Въведи адрес.").max(300),
+  siteAddress: z.string().trim().max(300).optional(),
   reference: z.string().trim().max(80).optional(),
+  // A law firm's case: court and number of the first proceeding, and the kind of case.
+  court: z.string().trim().max(120).optional(),
+  caseNumber: z.string().trim().max(60).optional(),
+  caseKind: z.enum(["civil", "commercial", "administrative", "criminal", "enforcement", "advice"]).optional(),
   contactName: z.string().trim().max(160).optional(),
   contactEmail: z.union([z.literal(""), z.email("Провери имейла, нещо в него не е наред.")]).optional(),
   contactPhone: z.string().trim().max(40).optional(),
@@ -36,6 +42,10 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
   const data = parsed.data;
   const context = await requireTenantContext();
   await requirePermission(context, "projects.create");
+  const legal = context.features.vertical === "legal";
+  // A case has no site address; the court stands in its place wherever the address is shown.
+  const siteAddress = legal ? data.court ?? "" : data.siteAddress ?? "";
+  if (!legal && siteAddress.length < 3) return { error: "Въведи адрес." };
   const database = getDatabase();
 
   // An existing client brings their details; a new one must not repeat someone already on file.
@@ -68,12 +78,24 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
         organizationId: context.organizationId,
         clientId,
         name: data.name,
-        siteAddress: data.siteAddress,
+        siteAddress,
         reference: data.reference || null,
         createdBy: context.userId,
       })
       .returning({ id: projects.id });
     if (!project) throw new Error("Проектът не беше създаден.");
+
+    if (legal) {
+      const kind = data.caseKind ?? "civil";
+      await transaction.insert(caseDetails).values({ projectId: project.id, organizationId: context.organizationId, caseKind: kind });
+      if (kind !== "advice") {
+        await transaction.insert(caseProceedings).values({
+          organizationId: context.organizationId, projectId: project.id, position: 1,
+          instance: kind === "enforcement" ? "enforcement" : "first",
+          court: data.court || null, caseNumber: data.caseNumber || null,
+        });
+      }
+    }
 
     await transaction.insert(projectMembers).values({
       projectId: project.id,
@@ -109,7 +131,7 @@ export async function createProjectAction(formData: FormData): Promise<ActionRes
 const detailsSchema = z.object({
   projectId: z.uuid(),
   name: z.string().trim().min(2, "Въведи име на проекта.").max(160),
-  siteAddress: z.string().trim().min(3, "Въведи адрес.").max(300),
+  siteAddress: z.string().trim().max(300).default(""),
   reference: z.string().trim().max(80).optional(),
 });
 
@@ -124,6 +146,8 @@ export async function updateProjectDetailsAction(formData: FormData): Promise<Ac
   return attempt(async () => {
     const data = detailsSchema.parse(Object.fromEntries(formData));
     const context = await requireTenantContext();
+    // A case's "address" is its court and may be empty; a project needs a real address.
+    if (context.features.vertical !== "legal" && data.siteAddress.length < 3) throw new Error("Въведи адрес.");
     await requireProjectCapability(context, data.projectId, "manage");
     await requireActiveProject(context.organizationId, data.projectId, { allowCompleted: true });
     await getDatabase().transaction(async (tx) => {

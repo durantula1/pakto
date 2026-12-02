@@ -16,6 +16,7 @@ const labels: Record<string, string> = {
   "/app/offers": "Оферти",
   "/app/offers/new": "Нова оферта",
   "/app/offers/changes/new": "Нова промяна",
+  "/app/calendar": "Календар",
   "/app/notifications": "Известия",
   "/app/team": "Екип",
   "/app/finance": "Плащания",
@@ -57,7 +58,7 @@ export function BreadcrumbCurrent({ label }: { label: string }) {
  * a member) is labelled only when its page renders `BreadcrumbCurrent`; otherwise the trail ends
  * at the parent section.
  */
-export function AppBreadcrumb({ organizationName }: { organizationName: string }) {
+export function AppBreadcrumb({ organizationName, overrides = {} }: { organizationName: string; overrides?: Record<string, string> }) {
   const pathname = usePathname();
   const record = useSyncExternalStore(subscribe, () => current, () => null);
   const segments = pathname.split("/").filter(Boolean);
@@ -65,7 +66,7 @@ export function AppBreadcrumb({ organizationName }: { organizationName: string }
     .map((_, index) => "/" + segments.slice(0, index + 1).join("/"))
     // "/app" is the organization crumb itself; it only gets its own label on the dashboard.
     .filter((href) => href in labels && (href !== "/app" || pathname === "/app"))
-    .map((href) => ({ href, label: labels[href] }));
+    .map((href) => ({ href, label: overrides[href] ?? labels[href] }));
   if (record?.path === pathname) crumbs.push({ href: pathname, label: record.label });
 
   return (

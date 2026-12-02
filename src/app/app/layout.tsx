@@ -7,6 +7,7 @@ import {
   Contact,
   BookOpen,
   Bell,
+  CalendarDays,
   CheckSquare,
   FolderKanban,
   CirclePlus,
@@ -61,6 +62,8 @@ import {
 import { dateOnly } from "@/lib/dates";
 import { WHATS_NEW_VERSION } from "@/lib/whats-new";
 import { WhatsNewDialog } from "@/components/workspace/whats-new-dialog";
+import { pathLabelsFor, termsFor } from "@/lib/terms";
+import { TermsProvider } from "@/components/workspace/terms-provider";
 import { NewRequestDialog } from "@/components/feature-requests/new-request-dialog";
 import { countRequestNews, unseenReleases } from "@/modules/feature-requests/queries";
 
@@ -111,11 +114,17 @@ export default async function WorkspaceLayout({
     owner: context.role === "owner",
     admin,
   };
-  const quickCreate = can(context, "offers.edit")
-    ? { href: "/app/offers/new", label: "Нова оферта" }
-    : can(context, "changes.draft")
-      ? { href: "/app/offers/changes/new", label: "Нова промяна" }
-      : null;
+  const terms = termsFor(context.features.vertical);
+  const offers = context.features.offers;
+  const calendar = context.features.calendar;
+  // Without offers the "+" opens a new project (case) instead.
+  const quickCreate = offers && can(context, "offers.edit")
+    ? { href: "/app/offers/new", label: terms.newOffer }
+    : offers && can(context, "changes.draft")
+      ? { href: "/app/offers/changes/new", label: terms.newChange }
+      : can(context, "projects.create")
+        ? { href: "/app/projects?new=1", label: terms.newProject }
+        : null;
   const clients = seesClients(context);
   const finance = can(context, "finance.view") && context.features.finance;
   // Modules the company switched off disappear from every menu (Settings → Company → Modules).
@@ -141,9 +150,10 @@ export default async function WorkspaceLayout({
         },
         {
           href: "/app/projects",
-          label: "Проекти",
+          label: terms.projects,
           icon: <FolderKanban className="size-4" />,
         },
+        ...(calendar ? [{ href: "/app/calendar", label: "Календар", icon: <CalendarDays className="size-4" /> }] : []),
         ...(tasks ? [{ href: "/app/tasks", label: "Задачи", icon: <CheckSquare className="size-4" /> }] : []),
         ...(clients
           ? [
@@ -154,11 +164,7 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
-        {
-          href: "/app/offers",
-          label: "Оферти",
-          icon: <FileText className="size-4" />,
-        },
+        ...(offers ? [{ href: "/app/offers", label: terms.offers, icon: <FileText className="size-4" /> }] : []),
       ],
     },
     ...(finance
@@ -211,12 +217,13 @@ export default async function WorkspaceLayout({
   ];
   const palettePages: PaletteLink[] = [
     { href: "/app", label: "Работен преглед", icon: "dashboard" },
-    { href: "/app/projects", label: "Проекти", icon: "projects" },
+    { href: "/app/projects", label: terms.projects, icon: "projects" },
+    ...(calendar ? [{ href: "/app/calendar", label: "Календар", icon: "calendar" as const }] : []),
     ...(tasks ? [{ href: "/app/tasks", label: "Задачи", icon: "tasks" as const }] : []),
     ...(clients
       ? [{ href: "/app/clients", label: "Клиенти", icon: "clients" as const }]
       : []),
-    { href: "/app/offers", label: "Оферти", icon: "offers" },
+    ...(offers ? [{ href: "/app/offers", label: terms.offers, icon: "offers" as const }] : []),
     { href: "/app/notifications", label: "Известия", icon: "notifications" },
     ...(finance
       ? [{ href: "/app/finance", label: "Плащания", icon: "finance" as const }]
@@ -238,26 +245,26 @@ export default async function WorkspaceLayout({
       ? [
           {
             href: "/app/projects?new=1",
-            label: "Нов проект",
+            label: terms.newProject,
             icon: "projects" as const,
             command: "new-project" as const,
           },
         ]
       : []),
-    ...(can(context, "offers.edit")
+    ...(offers && can(context, "offers.edit")
       ? [
           {
             href: "/app/offers/new",
-            label: "Нова оферта",
+            label: terms.newOffer,
             icon: "offers" as const,
           },
         ]
       : []),
-    ...(can(context, "changes.draft")
+    ...(offers && can(context, "changes.draft")
       ? [
           {
             href: "/app/offers/changes/new",
-            label: "Нова промяна",
+            label: terms.newChange,
             icon: "offers" as const,
           },
         ]
@@ -265,6 +272,7 @@ export default async function WorkspaceLayout({
   ];
   const recent = recentNotifications(context);
   return (
+    <TermsProvider vertical={context.features.vertical}>
     <div
       id={WORKSPACE_SHELL_ID}
       data-ink={sidebarCollapsed ? "collapsed" : "expanded"}
@@ -347,7 +355,7 @@ export default async function WorkspaceLayout({
           <div className="hidden min-w-0 items-center gap-3 lg:flex">
             <SidebarToggle />
             <span aria-hidden="true" className="h-5 w-px bg-border" />
-            <AppBreadcrumb organizationName={context.organizationName} />
+            <AppBreadcrumb organizationName={context.organizationName} overrides={pathLabelsFor(context.features.vertical)} />
           </div>
           <div className="flex items-center gap-2">
             <NewRequestDialog trigger="header" className="max-lg:hidden" />
@@ -389,16 +397,27 @@ export default async function WorkspaceLayout({
         <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 border-t border-ink bg-paper px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 text-foreground lg:hidden">
           <NavLink
             href="/app/projects"
-            label="Проекти"
+            label={terms.projects}
             icon={<FolderKanban className="size-5" />}
             variant="tab"
           />
-          <NavLink
-            href="/app/offers"
-            label="Оферти"
-            icon={<FileText className="size-5" />}
-            variant="tab"
-          />
+          {offers ? (
+            <NavLink
+              href="/app/offers"
+              label={terms.offers}
+              icon={<FileText className="size-5" />}
+              variant="tab"
+            />
+          ) : calendar ? (
+            <NavLink
+              href="/app/calendar"
+              label="Календар"
+              icon={<CalendarDays className="size-5" />}
+              variant="tab"
+            />
+          ) : (
+            <span />
+          )}
           {quickCreate ? (
             <Link
               href={quickCreate.href}
@@ -428,9 +447,10 @@ export default async function WorkspaceLayout({
               variant="tab"
             />
           )}
-          <MobileMoreMenu owner={owner} finance={finance} tasks={tasks} catalog={catalog} admin={admin} />
+          <MobileMoreMenu owner={owner} finance={finance} tasks={tasks} catalog={catalog} admin={admin} calendar={calendar && offers} />
         </nav>
       </section>
     </div>
+    </TermsProvider>
   );
 }

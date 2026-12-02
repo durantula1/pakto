@@ -6,7 +6,7 @@ import { LoaderCircle } from "lucide-react";
 import { completeOnboardingAction } from "@/modules/organizations/actions";
 import { useKeepFormValues } from "@/lib/use-keep-form-values";
 
-/** The three ways of working offered at sign-up, with firms a visitor can recognise themselves in. */
+/** The ways of working offered at sign-up, with firms a visitor can recognise themselves in. */
 const profiles = [
   {
     value: "solo",
@@ -25,6 +25,12 @@ const profiles = [
     title: "Работа по договор",
     text: "Договаряте се на хартия. Вие отбелязвате, че е договорено, клиентът само следи.",
     examples: "Подизпълнител, абонаментна поддръжка (климатици, асансьори, IT), почистване на офиси, обществени поръчки",
+  },
+  {
+    value: "legal",
+    title: "Адвокатска кантора",
+    text: "Дела вместо проекти, календар със заседания и срокове, напомняне по имейл. Предложенията за хонорар са по избор.",
+    examples: "Адвокат на свободна практика, адвокатско дружество, кантора с няколко адвокати",
   },
 ] as const;
 

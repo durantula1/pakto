@@ -28,7 +28,7 @@ export function emailClient(projectId: string, message: ClientMessage) {
   after(() => sendClientEmail(projectId, message).catch((cause) => console.error("[client-email]", cause)));
 }
 
-async function sendClientEmail(projectId: string, message: ClientMessage) {
+export async function sendClientEmail(projectId: string, message: ClientMessage) {
   const [contact] = await getDatabase()
     .select({ id: projectContacts.id, name: projectContacts.name, email: projectContacts.email, organizationName: organizations.name, projectName: projects.name })
     .from(projectContacts)

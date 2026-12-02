@@ -12,6 +12,7 @@ import { segmentClassName, segmentGroupClassName } from "@/components/workspace/
 import { ClientCombobox } from "@/components/clients/client-combobox";
 import type { ClientOption } from "@/modules/clients/queries";
 import { createProjectAction } from "@/modules/projects/actions";
+import { useTerms, useVertical } from "@/components/workspace/terms-provider";
 
 /**
  * One column, so it reads the same in the side panel and on the fallback page. The client is picked
@@ -19,25 +20,53 @@ import { createProjectAction } from "@/modules/projects/actions";
  */
 export function NewProjectForm({ defaultClient = null }: { defaultClient?: ClientOption | null }) {
   const [mode, setMode] = useState<"new" | "existing">(defaultClient ? "existing" : "new");
+  const legal = useVertical() === "legal";
   return (
-    <ActionForm action={createProjectAction} success="Проектът е създаден" redirects className="grid gap-5">
+    <ActionForm action={createProjectAction} success={legal ? "Делото е създадено" : "Проектът е създаден"} redirects className="grid gap-5">
       <Field>
-        <FieldLabel htmlFor="project-name">Име на проекта</FieldLabel>
-        <Input id="project-name" name="name" required autoFocus className="h-11" placeholder="Апартамент Иванови" />
+        <FieldLabel htmlFor="project-name">{legal ? "Име на делото" : "Име на проекта"}</FieldLabel>
+        <Input id="project-name" name="name" required autoFocus className="h-11" placeholder={legal ? "Колева / развод" : "Апартамент Иванови"} />
       </Field>
-      <Field>
-        <FieldLabel htmlFor="project-address">Адрес</FieldLabel>
-        <Input id="project-address" name="siteAddress" required className="h-11" placeholder="гр. София, ул. …" />
-      </Field>
+      {legal ? (
+        <>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="case-court">Съд или орган</FieldLabel>
+              <Input id="case-court" name="court" className="h-11" placeholder="СРС" maxLength={120} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="case-number">Номер на делото</FieldLabel>
+              <Input id="case-number" name="caseNumber" className="h-11" placeholder="гр.д. 2210/2026" maxLength={60} />
+            </Field>
+          </div>
+          <FieldDescription className="-mt-3">По желание. Ако делото още не е заведено, ги добавяш по-късно.</FieldDescription>
+          <Field>
+            <FieldLabel htmlFor="case-kind">Вид</FieldLabel>
+            <select id="case-kind" name="caseKind" defaultValue="civil" className="h-11 w-full border bg-background px-3">
+              <option value="civil">Гражданско</option>
+              <option value="commercial">Търговско</option>
+              <option value="administrative">Административно</option>
+              <option value="criminal">Наказателно</option>
+              <option value="enforcement">Изпълнително</option>
+              <option value="advice">Консултация, без съд</option>
+            </select>
+          </Field>
+        </>
+      ) : (
+        <Field>
+          <FieldLabel htmlFor="project-address">Адрес</FieldLabel>
+          <Input id="project-address" name="siteAddress" required className="h-11" placeholder="гр. София, ул. …" />
+        </Field>
+      )}
       <Field>
         <FieldLabel htmlFor="project-reference">Вътрешен номер</FieldLabel>
-        <Input id="project-reference" name="reference" className="h-11" placeholder="OBJ-2026-04" />
+        <Input id="project-reference" name="reference" className="h-11" placeholder={legal ? "К-2026-014" : "OBJ-2026-04"} />
         <FieldDescription>По желание. Твой вътрешен номер или код.</FieldDescription>
       </Field>
 
       <div className="border-t pt-5">
-        <p className="font-medium">Одобряващ</p>
-        <p className="text-sm text-muted-foreground">Получава защитен линк към офертите, без да създава профил.</p>
+        <p className="font-medium">{legal ? "Клиент" : "Одобряващ"}</p>
+        <p className="text-sm text-muted-foreground">{legal ? "Получава личен линк към делото, без да създава профил." : "Получава защитен линк към офертите, без да създава профил."}</p>
       </div>
       <div role="radiogroup" aria-label="Клиент" className={segmentGroupClassName}>
         <label className={segmentClassName}><input type="radio" name="clientMode" value="new" checked={mode === "new"} onChange={() => setMode("new")} aria-label="Нов клиент" className="sr-only" />Нов клиент</label>
@@ -67,7 +96,7 @@ export function NewProjectForm({ defaultClient = null }: { defaultClient?: Clien
           </div>
         </>
       )}
-      <ActionSubmit className="h-11">Създай проекта</ActionSubmit>
+      <ActionSubmit className="h-11">{legal ? "Създай делото" : "Създай проекта"}</ActionSubmit>
     </ActionForm>
   );
 }
@@ -75,10 +104,11 @@ export function NewProjectForm({ defaultClient = null }: { defaultClient?: Clien
 const projectSheetClassName = "w-full overflow-y-auto sm:max-w-md data-[side=right]:sm:max-w-md";
 
 function NewProjectPanel({ defaultClient = null }: { defaultClient?: ClientOption | null }) {
+  const terms = useTerms();
   return (
     <>
       <SheetHeader className="px-6 pt-6">
-        <SheetTitle className="text-lg font-semibold">Нов проект</SheetTitle>
+        <SheetTitle className="text-lg font-semibold">{terms.newProject}</SheetTitle>
       </SheetHeader>
       <div className="px-6 pb-8">
         <NewProjectForm defaultClient={defaultClient} />
@@ -91,8 +121,9 @@ function NewProjectPanel({ defaultClient = null }: { defaultClient?: ClientOptio
  * "Нов проект" opens a panel over the list instead of a separate page. `defaultOpen` comes from
  * `/app/projects?new=1`, where every other "create a project" link points; closing drops the parameter.
  */
-export function NewProjectSheet({ defaultClient = null, label = "Нов проект", defaultOpen = false }: { defaultClient?: ClientOption | null; label?: string; defaultOpen?: boolean }) {
+export function NewProjectSheet({ defaultClient = null, label, defaultOpen = false }: { defaultClient?: ClientOption | null; label?: string; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
+  const terms = useTerms();
   function onOpenChange(value: boolean) {
     setOpen(value);
     if (!value && defaultOpen) {
@@ -104,7 +135,7 @@ export function NewProjectSheet({ defaultClient = null, label = "Нов прое
   return (
     <SheetTrigger isOpen={open} onOpenChange={onOpenChange}>
       <Button type="button" className="min-h-10 gap-2 rounded-xl px-4 font-semibold">
-        <Plus className="size-4" /> {label}
+        <Plus className="size-4" /> {label ?? terms.newProject}
       </Button>
       <SheetContent side="right" className={projectSheetClassName}>
         <NewProjectPanel defaultClient={defaultClient} />

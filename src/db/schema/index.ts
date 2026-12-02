@@ -23,7 +23,9 @@ import type { AttributionTouch } from "@/lib/analytics/touch";
 
 export type ApprovalMode = "client" | "staff";
 export type PortalMode = "full" | "view_only" | "off";
-export type WorkProfile = "solo" | "team" | "contract";
+export type WorkProfile = "solo" | "team" | "contract" | "legal";
+/** "legal" = адвокатска кантора: legal words, calendar, offers as fee proposals (src/lib/terms.ts). */
+export type Vertical = "general" | "legal";
 export type AgreementMethod = "verbal" | "signed" | "email" | "other";
 
 export const appSchema = pgSchema("app");
@@ -137,6 +139,11 @@ export const organizations = appSchema.table(
     tasksEnabled: boolean("tasks_enabled").notNull().default(true),
     catalogEnabled: boolean("catalog_enabled").notNull().default(true),
     financeEnabled: boolean("finance_enabled").notNull().default(true),
+    vertical: text("vertical").$type<Vertical>().notNull().default("general"),
+    offersEnabled: boolean("offers_enabled").notNull().default(true),
+    calendarEnabled: boolean("calendar_enabled").notNull().default(false),
+    /** The 7:30 "Днес и утре" email to each member. */
+    morningDigestEnabled: boolean("morning_digest_enabled").notNull().default(false),
     /** What the owner picked at sign-up; it only set the defaults above. */
     workProfile: text("work_profile").$type<WorkProfile>(),
     ...timestamps,
@@ -1400,3 +1407,110 @@ export const featureRequestEvents = appSchema.table(
   },
   (table) => [index("feature_request_events_request_idx").on(table.requestId, table.createdAt)],
 );
+
+/* Law firms and the calendar (db/migrations/20261202110000_calendar_cases.sql). */
+
+export type CalendarEventKind = "hearing" | "deadline" | "meeting" | "task" | "other";
+export type CalendarEventStatus = "scheduled" | "done" | "postponed" | "cancelled";
+export type ReminderRecipient = "assignee" | "team" | "client";
+export type CaseKind = "civil" | "commercial" | "administrative" | "criminal" | "enforcement" | "advice";
+export type ProceedingInstance = "first" | "appeal" | "cassation" | "enforcement" | "pretrial" | "other";
+export type ProceedingStatus = "pending" | "decided" | "closed";
+
+export const caseProceedings = appSchema.table("case_proceedings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(1),
+  instance: text("instance").$type<ProceedingInstance>().notNull(),
+  court: text("court"),
+  caseNumber: text("case_number"),
+  panel: text("panel"),
+  status: text("status").$type<ProceedingStatus>().notNull().default("pending"),
+  ...timestamps,
+}, (table) => [index("case_proceedings_project_idx").on(table.projectId, table.position)]);
+
+export const caseDetails = appSchema.table("case_details", {
+  projectId: uuid("project_id").primaryKey().references(() => projects.id, { onDelete: "cascade" }),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  caseKind: text("case_kind").$type<CaseKind>().notNull().default("civil"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const calendarEvents = appSchema.table("calendar_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id").references(() => projects.id, { onDelete: "cascade" }),
+  proceedingId: uuid("proceeding_id").references(() => caseProceedings.id, { onDelete: "set null" }),
+  kind: text("kind").$type<CalendarEventKind>().notNull(),
+  title: text("title").notNull(),
+  location: text("location"),
+  notes: text("notes"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  allDay: boolean("all_day").notNull().default(false),
+  /** Who the event is for; null = the whole team. */
+  assigneeUserId: uuid("assignee_user_id"),
+  createdBy: uuid("created_by").notNull(),
+  /** Shown in the client portal and allowed in client reminders. */
+  clientVisible: boolean("client_visible").notNull().default(false),
+  status: text("status").$type<CalendarEventStatus>().notNull().default("scheduled"),
+  outcomeNote: text("outcome_note"),
+  postponedToId: uuid("postponed_to_id").references((): AnyPgColumn => calendarEvents.id, { onDelete: "set null" }),
+  ...timestamps,
+}, (table) => [
+  index("calendar_events_org_start_idx").on(table.organizationId, table.startsAt),
+  index("calendar_events_project_idx").on(table.projectId, table.startsAt).where(sql`${table.projectId} is not null`),
+]);
+
+export const calendarReminders = appSchema.table("calendar_reminders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => calendarEvents.id, { onDelete: "cascade" }),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  offsetMinutes: integer("offset_minutes").notNull(),
+  recipient: text("recipient").$type<ReminderRecipient>().notNull(),
+  sendAt: timestamp("send_at", { withTimezone: true }).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+}, (table) => [
+  unique("calendar_reminders_event_id_offset_minutes_recipient_key").on(table.eventId, table.offsetMinutes, table.recipient),
+  index("calendar_reminders_due_idx").on(table.sendAt).where(sql`${table.sentAt} is null`),
+]);
+
+export const calendarFeeds = appSchema.table("calendar_feeds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (table) => [index("calendar_feeds_user_idx").on(table.organizationId, table.userId).where(sql`${table.revokedAt} is null`)]);
+
+export const morningDigests = appSchema.table("morning_digests", {
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull(),
+  digestDate: date("digest_date").notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.organizationId, table.userId, table.digestDate] })]);
+
+export const projectDocuments = appSchema.table("project_documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  folder: text("folder").notNull().default(""),
+  name: text("name").notNull(),
+  /** Key in the project-documents bucket: <organization_id>/<project_id>/<id>.<ext> */
+  storagePath: text("storage_path").notNull(),
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  version: integer("version").notNull().default(1),
+  replacesId: uuid("replaces_id").references((): AnyPgColumn => projectDocuments.id, { onDelete: "set null" }),
+  isLatest: boolean("is_latest").notNull().default(true),
+  uploadedByUserId: uuid("uploaded_by_user_id"),
+  uploadedByContactId: uuid("uploaded_by_contact_id"),
+  clientVisible: boolean("client_visible").notNull().default(false),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("project_documents_project_idx").on(table.projectId, table.folder, table.name).where(sql`${table.deletedAt} is null`),
+  index("project_documents_org_idx").on(table.organizationId).where(sql`${table.deletedAt} is null`),
+]);

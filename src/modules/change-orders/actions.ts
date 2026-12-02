@@ -28,7 +28,7 @@ import {
 import { applyApprovedChange, applyApprovedOffer } from "@/modules/change-orders/approval";
 import { agreementMethodLabels } from "@/modules/change-orders/labels";
 import { notifyProjectStaff } from "@/modules/notifications/staff";
-import { requireTenantContext, type TenantContext } from "@/lib/authz/tenant-context";
+import { requireModule, requireTenantContext, type TenantContext } from "@/lib/authz/tenant-context";
 import { requireProjectCapability } from "@/lib/authz/project-access";
 import { createStablePortalToken } from "@/lib/crypto/portal-token";
 import { escapeHtml, projectSubject, sendEmail } from "@/lib/email/send";
@@ -185,6 +185,7 @@ export async function createChangeOrderAction(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
 
   const context = await requireTenantContext();
+  requireModule(context, "offers");
   const data = parsed.data;
   await requireProjectCapability(context, data.projectId, "draft");
   const database = getDatabase();
@@ -339,6 +340,7 @@ export async function createOfferAction(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
 
   const context = await requireTenantContext();
+  requireModule(context, "offers");
   const data = parsed.data;
   await requireProjectCapability(context, data.projectId, "offer");
   const database = getDatabase();
@@ -512,6 +514,7 @@ export async function createDocumentRevisionAction(_state: QuickChangeState, for
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Тази версия вече не е налична. Презареди страницата." };
   const data = parsed.data;
   const context = await requireTenantContext();
+  requireModule(context, "offers");
   const db = getDatabase();
   const [document] = await db.select({ projectId: changeOrders.projectId, documentKind: changeOrders.documentKind, baselineOfferId: changeOrders.baselineOfferId })
     .from(changeOrders).where(and(eq(changeOrders.id, data.changeOrderId), eq(changeOrders.organizationId, context.organizationId))).limit(1);
@@ -608,6 +611,7 @@ export async function sendChangeOrderAction(formData: FormData): Promise<ActionR
   let email: SentEmail = "sent";
   const result = await attempt(async () => {
     const context = await requireTenantContext();
+    requireModule(context, "offers");
     email = await sendCurrentRevision(context, changeOrderId);
   }, "Не беше изпратено. Опитай отново.");
   if (result.error) return result;

@@ -4,7 +4,7 @@ import { cache } from "react";
 import { and, asc, eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
-import { organizationMembers, organizations, type ApprovalMode, type PortalMode } from "@/db/schema";
+import { organizationMembers, organizations, type ApprovalMode, type PortalMode, type Vertical } from "@/db/schema";
 import type { Permission } from "@/lib/authz/permissions";
 import { getSessionUser } from "@/lib/auth/server";
 
@@ -26,13 +26,18 @@ export type OrganizationFeatures = {
   tasks: boolean;
   catalog: boolean;
   finance: boolean;
+  offers: boolean;
+  calendar: boolean;
+  morningDigest: boolean;
+  /** "legal" = адвокатска кантора; the words come from termsFor(vertical) in src/lib/terms.ts. */
+  vertical: Vertical;
 };
 
 class ModuleDisabledError extends Error {
   readonly code = "MODULE_DISABLED";
 }
 
-const moduleNames = { tasks: "Задачи", catalog: "Каталог", finance: "Финанси" } as const;
+const moduleNames = { tasks: "Задачи", catalog: "Каталог", finance: "Финанси", offers: "Оферти", calendar: "Календар" } as const;
 
 /** Refuses a write to a module the company has switched off. Its data stays; switching it on brings it back. */
 export function requireModule(context: TenantContext, module: keyof typeof moduleNames) {
@@ -79,6 +84,10 @@ export const getOptionalTenantContext = cache(
         tasksEnabled: organizations.tasksEnabled,
         catalogEnabled: organizations.catalogEnabled,
         financeEnabled: organizations.financeEnabled,
+        offersEnabled: organizations.offersEnabled,
+        calendarEnabled: organizations.calendarEnabled,
+        morningDigestEnabled: organizations.morningDigestEnabled,
+        vertical: organizations.vertical,
       })
       .from(organizationMembers)
       .innerJoin(
@@ -112,6 +121,10 @@ export const getOptionalTenantContext = cache(
         tasks: membership.tasksEnabled,
         catalog: membership.catalogEnabled,
         finance: membership.financeEnabled,
+        offers: membership.offersEnabled,
+        calendar: membership.calendarEnabled,
+        morningDigest: membership.morningDigestEnabled,
+        vertical: membership.vertical,
       },
     };
   },
