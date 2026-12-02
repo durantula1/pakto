@@ -12,6 +12,12 @@ import type { ProjectDocument } from "@/modules/documents/queries";
 const dayFormat = new Intl.DateTimeFormat("bg-BG", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Sofia" });
 const shortDay = new Intl.DateTimeFormat("bg-BG", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Sofia" });
 
+/** Events the firm shared that have not passed yet (a hearing stays "next" for three hours after it starts). */
+function sharedUpcoming(events: CalendarEvent[]) {
+  const since = Date.now() - 3 * 3600_000;
+  return events.filter((event) => event.clientVisible && event.status === "scheduled" && event.startsAt.getTime() >= since);
+}
+
 /**
  * "Вашето дело" in the client portal of a law firm: the next hearing or meeting the firm shared,
  * the proceedings, the documents shared with the client, and a way to send documents back.
@@ -24,8 +30,7 @@ export function CasePanel({ projectPublicId, events, caseFile, documents, canUpl
   canUpload: boolean;
   legal: boolean;
 }) {
-  const now = Date.now();
-  const upcoming = events.filter((event) => event.clientVisible && event.status === "scheduled" && event.startsAt.getTime() >= now - 3 * 3600_000);
+  const upcoming = sharedUpcoming(events);
   const next = upcoming[0];
   const shared = documents.filter((item) => item.clientVisible);
   const sent = documents.filter((item) => item.fromClient);
