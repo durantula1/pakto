@@ -11,6 +11,7 @@ export function NavLink({
   icon,
   variant = "sidebar",
   badge,
+  also,
 }: {
   href: string;
   label: string;
@@ -18,6 +19,8 @@ export function NavLink({
   variant?: "sidebar" | "tab";
   /** Rendered on the icon's corner, e.g. an unread count. */
   badge?: ReactNode;
+  /** Other paths that mark this link as the current one, e.g. a law firm's payments under "Хонорари". */
+  also?: string[];
 }) {
   const iconWithBadge = badge ? (
     <span className="relative inline-flex">
@@ -29,7 +32,10 @@ export function NavLink({
   );
   const pathname = usePathname();
   const active =
-    href === "/app" ? pathname === href : pathname.startsWith(href);
+    href === "/app"
+      ? pathname === href
+      : pathname.startsWith(href) ||
+        (also?.some((path) => pathname.startsWith(path)) ?? false);
   if (variant === "tab") {
     return (
       <Link

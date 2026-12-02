@@ -81,13 +81,13 @@ function Delta({ current, previous }: { current: bigint; previous: bigint }) {
 }
 
 /** No receipts at all reads as a first step; no match for the filters offers a way back. */
-function FinanceEmpty({ filtered, from, to }: { filtered: boolean; from: string; to: string }) {
+function FinanceEmpty({ filtered, from, to, legal }: { filtered: boolean; from: string; to: string; legal: boolean }) {
   return filtered
     ? <EmptyState title="Нищо не отговаря на филтрите" description={`Няма плащания между ${formatIsoDate(from)} и ${formatIsoDate(to)} с избраните филтри.`}>
       <EmptyResultActions><EmptyResultAction href="/app/finance"><X />Изчисти филтрите</EmptyResultAction></EmptyResultActions>
     </EmptyState>
-    : <EmptyState title="Все още няма плащания" description="Плащанията се записват от страницата на проекта: аванс, междинно или окончателно плащане.">
-      <EmptyResultActions><EmptyResultAction href="/app/projects" primary><FolderKanban />Към проектите</EmptyResultAction></EmptyResultActions>
+    : <EmptyState title="Все още няма плащания" description={legal ? "Плащанията се записват от таба „Хонорари“ в делото: аванс, вноска или окончателно плащане." : "Плащанията се записват от страницата на проекта: аванс, междинно или окончателно плащане."}>
+      <EmptyResultActions><EmptyResultAction href="/app/projects" primary><FolderKanban />{legal ? "Към делата" : "Към проектите"}</EmptyResultAction></EmptyResultActions>
     </EmptyState>;
 }
 
@@ -124,7 +124,7 @@ export async function FinanceContent({ context, filters, filtered, page, searchS
       chart={<FinanceChart data={chartData} compact className="h-32" />}
     />
     {/* An empty result only replaces the table, so the page keeps the skeleton's shape. */}
-    {total === 0 ? <FinanceEmpty filtered={filtered} from={filters.from} to={filters.to} /> : <DataTable
+    {total === 0 ? <FinanceEmpty filtered={filtered} from={filters.from} to={filters.to} legal={context.features.vertical === "legal"} /> : <DataTable
       label={label}
       columns={columns}
       density="compact"

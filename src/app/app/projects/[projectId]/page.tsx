@@ -115,6 +115,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   // The "Финанси" module off (Settings → Company → Modules): no payment plan or payments on the project.
   const canRecordPayments = context.features.finance && can(member, "payments.record") && project.status !== "archived";
   const showPayments = context.features.finance && (can(member, "payments.record") || can(member, "finance.view"));
+  // A law firm sees fee proposals and their payments in one "Хонорари" tab.
+  const feesTogether = legal && offersOn && showPayments;
   const isOwner = member.role === "owner";
   const today = sofiaTodayIso();
 
@@ -201,16 +203,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         <StatCard tone={daysToDeadline !== null && daysToDeadline < 0 && active ? "coral" : "blue"} label={projectStatLabels.deadline} value={state.deadline ? formatDay(state.deadline) : "—"} hint={daysToDeadline === null ? "Очаква одобрение" : daysToDeadline > 0 ? `След ${daysToDeadline} ${daysToDeadline === 1 ? "ден" : "дни"}` : daysToDeadline === 0 ? "Днес" : `Изтекъл преди ${-daysToDeadline} ${daysToDeadline === -1 ? "ден" : "дни"}`} />
       </div>}
       {showPayments ? <PaymentDisputesAlert projectId={projectId} disputes={disputes} canResolve={canRecordPayments} /> : null}
-      <DetailTabs key={tab} defaultTab={((tab === "case" || tab === "files") && !legal) || (tab === "documents" && !offersOn) ? "overview" : (tab === "payments" && !showPayments) || (tab === "notes" && !canNotes) || (tab === "tasks" && !showTasks) || (tab === "choices" && !showChoices) ? "overview" : tab}>
+      <DetailTabs key={tab} defaultTab={feesTogether && tab === "payments" ? "documents" : ((tab === "case" || tab === "files") && !legal) || (tab === "documents" && !offersOn) ? "overview" : (tab === "payments" && !showPayments) || (tab === "notes" && !canNotes) || (tab === "tasks" && !showTasks) || (tab === "choices" && !showChoices) ? "overview" : tab}>
         <TabsList>
           {legal ? <TabsTrigger id="case">Досие</TabsTrigger> : null}
           {legal ? <TabsTrigger id="files">Файлове{storeDocuments.length ? <CountPill value={storeDocuments.length} /> : null}</TabsTrigger> : null}
           <TabsTrigger id="overview">{projectTabLabels.overview}</TabsTrigger>
-          {offersOn ? <TabsTrigger id="documents">{legal ? terms.offers : projectTabLabels.documents}</TabsTrigger> : null}
+          {offersOn ? <TabsTrigger id="documents">{legal ? terms.offers : projectTabLabels.documents}{feesTogether && (disputes.length || claims.length) ? <CountPill value={disputes.length + claims.length} highlight /> : null}</TabsTrigger> : null}
           <TabsTrigger id="work">{legal ? "Етапи" : projectTabLabels.work}</TabsTrigger>
           {showChoices ? <TabsTrigger id="choices">{projectTabLabels.choices}{openChoices ? <CountPill value={openChoices} /> : null}</TabsTrigger> : null}
           {showTasks ? <TabsTrigger id="tasks">{projectTabLabels.tasks}{projectTasks.some((item) => item.status !== "done") ? <CountPill value={projectTasks.filter((item) => item.status !== "done").length} /> : null}</TabsTrigger> : null}
-          {showPayments ? <TabsTrigger id="payments">{projectTabLabels.payments}{disputes.length || claims.length ? <CountPill value={disputes.length + claims.length} highlight /> : null}</TabsTrigger> : null}
+          {showPayments && !feesTogether ? <TabsTrigger id="payments">{legal ? terms.offers : projectTabLabels.payments}{disputes.length || claims.length ? <CountPill value={disputes.length + claims.length} highlight /> : null}</TabsTrigger> : null}
           {notesTotal ? <TabsTrigger id="notes">{projectTabLabels.notes}{notesCount ? <CountPill value={notesCount} /> : null}</TabsTrigger> : null}
         </TabsList>
         {legal && caseFile && eventOptions ? <TabsContent id="case" className="pt-5">
@@ -251,6 +253,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           <Suspense key={`${offersPage}-${changesPage}`} fallback={<ProjectDocumentsSkeleton />}>
             <ProjectDocuments documents={documents} path={path} legal={legal} />
           </Suspense>
+          {feesTogether ? <>
+            <PaymentClaimsBlock projectId={projectId} claims={pendingClaims} canResolve={canRecordPayments} />
+            <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} legal />
+          </> : null}
         </TabsContent> : null}
         <TabsContent id="work" className="flex flex-col gap-8 pt-5">
           <ProjectWorkSummary state={state} projectId={projectId} canManage={canManage} today={today} handover={context.features.portalMode === "full" ? "portal" : "staff"} />
@@ -272,7 +278,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             canCreate={active}
           />
         </TabsContent> : null}
-        {showPayments ? <TabsContent id="payments" className="flex flex-col gap-5 pt-5">
+        {showPayments && !feesTogether ? <TabsContent id="payments" className="flex flex-col gap-5 pt-5">
           <PaymentClaimsBlock projectId={projectId} claims={pendingClaims} canResolve={canRecordPayments} />
           <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} legal={legal} />
         </TabsContent> : null}

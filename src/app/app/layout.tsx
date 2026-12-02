@@ -127,6 +127,8 @@ export default async function WorkspaceLayout({
         : null;
   const clients = seesClients(context);
   const finance = can(context, "finance.view") && context.features.finance;
+  // A law firm reaches payments from "Хонорари" (proposals and payments are two views of it).
+  const financeInMenu = finance && !(context.features.vertical === "legal" && offers);
   // Modules the company switched off disappear from every menu (Settings → Company → Modules).
   const tasks = context.features.tasks;
   const catalog = context.features.catalog;
@@ -138,6 +140,7 @@ export default async function WorkspaceLayout({
       label: string;
       icon: React.ReactNode;
       badge?: React.ReactNode;
+      also?: string[];
     }[];
   }[] = [
     {
@@ -164,10 +167,10 @@ export default async function WorkspaceLayout({
               },
             ]
           : []),
-        ...(offers ? [{ href: "/app/offers", label: terms.offers, icon: <FileText className="size-4" /> }] : []),
+        ...(offers ? [{ href: "/app/offers", label: terms.offers, icon: <FileText className="size-4" />, also: finance && !financeInMenu ? ["/app/finance"] : undefined }] : []),
       ],
     },
-    ...(finance
+    ...(financeInMenu
       ? [
           {
             label: "Финанси",
@@ -226,7 +229,7 @@ export default async function WorkspaceLayout({
     ...(offers ? [{ href: "/app/offers", label: terms.offers, icon: "offers" as const }] : []),
     { href: "/app/notifications", label: "Известия", icon: "notifications" },
     ...(finance
-      ? [{ href: "/app/finance", label: "Плащания", icon: "finance" as const }]
+      ? [{ href: "/app/finance", label: financeInMenu ? "Плащания" : "Плащания по хонорари", icon: "finance" as const }]
       : []),
     ...(catalog ? [{ href: "/app/catalog", label: "Каталог", icon: "catalog" as const }] : []),
     ...(owner
@@ -335,6 +338,7 @@ export default async function WorkspaceLayout({
                   label={link.label}
                   icon={link.icon}
                   badge={link.badge}
+                  also={link.also}
                 />
               ))}
             </div>
@@ -447,7 +451,7 @@ export default async function WorkspaceLayout({
               variant="tab"
             />
           )}
-          <MobileMoreMenu owner={owner} finance={finance} tasks={tasks} catalog={catalog} admin={admin} calendar={calendar && offers} />
+          <MobileMoreMenu owner={owner} finance={financeInMenu} tasks={tasks} catalog={catalog} admin={admin} calendar={calendar && offers} />
         </nav>
       </section>
     </div>

@@ -17,6 +17,7 @@ import { ClientCombobox } from "@/components/clients/client-combobox";
 import type { ClientOption } from "@/modules/clients/queries";
 import { pageHref } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
+import { useVertical } from "@/components/workspace/terms-provider";
 import { financeToolbarWidths as widths, formatIsoDate, kindOptions, methodOptions } from "./finance-filters";
 
 type Filters = { from: string; to: string; projectId: string; clientId: string; kind: string; method: string };
@@ -47,6 +48,7 @@ export function FinanceToolbar({ filters, defaults, project, client }: {
   client: ClientOption | null;
 }) {
   const router = useRouter();
+  const legal = useVertical() === "legal";
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [periodOpen, setPeriodOpen] = useState(false);
@@ -103,7 +105,8 @@ export function FinanceToolbar({ filters, defaults, project, client }: {
     <div className={widths.project}>
       <ProjectCombobox
         key={project?.id ?? "all"}
-        allLabel="Всички проекти"
+        allLabel={legal ? "Всички дела" : "Всички проекти"}
+        aria-label={legal ? "Дело" : "Проект"}
         defaultValue={project}
         onChange={(next) => apply({ projectId: next?.id ?? "all" })}
       />

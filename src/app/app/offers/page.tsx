@@ -7,6 +7,7 @@ import { PageShell } from "@/components/workspace/page/page-shell";
 import { can } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { termsFor } from "@/lib/terms";
+import { FeesSwitch } from "@/components/workspace/fees-switch";
 import { parsePage } from "@/lib/pagination";
 import { getProjectOption } from "@/modules/projects/queries";
 import { OffersTable, OffersTableSkeleton } from "./offers-table";
@@ -23,10 +24,12 @@ export default async function OffersPage({ searchParams }: PageProps<"/app/offer
   const project = await getProjectOption(context, typeof params.projectId === "string" ? params.projectId : undefined);
   const projectId = project?.id ?? "all";
   const searchState = { q: query, status, projectId };
+  const legal = context.features.vertical === "legal";
   return (
     <PageShell>
       <PageHeader page="offers" actions={can(context, "offers.edit") ? <PageAction href="/app/offers/new" hideOnMobile>{termsFor(context.features.vertical).newOffer}</PageAction> : null} />
-      <ListFilters query={query} status={status} projectFilter project={project} statusOptions={[{ value: "all", label: "Всички" }, { value: "draft", label: "Чернова" }, { value: "sent", label: "Изпратена" }, { value: "viewed", label: "Прегледана" }, { value: "waiting", label: "Чакат решение" }, { value: "approved", label: "Одобрена" }, { value: "declined", label: "Отказана" }, { value: "changes_requested", label: "Иска промяна" }]} placeholder="Заглавие или проект" />
+      {context.features.vertical === "legal" && context.features.finance && can(context, "finance.view") ? <FeesSwitch current="offers" /> : null}
+      <ListFilters query={query} status={status} projectFilter project={project} statusOptions={[{ value: "all", label: "Всички" }, { value: "draft", label: "Чернова" }, { value: "sent", label: "Изпратена" }, { value: "viewed", label: "Прегледана" }, { value: "waiting", label: "Чакат решение" }, { value: "approved", label: "Одобрена" }, { value: "declined", label: "Отказана" }, { value: "changes_requested", label: "Иска промяна" }]} placeholder={legal ? "Заглавие или дело" : "Заглавие или проект"} {...(legal ? { projectLabel: "Дело", allProjectsLabel: "Всички дела" } : {})} />
       {/* Keyed by the filters so a new search shows the table skeleton instead of stale rows. */}
       <Suspense key={JSON.stringify({ ...searchState, page })} fallback={<OffersTableSkeleton />}>
         <OffersTable

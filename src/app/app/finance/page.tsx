@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/workspace/page/page-header";
+import { FeesSwitch } from "@/components/workspace/fees-switch";
 import { EmptyState, PageShell } from "@/components/workspace/page/page-shell";
 import { getCurrentMember } from "@/lib/authz/project-access";
 import { can } from "@/lib/authz/permissions";
@@ -46,6 +47,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/app/fina
   // Filters sit above everything they drive (totals, chart and table) and stay mounted while the data reloads.
   return <PageShell className="gap-4">
     <PageHeader page="finance" variant="hidden" />
+    {context.features.vertical === "legal" && context.features.offers ? <FeesSwitch current="payments" /> : null}
     <FinanceToolbar filters={searchState} defaults={defaults} project={project} client={client} />
     <Suspense key={JSON.stringify({ ...searchState, page })} fallback={<FinanceContentSkeleton />}>
       <FinanceContent context={context} filters={filters} filtered={filtered} page={page} searchState={searchState} />
