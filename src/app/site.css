@@ -2367,59 +2367,58 @@ html:has(.ys) {
 .ys .adv-hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 4rem; align-items: center; }
 .ys .adv-hero h1 { font-weight: 900; letter-spacing: -0.06em; line-height: 0.92; font-size: clamp(2.8rem, 5.6vw, 6.2rem); margin: 1.6rem 0 2rem; }
 .ys .adv-hero-copy > p { max-width: 38rem; font-size: 1.15rem; color: var(--g); }
-.ys .adv-stage { position: relative; width: 100%; max-width: 36rem; min-height: 34rem; justify-self: end; }
+.ys .adv-stage { position: relative; width: 100%; max-width: 40rem; justify-self: end; padding-bottom: 1.5rem; }
 
-/* The reminder email as it lands in the lawyer's inbox (same layout as staffEmail in calendar/reminders.ts). */
-.ys .adv-email { position: absolute; top: 2.5rem; left: 0; width: 25rem; background: #fff; color: var(--ink); border: 1px solid var(--ink); transform: rotate(-2.5deg); animation: adv-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* The lawyer's inbox: Pakto's reminder lands on top of ordinary mail and is open on the right. */
+.ys .adv-inbox { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); background: #fff; border: 1px solid var(--ink); color: var(--ink); min-height: 30rem; animation: adv-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ys .adv-inbox-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.4rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--ink); font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.ys .adv-inbox-top i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #dcdbd6; }
+.ys .adv-inbox-top span { margin-left: 0.6rem; }
+.ys .adv-inbox-top em { margin-left: auto; font-style: normal; background: var(--blue); color: #fff; padding: 0.1rem 0.45rem; animation: adv-note 0.3s 1.3s both; }
+.ys .adv-inbox-list { border-right: 1px solid var(--ink); overflow: hidden; }
+.ys .adv-inbox-list li { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.7rem 0.9rem; border-bottom: 1px solid #e5e3dc; font-size: 0.76rem; color: var(--g); }
+.ys .adv-inbox-list .from { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.72rem; }
+.ys .adv-inbox-list .from em { font-style: normal; }
+.ys .adv-inbox-list b { font-weight: 500; font-size: 0.82rem; color: #3a3a38; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ys .adv-inbox-list li.new { background: #eef0ff; box-shadow: inset 3px 0 0 var(--blue); color: var(--ink); animation: adv-arrive 0.7s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ys .adv-inbox-list li.new .from { font-weight: 700; }
+.ys .adv-inbox-list li.new .from em { background: var(--blue); color: #fff; font-family: var(--font-mono); font-size: 0.56rem; text-transform: uppercase; padding: 0.05rem 0.35rem; font-weight: 500; }
+.ys .adv-inbox-list li.new b { font-weight: 700; color: var(--ink); }
+.ys .adv-inbox-open { animation: adv-note 0.5s 1.6s both; }
 .ys .adv-email-bar { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 1rem; background: var(--ink); color: #fff; }
 .ys .adv-email-bar b { font-weight: 800; letter-spacing: -0.03em; font-size: 1.05rem; }
 .ys .adv-email-bar span { font-family: var(--font-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; color: #b9b8b2; }
-.ys .adv-email-head { padding: 0.7rem 1rem 0; display: grid; gap: 0.2rem; font-size: 0.78rem; }
+.ys .adv-email-head { padding: 0.8rem 1rem 0; display: grid; gap: 0.2rem; font-size: 0.8rem; }
 .ys .adv-email-head div { display: flex; gap: 0.6rem; }
 .ys .adv-email-head dt { width: 1.8rem; color: var(--g); font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase; padding-top: 0.1rem; }
-.ys .adv-email-subject { margin: 0.6rem 1rem 0.9rem; padding-bottom: 0.9rem; border-bottom: 1px solid #e5e3dc; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; line-height: 1.2; }
+.ys .adv-email-subject { margin: 0.7rem 1rem 0.9rem; padding-bottom: 0.9rem; border-bottom: 1px solid #e5e3dc; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em; line-height: 1.2; }
 .ys .adv-email-body { margin: 0 1rem; border: 1px solid var(--ink); }
-.ys .adv-email-kind { display: block; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--ink); font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.ys .adv-email-kind { display: block; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--ink); font-family: var(--font-mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; }
 .ys .adv-email-row { display: flex; gap: 0.8rem; padding: 0.7rem 0.8rem; background: color-mix(in srgb, var(--late) 7%, #fff); box-shadow: inset 3px 0 0 var(--late); }
-.ys .adv-email-row > span { font-family: var(--font-mono); font-size: 0.72rem; color: var(--late); white-space: nowrap; padding-top: 0.15rem; }
-.ys .adv-email-row b { display: block; color: var(--late); font-size: 0.92rem; }
+.ys .adv-email-row > span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--late); white-space: nowrap; padding-top: 0.15rem; }
+.ys .adv-email-row b { display: block; color: var(--late); font-size: 0.9rem; }
 .ys .adv-email-row small { display: block; color: var(--g); font-size: 0.72rem; margin-top: 0.15rem; }
 .ys .adv-email-link { display: block; padding: 0.6rem 0.8rem; border-top: 1px solid var(--ink); color: var(--blue); font-weight: 600; font-size: 0.82rem; }
 .ys .adv-email-foot { padding: 0.8rem 1rem 1rem; color: var(--g); font-size: 0.68rem; }
+.ys .adv-inbox-chip { position: absolute; right: -0.6rem; bottom: 0; padding: 0.6rem 0.9rem; background: var(--ink); color: #fff; font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; transform: rotate(-2.5deg); animation: adv-note 0.4s 2s both; }
+.ys .adv-inbox-chip b { color: #8fa0ff; font-weight: 500; }
 
-/* The lawyer's phone at 07:30: Pakto notifications arrive on the lock screen, the newest one last. */
-.ys .adv-lock { position: absolute; z-index: 2; right: 0; top: 0; width: 16rem; padding: 0.55rem; background: var(--ink); border-radius: 2.2rem; transform: rotate(3deg); animation: adv-phone 0.8s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.ys .adv-lock-screen { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; min-height: 31rem; padding: 2.2rem 0.6rem 1rem; border-radius: 1.75rem; color: #fff; background: radial-gradient(120% 70% at 50% 0%, #4a5dff 0%, var(--blue) 45%, #0d1a8a 100%); }
-.ys .adv-lock-screen::before { content: ""; position: absolute; top: 0.6rem; left: 50%; width: 4.6rem; height: 1.3rem; border-radius: 1rem; background: var(--ink); transform: translateX(-50%); }
-.ys .adv-lock-date { margin-top: 0.4rem; font-size: 0.8rem; font-weight: 500; opacity: 0.85; }
-.ys .adv-lock-time { font-size: 4.2rem; font-weight: 800; letter-spacing: -0.05em; line-height: 1; margin-bottom: 1.6rem; }
-.ys .adv-lock ul { width: 100%; display: flex; flex-direction: column; gap: 0.45rem; }
-.ys .adv-lock li { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.7rem; border-radius: 0.9rem; background: rgb(255 255 255 / 0.88); color: var(--ink); font-size: 0.72rem; backdrop-filter: blur(0.5rem); animation: adv-note 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.ys .adv-lock li:nth-child(2) { animation-delay: 0.9s; }
-.ys .adv-lock li:nth-child(3) { animation-delay: 0.7s; }
-.ys .adv-lock li b { font-size: 0.8rem; line-height: 1.2; }
-.ys .adv-lock li > span:last-child { color: var(--g); }
-.ys .adv-lock li.new { background: #fff; box-shadow: inset 3px 0 0 var(--late); animation: adv-arrive 0.7s 1.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.ys .adv-lock li.new b { color: var(--late); }
-.ys .adv-lock-app { display: flex; align-items: center; gap: 0.35rem; font-family: var(--font-mono); font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--g); }
-.ys .adv-lock-app i { display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 0.25rem; background: var(--blue); color: #fff; font-style: normal; font-family: var(--font-sans); font-weight: 800; font-size: 0.7rem; text-transform: none; }
-.ys .adv-lock-app em { margin-left: auto; font-style: normal; }
-
-@keyframes adv-rise { from { opacity: 0; transform: translateY(1.5rem) rotate(-2.5deg); } to { opacity: 1; transform: rotate(-2.5deg); } }
-@keyframes adv-phone { from { opacity: 0; transform: translate(2rem, 2rem) rotate(8deg); } to { opacity: 1; transform: rotate(3deg); } }
+@keyframes adv-rise { from { opacity: 0; transform: translateY(1.5rem); } to { opacity: 1; transform: none; } }
 @keyframes adv-note { from { opacity: 0; transform: translateY(0.6rem); } to { opacity: 1; transform: none; } }
-@keyframes adv-arrive { 0% { opacity: 0; max-height: 0; padding-block: 0; margin-bottom: -0.45rem; transform: translateY(-1rem) scale(0.96); } 60% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; max-height: 6rem; transform: none; } }
+@keyframes adv-arrive { 0% { opacity: 0; max-height: 0; padding-block: 0; } 100% { opacity: 1; max-height: 6rem; } }
 @media (prefers-reduced-motion: reduce) {
-  .ys .adv-email, .ys .adv-lock, .ys .adv-lock li { animation: none; }
+  .ys .adv-inbox, .ys .adv-inbox-top em, .ys .adv-inbox-list li.new, .ys .adv-inbox-open, .ys .adv-inbox-chip { animation: none; }
 }
 @media (max-width: 64rem) {
   .ys .adv-hero { grid-template-columns: 1fr; gap: 3rem; }
   .ys .adv-stage { justify-self: start; }
 }
 @media (max-width: 36rem) {
-  .ys .adv-stage { min-height: 0; display: flex; justify-content: center; }
-  .ys .adv-email { display: none; }
-  .ys .adv-lock { position: relative; transform: none; animation: none; }
+  .ys .adv-inbox { grid-template-columns: 1fr; min-height: 0; }
+  .ys .adv-inbox-list { border-right: 0; }
+  .ys .adv-inbox-list li:nth-child(n + 5) { display: none; }
+  .ys .adv-inbox-open { display: none; }
+  .ys .adv-inbox-chip { position: static; display: inline-block; margin-top: 1rem; transform: none; }
 }
 
 .ys .adv-blue { color: var(--blue); }
