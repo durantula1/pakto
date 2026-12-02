@@ -138,78 +138,69 @@ export default function LawFirmsPage() {
           </div>
 
           <div className="adv-stage" aria-hidden="true">
-            <div className="adv-mail">
-              <span className="adv-mail-from">
-                <b>Pakto</b> · до адв. Стоянова · 07:30
-              </span>
-              <b>Утре изтича срок: Отговор на исковата молба</b>
-              <span>т.д. 88/2026 · СГС · 3 търговско отделение</span>
-            </div>
-
-            <div className="adv-today">
-              <div className="adv-today-top">
-                <span>Днес · сряда, 9 декември</span>
-                <span>Стоянова и партньори</span>
+            <div className="adv-email">
+              <div className="adv-email-bar">
+                <b>pakto</b>
+                <span>Входяща поща</span>
               </div>
-              <div className="adv-today-stats">
+              <dl className="adv-email-head">
                 <div>
-                  <span>Днес</span>
-                  <b>3</b>
-                </div>
-                <div className="late">
-                  <span>Срокове до 7 дни</span>
-                  <b>4</b>
+                  <dt>От</dt>
+                  <dd>Pakto · Стоянова и партньори</dd>
                 </div>
                 <div>
-                  <span>Активни дела</span>
-                  <b>38</b>
+                  <dt>До</dt>
+                  <dd>адв. Стоянова</dd>
                 </div>
+              </dl>
+              <p className="adv-email-subject">
+                Срок: Отговор на исковата молба · четвъртък, 10 декември
+              </p>
+              <div className="adv-email-body">
+                <span className="adv-email-kind">Срок</span>
+                <div className="adv-email-row">
+                  <span>цял ден</span>
+                  <div>
+                    <b>Отговор на исковата молба</b>
+                    <small>четвъртък, 10 декември · т.д. 88/2026 · СГС</small>
+                  </div>
+                </div>
+                <span className="adv-email-link">Отвори в календара →</span>
               </div>
-              <ul>
-                <li>
-                  <span className="mono">09:30</span>
-                  <span className="tag h">Заседание</span>
-                  <span>
-                    гр.д. 1482/2026 · СРС<small>зала 12 · адв. Стоянова</small>
-                  </span>
-                </li>
-                <li>
-                  <span className="mono">14:00</span>
-                  <span className="tag m">Среща</span>
-                  <span>
-                    Иван Петров<small>подписване на пълномощно</small>
-                  </span>
-                </li>
-                <li className="late">
-                  <span className="mono">цял ден</span>
-                  <span className="tag s">Срок</span>
-                  <span>
-                    Становище по експертизата
-                    <small>гр.д. 1482/2026 · изтича днес</small>
-                  </span>
-                </li>
-              </ul>
+              <p className="adv-email-foot">
+                Напомняне от Pakto за Стоянова и партньори.
+              </p>
             </div>
 
-            <div className="adv-phone">
-              <div className="adv-phone-in">
-                <span className="adv-phone-firm">Стоянова и партньори</span>
-                <b className="adv-phone-title">Вашето дело</b>
-                <span className="adv-phone-no">гр.д. 1482/2026 · СРС</span>
-                <div className="adv-phone-next">
-                  <span>Следващо заседание</span>
-                  <b>14 януари</b>
-                  <span>10:30 · зала 12</span>
-                </div>
-                <div className="adv-phone-fee">
-                  <span>Хонорар · I инстанция</span>
-                  <b>1 800 €</b>
-                  <span className="adv-phone-btn">Потвърждавам хонорара</span>
-                </div>
+            <div className="adv-lock">
+              <div className="adv-lock-screen">
+                <span className="adv-lock-date">сряда, 9 декември</span>
+                <b className="adv-lock-time">07:30</b>
+                <ul>
+                  <li className="new">
+                    <span className="adv-lock-app">
+                      <i>p</i> Pakto <em>сега</em>
+                    </span>
+                    <b>Срок: Отговор на исковата молба</b>
+                    <span>утре · т.д. 88/2026 · СГС</span>
+                  </li>
+                  <li>
+                    <span className="adv-lock-app">
+                      <i>p</i> Pakto <em>07:30</em>
+                    </span>
+                    <b>Днес и утре: 2 заседания, 1 срок</b>
+                    <span>09:30 гр.д. 1482/2026 · СРС, зала 12</span>
+                  </li>
+                  <li>
+                    <span className="adv-lock-app">
+                      <i>p</i> Pakto <em>вчера</em>
+                    </span>
+                    <b>Клиентът потвърди хонорара</b>
+                    <span>Иван Петров · 1 800 €</span>
+                  </li>
+                </ul>
               </div>
             </div>
-
-            <span className="adv-stamp">✓ Потвърден 18:04</span>
           </div>
         </section>
 
