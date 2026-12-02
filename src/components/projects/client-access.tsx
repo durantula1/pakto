@@ -17,7 +17,7 @@ import { ClientCombobox } from "@/components/clients/client-combobox";
 import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { CopyPortalLink } from "@/components/change-orders/copy-portal-link";
 import {
-  addViewerAction, createOrRotatePortalLinkAction, makeApproverAction, removeContactAction, resetContactVerificationAction, updateContactAction,
+  addViewerAction, createOrRotatePortalLinkAction, emailPortalLinkAction, makeApproverAction, removeContactAction, resetContactVerificationAction, updateContactAction,
 } from "@/modules/change-portal/staff-actions";
 import { dateWithTime } from "@/lib/dates";
 
@@ -153,6 +153,12 @@ function ContactCard({ projectId, contact, canEdit, isOwner, legal }: { projectI
         </ActionForm>
       ) : (
         <div className="mt-4 flex items-center gap-2">
+          {legal && canEdit && contact.email ? (
+            <ActionForm action={emailPortalLinkAction} success="Писмото е изпратено">
+              <input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="contactId" value={contact.id} />
+              <ActionSubmit className="h-9" variant="outline">Прати линка по имейл</ActionSubmit>
+            </ActionForm>
+          ) : null}
           {contact.link ? <CopyPortalLink url={contact.link} className="h-9" label="Копирай линка" /> : canEdit ? (
             <ActionForm action={createOrRotatePortalLinkAction} success="Линкът е създаден">
               <input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="contactId" value={contact.id} />

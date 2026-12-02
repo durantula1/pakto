@@ -6,11 +6,13 @@ import { z } from "zod";
 import "@/lib/zod-messages";
 
 import { getDatabase } from "@/db";
-import { changeOrderRevisions, changeOrders, portalGrants, portalSessions, projectContacts, staffNotifications, timelineEvents } from "@/db/schema";
+import { changeOrderRevisions, changeOrders, organizations, portalGrants, projects, portalSessions, projectContacts, staffNotifications, timelineEvents } from "@/db/schema";
 import { attempt, type ActionResult } from "@/lib/action-result";
 import { requireOwner, requireProjectCapability } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { createStablePortalToken } from "@/lib/crypto/portal-token";
+import { escapeHtml, LEGAL_EMAIL_MARK, projectSubject, sendEmail } from "@/lib/email/send";
+import { getActivePortalLink } from "@/modules/change-portal/links";
 import { requireActiveProject } from "@/modules/projects/lifecycle";
 import { createClient, syncClientFromContact } from "@/modules/clients/operations";
 import { clientConfirmedEmail, findUsableClient } from "@/modules/clients/queries";
@@ -249,4 +251,48 @@ export async function resolveDecisionDisputeAction(formData: FormData): Promise<
     revalidatePath(`/app/offers/${changeOrderId}`);
     revalidatePath("/app/notifications");
   }, "Не се получи да отбележа оспорването.");
+}
+
+/**
+ * A law firm sends a client their personal link by email (creating it first when there is none).
+ * The same link, the same person: nothing is rotated.
+ */
+export async function emailPortalLinkAction(formData: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const projectId = z.uuid().parse(formData.get("projectId"));
+    const contactId = z.uuid().parse(formData.get("contactId"));
+    const context = await requireTenantContext();
+    if (context.features.vertical !== "legal") throw new Error("Писмото с линк е за кантори.");
+    await requireProjectCapability(context, projectId, "send");
+    await requireActiveProject(context.organizationId, projectId);
+    const db = getDatabase();
+    const [contact] = await db
+      .select({ name: projectContacts.name, email: projectContacts.email, projectName: projects.name, organizationName: organizations.name })
+      .from(projectContacts)
+      .innerJoin(projects, eq(projects.id, projectContacts.projectId))
+      .innerJoin(organizations, eq(organizations.id, projects.organizationId))
+      .where(and(eq(projectContacts.id, contactId), eq(projectContacts.projectId, projectId), eq(projects.organizationId, context.organizationId), isNull(projectContacts.removedAt)))
+      .limit(1);
+    if (!contact) throw new Error("Контактът не е намерен.");
+    if (!contact.email) throw new Error("Контактът няма имейл. Добавете го от „Редактирай“.");
+    let url = await getActivePortalLink(projectId, contactId);
+    if (!url) {
+      const created = new FormData();
+      created.set("projectId", projectId);
+      created.set("contactId", contactId);
+      const result = await createOrRotatePortalLinkAction(created);
+      if (result.error) throw new Error(result.error);
+      url = await getActivePortalLink(projectId, contactId);
+    }
+    if (!url) throw new Error("Линкът не беше създаден.");
+    await sendEmail({
+      kind: "client_notification",
+      retry: true,
+      to: contact.email,
+      subject: projectSubject(contact.projectName, "Вашето дело в Pakto"),
+      text: `Здравейте, ${contact.name}!\n\n${contact.organizationName} Ви дава личен линк към делото „${contact.projectName}“. От него виждате заседанията, документите и хонорарите, които са Ви споделени, и можете да изпратите документ. Не е нужна регистрация.\n\nОтворете делото: ${url}\n\nЛинкът е личен, не го препращайте.\n\n— ${contact.organizationName}`,
+      html: `${LEGAL_EMAIL_MARK}<div style="max-width:600px"><p>Здравейте, ${escapeHtml(contact.name)}!</p><p>${escapeHtml(contact.organizationName)} Ви дава личен линк към делото „${escapeHtml(contact.projectName)}“. От него виждате заседанията, документите и хонорарите, които са Ви споделени, и можете да изпратите документ. Не е нужна регистрация.</p><p style="margin-top:20px"><a href="${url}" style="display:block;padding:14px 20px;background:#1d36ff;color:#fff;text-decoration:none;font-weight:600;text-align:center">Отворете делото</a></p><p style="color:#6d6d68">Линкът е личен, не го препращайте.</p><p style="color:#6d6d68">— ${escapeHtml(contact.organizationName)}</p></div>`,
+    });
+    refresh(projectId);
+  }, "Писмото не беше изпратено.");
 }
