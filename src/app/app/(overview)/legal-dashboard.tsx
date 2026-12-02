@@ -37,6 +37,8 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
   const today = sofiaTodayIso();
   const tomorrow = addDays(today, 1);
   const calendar = context.features.calendar;
+  // Fees are shown only to members who may see them (an assistant has neither right).
+  const showFees = context.features.finance && can(context, "finance.view");
   const [counts, upcoming, past, fees] = await Promise.all([
     getDashboardStats(context),
     calendar
@@ -52,7 +54,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
           { kind: "deadline" },
         )
       : Promise.resolve([]),
-    context.features.finance ? listFees(context) : Promise.resolve([]),
+    showFees ? listFees(context) : Promise.resolve([]),
   ]);
   const events = upcoming
     .filter((event) => event.status === "scheduled")
@@ -147,7 +149,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
           href="/app/projects?status=active"
           hint={null}
         />
-        {context.features.finance ? (
+        {showFees ? (
           <StatCard
             size="xl"
             label="Неплатени хонорари"

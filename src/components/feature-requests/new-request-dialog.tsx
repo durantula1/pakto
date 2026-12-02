@@ -16,12 +16,27 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { useVertical } from "@/components/workspace/terms-provider";
 import { cn } from "@/lib/utils";
 import { createFeatureRequestAction } from "@/modules/feature-requests/actions";
 import {
   featureRequestModules,
   moduleLabels,
 } from "@/modules/feature-requests/labels";
+
+/** A law firm picks among the parts it has, in its own words. */
+const legalModules: (typeof featureRequestModules)[number][] = [
+  "projects",
+  "finance",
+  "portal",
+  "other",
+];
+const legalModuleLabels: Partial<
+  Record<(typeof featureRequestModules)[number], string>
+> = {
+  projects: "Дела и календар",
+  finance: "Хонорари",
+};
 
 /**
  * "Заяви функция": the same dialog behind every entry point (top bar, sidebar box, requests page,
@@ -35,6 +50,8 @@ export function NewRequestDialog({
   className?: string;
 }) {
   const [fileName, setFileName] = useState<string | null>(null);
+  const legal = useVertical() === "legal";
+  const shownModules = legal ? legalModules : featureRequestModules;
   return (
     <DialogTrigger>
       {trigger === "icon" ? (
@@ -115,7 +132,7 @@ export function NewRequestDialog({
               Къде в Pakto?
             </legend>
             <div className="flex flex-wrap gap-1.5">
-              {featureRequestModules.map((module) => (
+              {shownModules.map((module) => (
                 <label
                   key={module}
                   className="cursor-pointer border border-ink px-2.5 py-1.5 text-sm select-none has-checked:bg-ink has-checked:text-paper has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
@@ -128,7 +145,9 @@ export function NewRequestDialog({
                     defaultChecked={module === "other"}
                     className="sr-only"
                   />
-                  {moduleLabels[module]}
+                  {legal
+                    ? (legalModuleLabels[module] ?? moduleLabels[module])
+                    : moduleLabels[module]}
                 </label>
               ))}
             </div>
@@ -149,7 +168,7 @@ export function NewRequestDialog({
             />
           </label>
           <p className="text-xs text-muted-foreground">
-            Целият екип на фирмата ще вижда заявката.
+            Целият екип ще вижда заявката.
           </p>
           <div className="flex justify-end gap-2">
             <DialogClose>Отказ</DialogClose>

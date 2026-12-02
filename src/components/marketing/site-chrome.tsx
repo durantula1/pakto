@@ -94,8 +94,11 @@ const footerColumns = [
   },
 ];
 
+const legalProductDefinition =
+  "Pakto пази заседанията, сроковете и документите на кантората по дела, напомня по имейл преди всеки срок и дава на клиента личен линк към неговото дело.";
+
 /** The site's footer, the same on the landing page, the FAQ and the legal texts. */
-export function SiteFooter() {
+export function SiteFooter({ legal = false }: { legal?: boolean } = {}) {
   return (
     <footer className="foot">
       <div className="g12 top">
@@ -128,7 +131,7 @@ export function SiteFooter() {
       </div>
       {/* The product definition stays on the page: the meta description repeats it word for word. */}
       <div className="g12 bottom">
-        <p>{productDefinition}</p>
+        <p>{legal ? legalProductDefinition : productDefinition}</p>
         <p>© 2026 Pakto</p>
       </div>
     </footer>

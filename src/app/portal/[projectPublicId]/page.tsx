@@ -211,6 +211,13 @@ export default async function PortalProjectPage({
   const dueInstallment = canAct ? nextInstallment(all) : undefined;
   const paymentDue =
     !legal && Boolean(dueInstallment && dueInstallment.dueOn <= today());
+  // A law firm's client has fees to confirm below: "nothing to do" would be wrong.
+  const feesToConfirm =
+    legal && canAct
+      ? state.unassigned.installments.filter(
+          (item) => item.confirmationRequestedAt && !item.clientConfirmedAt,
+        ).length
+      : 0;
   const disputed =
     query.payment === "disputed" &&
     state.receipts.some((item) => item.disputed);
@@ -266,18 +273,26 @@ export default async function PortalProjectPage({
       {/* 1. Does anything wait for me? */}
       <PortalSteps
         steps={steps}
-        calmTitle={paymentDue ? "Следва плащане" : undefined}
+        calmTitle={
+          paymentDue
+            ? "Следва плащане"
+            : feesToConfirm
+              ? "Хонорарът чака Вашето потвърждение"
+              : undefined
+        }
         calm={
           active ? (
             <span>
               {/* One line: the stage under way says enough; the email line only when nothing else is said. */}
               {paymentDue
                 ? "Дължимата вноска е отворена по-долу. Платили сте я? Натиснете „Платих“."
-                : stage
-                  ? `${stage.status === "in_progress" ? "Сега се работи по" : "Следва"} „${stage.title}“ до ${sentenceEnd(formatShortDay(stage.dueOn))}`
-                  : legal
-                    ? "Когато има ново заседание, документ или хонорар, ще получите имейл."
-                    : "Когато фирмата изпрати нова оферта или промяна, ще получите имейл."}
+                : feesToConfirm
+                  ? "Прегледайте го по-долу и го потвърдете с едно натискане."
+                  : stage
+                    ? `${stage.status === "in_progress" ? "Сега се работи по" : "Следва"} „${stage.title}“ до ${sentenceEnd(formatShortDay(stage.dueOn))}`
+                    : legal
+                      ? "Когато има ново заседание, документ или хонорар, ще получите имейл."
+                      : "Когато фирмата изпрати нова оферта или промяна, ще получите имейл."}
             </span>
           ) : null
         }
@@ -388,7 +403,8 @@ export default async function PortalProjectPage({
           documents={caseDocuments}
           canUpload={
             data.session.portalMode === "full" &&
-            data.project.status !== "archived"
+            data.project.status !== "archived" &&
+            active
           }
           legal
         />

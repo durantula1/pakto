@@ -78,7 +78,7 @@ import { formatAmount } from "@/lib/money";
 import { orForbidden } from "@/lib/authz/page-access";
 import { currencySymbol } from "@/lib/money";
 import { isUuid } from "@/lib/uuid";
-import { dateOnly } from "@/lib/dates";
+import { dateOnly, dateWithTime } from "@/lib/dates";
 import { termsFor } from "@/lib/terms";
 import { CaseFees } from "@/components/cases/case-fees";
 import { CaseFile } from "@/components/cases/case-file";
@@ -229,7 +229,7 @@ export default async function ProjectPage({
     receivedMinor: Number(item.receivedMinor),
     requested: Boolean(item.confirmationRequestedAt),
     confirmedOn: item.clientConfirmedAt
-      ? dayFormat.format(item.clientConfirmedAt)
+      ? dateWithTime.format(item.clientConfirmedAt)
       : null,
   }));
   const isOwner = member.role === "owner";
@@ -371,6 +371,7 @@ export default async function ProjectPage({
         canEdit={canSend && project.status !== "archived"}
         isOwner={isOwner}
         defaultOpen={query.panel === "client"}
+        legal={legal}
       />
     );
 

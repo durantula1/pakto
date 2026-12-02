@@ -38,6 +38,8 @@ export type ClientMessage = {
   /** Closing line under the button. */
   outro?: string;
   cta?: string;
+  /** Wording for a law firm's client, where it differs: the same facts, other words. */
+  legal?: Partial<Omit<ClientMessage, "legal">>;
 };
 
 /**
@@ -82,6 +84,8 @@ export async function sendClientEmail(
   if (!contact?.email) return false;
   const url = await getActivePortalLink(projectId, contact.id);
   if (!url) return false;
+  if (contact.vertical === "legal" && message.legal)
+    message = { ...message, ...message.legal };
   const facts = message.facts ?? [];
   await sendEmail({
     kind: "client_notification",

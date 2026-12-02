@@ -382,7 +382,7 @@ export default function LawFirmsPage() {
           </div>
         </section>
 
-        <SiteFooter />
+        <SiteFooter legal />
       </main>
     </>
   );

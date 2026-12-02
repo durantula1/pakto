@@ -239,13 +239,13 @@ export function ProjectMenu({
           </Field>
           <Field>
             <FieldLabel htmlFor="project-address">
-              {legal ? "Съд или орган" : "Адрес"}
+              {legal ? "Съд или орган (по желание)" : "Адрес"}
             </FieldLabel>
             <Input
               id="project-address"
               name="siteAddress"
-              required
-              minLength={3}
+              required={!legal}
+              minLength={legal ? undefined : 3}
               maxLength={300}
               defaultValue={project.siteAddress}
             />

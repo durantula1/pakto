@@ -413,21 +413,6 @@ export default async function OrganizationSettingsPage({
                       ]}
                     />
                   </SettingsRow>
-                  <SettingsRow
-                    label="Тип на фирмата"
-                    description="„Адвокатска кантора“ сменя думите в Pakto: дела вместо проекти, хонорари вместо плащания, предложения за хонорар вместо оферти."
-                  >
-                    <AutoSaveSelect
-                      label="Тип на фирмата"
-                      name="vertical"
-                      value={organization.vertical}
-                      options={[
-                        { value: "general", label: "Проекти и услуги" },
-                        { value: "legal", label: "Адвокатска кантора" },
-                      ]}
-                    />
-                    <AutoSaveStatus />
-                  </SettingsRow>
                 </>
               )}
             </AutoSaveForm>

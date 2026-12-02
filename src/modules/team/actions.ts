@@ -201,7 +201,12 @@ export async function createTeamInviteAction(
         link,
         organizationName: context.organizationName,
         inviterName: inviter?.displayName ?? null,
-        roleLabel: preset === "owner" ? "Собственик" : PRESETS[preset].label,
+        roleLabel:
+          preset === "owner"
+            ? "Собственик"
+            : context.features.vertical === "legal"
+              ? LEGAL_PRESETS[preset === "field" ? "assistant" : "lawyer"].label
+              : PRESETS[preset].label,
         expiresAt,
       });
       return { link, sentTo: maskEmail(email) };

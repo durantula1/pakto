@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 
 import { FeesSwitch } from "@/components/workspace/fees-switch";
 import { PageHeader } from "@/components/workspace/page/page-header";
-import { PageShell } from "@/components/workspace/page/page-shell";
+import { EmptyState, PageShell } from "@/components/workspace/page/page-shell";
+import { can } from "@/lib/authz/permissions";
+import { getCurrentMember } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { listFees } from "@/modules/cases/fee-queries";
 
@@ -27,6 +29,17 @@ export default async function FeesPage() {
   const context = await requireTenantContext();
   if (context.features.vertical !== "legal" || !context.features.finance)
     notFound();
+  const member = await getCurrentMember(context);
+  if (!can(member, "finance.view"))
+    return (
+      <PageShell>
+        <PageHeader page="fees" />
+        <EmptyState
+          illustration={false}
+          title="Нямате достъп до хонорарите на кантората."
+        />
+      </PageShell>
+    );
   const fees = await listFees(context);
   const total = fees.reduce((sum, fee) => sum + fee.amountMinor, 0);
   const paid = fees.reduce(

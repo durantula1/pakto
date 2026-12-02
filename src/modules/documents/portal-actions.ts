@@ -14,7 +14,7 @@ import { getDatabase } from "@/db";
 async function clientSession(projectPublicId: string) {
   const session = await getPortalSession(projectPublicId);
   if (!session || session.portalMode !== "full") throw new Error("Линкът е изтекъл. Отворете го отново от имейла.");
-  if (session.projectStatus === "archived") throw new Error("Делото е в архива.");
+  if (session.projectStatus !== "active") throw new Error("Делото е приключено. Документ не може да се изпрати.");
   return session;
 }
 

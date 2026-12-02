@@ -20,5 +20,5 @@ export async function inviteEmailFor(next: string | undefined) {
 /** Who invited and as what, for the sign-up page: "QA Строй ЕООД те кани като Координатор". */
 export async function inviteSummaryFor(next: string | undefined) {
   const invite = await openInviteFor(next);
-  return invite ? { organizationName: invite.organizationName, role: invite.role } : undefined;
+  return invite ? { organizationName: invite.organizationName, role: invite.role, vertical: invite.vertical } : undefined;
 }
