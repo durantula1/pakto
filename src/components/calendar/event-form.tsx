@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSelect } from "@/components/ui/form-select";
 import { useState } from "react";
 
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -40,9 +41,6 @@ export type EventFormValues = {
   remindClient?: boolean;
 };
 
-export const selectClassName =
-  "h-11 w-full border border-input bg-background px-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50";
-
 /** One form for a new event and for editing one; `values.id` switches it to editing. */
 export function EventForm({
   options,
@@ -79,19 +77,18 @@ export function EventForm({
       ) : null}
       <Field>
         <FieldLabel htmlFor="event-kind">Вид</FieldLabel>
-        <select
+        <FormSelect
           id="event-kind"
           name="kind"
+          aria-label="Вид"
           value={kind}
-          onChange={(event) => setKind(event.target.value as CalendarEventKind)}
-          className={selectClassName}
-        >
-          {eventKinds.map((item) => (
-            <option key={item} value={item}>
-              {eventKindLabel(item, legal)}
-            </option>
-          ))}
-        </select>
+          onChange={(next) => setKind(next as CalendarEventKind)}
+          className="h-11"
+          options={eventKinds.map((item) => ({
+            value: item,
+            label: eventKindLabel(item, legal),
+          }))}
+        />
       </Field>
       <Field>
         <FieldLabel htmlFor="event-title">Заглавие</FieldLabel>
@@ -170,57 +167,56 @@ export function EventForm({
         <FieldLabel htmlFor="event-project">
           {legal ? "Дело" : "Проект"}
         </FieldLabel>
-        <select
+        <input type="hidden" name="projectId" value={projectId} />
+        <FormSelect
           id="event-project"
-          name="projectId"
-          value={projectId}
-          onChange={(event) => setProjectId(event.target.value)}
-          className={selectClassName}
-        >
-          <option value="">Без {legal ? "дело" : "проект"}</option>
-          {options.projects.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
+          aria-label={legal ? "Дело" : "Проект"}
+          value={projectId || "__none"}
+          onChange={(next) => setProjectId(next === "__none" ? "" : next)}
+          className="h-11"
+          options={[
+            { value: "__none", label: `Без ${legal ? "дело" : "проект"}` },
+            ...options.projects.map((project) => ({
+              value: project.id,
+              label: project.name,
+            })),
+          ]}
+        />
       </Field>
       {proceedings.length ? (
         <Field>
           <FieldLabel htmlFor="event-proceeding">Производство</FieldLabel>
-          <select
+          <OptionalSelect
             id="event-proceeding"
             name="proceedingId"
+            label="Производство"
             defaultValue={values.proceedingId ?? proceedings.at(-1)?.id ?? ""}
-            className={selectClassName}
-          >
-            <option value="">Без производство</option>
-            {proceedings.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+            empty="Без производство"
+            options={proceedings.map((item) => ({
+              value: item.id,
+              label: item.label,
+            }))}
+          />
         </Field>
       ) : null}
       <Field>
         <FieldLabel htmlFor="event-assignee">За кого</FieldLabel>
-        <select
+        <OptionalSelect
           id="event-assignee"
           name="assignee"
+          label="За кого"
           defaultValue={
             values.id ? (values.assigneeUserId ?? "") : options.currentUserId
           }
-          className={selectClassName}
-        >
-          <option value="">Целия екип</option>
-          {options.team.map((person) => (
-            <option key={person.userId} value={person.userId}>
-              {person.name}
-              {person.userId === options.currentUserId ? " (ти)" : ""}
-            </option>
-          ))}
-        </select>
+          empty="Целия екип"
+          options={options.team.map((person) => ({
+            value: person.userId,
+            label:
+              person.userId === options.currentUserId
+                ? `${person.name} (ти)`
+                : person.name,
+          }))}
+        />
       </Field>
       <fieldset className="grid gap-2">
         <legend className="mb-1.5 text-sm font-medium">
@@ -298,5 +294,41 @@ export function EventForm({
         {values.id ? "Запази" : "Добави в календара"}
       </ActionSubmit>
     </ActionForm>
+  );
+}
+
+/** A select whose first choice ("Без …") posts an empty value. */
+function OptionalSelect({
+  id,
+  name,
+  label,
+  defaultValue,
+  empty,
+  options,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  defaultValue: string;
+  empty: string;
+  options: { value: string; label: string }[];
+}) {
+  const [value, setValue] = useState(defaultValue || "__none");
+  return (
+    <>
+      <input
+        type="hidden"
+        name={name}
+        value={value === "__none" ? "" : value}
+      />
+      <FormSelect
+        id={id}
+        aria-label={label}
+        value={value}
+        onChange={setValue}
+        className="h-11"
+        options={[{ value: "__none", label: empty }, ...options]}
+      />
+    </>
   );
 }

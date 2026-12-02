@@ -274,7 +274,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         </TabsContent> : null}
         {showPayments ? <TabsContent id="payments" className="flex flex-col gap-5 pt-5">
           <PaymentClaimsBlock projectId={projectId} claims={pendingClaims} canResolve={canRecordPayments} />
-          <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} />
+          <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} legal={legal} />
         </TabsContent> : null}
         {notesTotal ? <TabsContent id="notes" className="pt-5">
           <Suspense key={notesPage} fallback={<NotesSectionSkeleton />}>

@@ -244,11 +244,11 @@ export function LegalBento() {
               <i className="sw" />
             </div>
             <div>
-              <span>Задачи</span>
+              <span>Финанси</span>
               <i className="sw" />
             </div>
             <div>
-              <span>Каталог</span>
+              <span>Задачи</span>
               <i className="sw off" />
             </div>
           </div>

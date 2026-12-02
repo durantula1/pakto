@@ -125,8 +125,8 @@ export function ProjectWorkSummary({ state, projectId, canManage, today, handove
         {doneLoose.length ? <FinishedGroup label="Завършени етапи" count={doneLoose.length}>
           <DataTable label="Завършени етапи без оферта" columns={looseColumns} rows={doneLoose.map(looseRow)} />
         </FinishedGroup> : null}
-      </>: <EmptyResult className="rounded-xl border border-dashed" title="Още няма етапи." description={offers.length ? "Етапите на офертите са в самите оферти." : "Етапите на оферта се появяват след одобрението ѝ. Ако работите без оферта, добави етапите тук."} />}
-    </section> : offers.length ? null : <EmptyResult className="rounded-xl border border-dashed" title="Още няма етапи." description="Етапите се водят в одобрена оферта. Клиентът ги вижда след одобрението." />}
+      </>: <EmptyResult art={false} className="rounded-xl border border-dashed" title="Още няма етапи." description={offers.length ? "Етапите на офертите са в самите оферти." : "Етапите на оферта се появяват след одобрението ѝ. Ако работите без оферта, добави етапите тук."} />}
+    </section> : offers.length ? null : <EmptyResult art={false} className="rounded-xl border border-dashed" title="Още няма етапи." description="Етапите се водят в одобрена оферта. Клиентът ги вижда след одобрението." />}
   </div>;
 }
 
@@ -135,7 +135,9 @@ export function ProjectWorkSummary({ state, projectId, canManage, today, handove
  * (payments and installments with no offer) and the latest payments. Plans and receipts of an offer
  * are managed in the offer.
  */
-export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inbox, allReceiptsHref }: {
+export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inbox, allReceiptsHref, legal = false }: {
+  /** A law firm: offers are fee proposals. */
+  legal?: boolean;
   state: ProjectState;
   projectId: string;
   canRecord: boolean;
@@ -143,6 +145,7 @@ export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inb
   inbox: PaymentInbox;
   allReceiptsHref: string | null;
 }) {
+  const t = (text: string) => (legal ? legalPaymentWords(text) : text);
   const offers = state.offersInForce;
   const several = offers.length > 1;
   // Money can go to any offer the client has seen or approved; with several the rest is placed later.
@@ -171,13 +174,13 @@ export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inb
   return <div className="flex flex-col gap-8">
     {/* What waits for an action comes first. */}
     {looseReceipts.length || state.unassigned.receiptsCount ? <section className="flex flex-col gap-3">
-      <SectionHeader title="Получени, но още не отнесени към оферта" description="Свържи ги с оферта, за да влязат в нейната сметка. Клиентът ги вижда като получени." />
+      <SectionHeader title={t("Получени, но още не отнесени към оферта")} description={t("Свържи ги с оферта, за да влязат в нейната сметка. Клиентът ги вижда като получени.")} />
       <ReceiptsTable projectId={projectId} state={state} receipts={looseReceipts} disputes={inbox.disputes} canRecord={canRecord} />
     </section> : null}
     <section className="flex flex-col gap-3">
       <SectionHeader
-        title={offers.length ? "Плащания по оферти" : "Плащания"}
-        description={offers.length ? "Платежният план и получените суми са в самата оферта. Отвори я, за да записваш плащания." : "Записвай получените суми. Ако има вноска, плащането се отнася към нея."}
+        title={offers.length ? t("Плащания по оферти") : "Плащания"}
+        description={offers.length ? t("Платежният план и получените суми са в самата оферта. Отвори я, за да записваш плащания.") : "Записвай получените суми. Ако има вноска, плащането се отнася към нея."}
         action={canRecord && (moneyOffers.length || looseInstallments.length) ? <RecordPaymentDialog projectId={projectId} offerOptions={offerOptions} remaining={offers.length || looseInstallments.length ? { cents: Number(state.remainingMinor), currency: state.currency } : undefined} installments={state.installments.filter((item) => item.remainingMinor > 0n).map((item) => ({ id: item.id, title: item.title, offerLabel: several && item.offerId ? documentCode("offer", state.offers.find((offer) => offer.id === item.offerId)?.sequenceNumber ?? 0) : null }))} /> : null}
       />
       {offers.length ? <div className="grid gap-3 sm:grid-cols-2">
@@ -196,27 +199,37 @@ export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inb
             </p>
           </OfferRow>;
         })}
-      </div> : looseInstallments.length ? null : <EmptyResult className="rounded-xl border border-dashed" title="Още няма договорено." description="Сумите и вноските се появяват след одобрена оферта. Ако работите без оферта, добави вноските по-долу." />}
+      </div> : looseInstallments.length ? null : <EmptyResult art={false} className="rounded-xl border border-dashed" title="Още няма договорено." description={t("Сумите и вноските се появяват след одобрена оферта. Ако работите без оферта, добави вноските по-долу.")} />}
     </section>
     {looseInstallments.length || (canRecord && !offers.length) ? <section className="flex flex-col gap-3">
-      <SectionHeader title={offers.length ? "Вноски без оферта" : "Платежен план"} description="Плащания, договорени без оферта: по договор, абонамент или на думи. Клиентът ги вижда в портала и може да отбележи, че е платил." action={addProjectInstallment} />
+      <SectionHeader title={offers.length ? t("Вноски без оферта") : "Платежен план"} description={t("Плащания, договорени без оферта: по договор, абонамент или на думи. Клиентът ги вижда в портала и може да отбележи, че е платил.")} action={addProjectInstallment} />
       {looseInstallments.length ? <>
         <div className="flex items-baseline justify-between gap-3 text-sm">
           <span className="text-muted-foreground">Платено <span className="font-medium text-foreground tabular-nums">{formatCents(state.unassigned.paidMinor, state.currency)}</span></span>
           <span className="text-muted-foreground">от <span className="font-medium text-foreground tabular-nums">{formatCents(state.unassigned.plannedMinor, state.currency)}</span></span>
         </div>
-        {openInstallments.length ? <DataTable label="Вноски без оферта" columns={installmentColumns} rows={openInstallments.map(installmentRow)} /> : <p className="text-sm text-muted-foreground">Всички вноски без оферта са платени.</p>}
+        {openInstallments.length ? <DataTable label={t("Вноски без оферта")} columns={installmentColumns} rows={openInstallments.map(installmentRow)} /> : <p className="text-sm text-muted-foreground">Всички вноски без оферта са платени.</p>}
         {paidInstallments.length ? <FinishedGroup label="Платени вноски" count={paidInstallments.length}>
-          <DataTable label="Платени вноски без оферта" columns={installmentColumns} rows={paidInstallments.map(installmentRow)} />
+          <DataTable label={t("Платени вноски без оферта")} columns={installmentColumns} rows={paidInstallments.map(installmentRow)} />
         </FinishedGroup> : null}
-      </> : <EmptyResult className="rounded-xl border border-dashed" title="Още няма вноски без оферта." description="Например месечен абонамент или плащане по договор на хартия." />}
+      </> : <EmptyResult art={false} className="rounded-xl border border-dashed" title={t("Още няма вноски без оферта.")} description="Например месечен абонамент или плащане по договор на хартия." />}
     </section> : null}
     {state.receipts.length ? <section className="flex flex-col gap-3">
-      <SectionHeader title="Последни плащания" description="Грешка се поправя с корекция в офертата." />
+      <SectionHeader title="Последни плащания" description={t("Грешка се поправя с корекция в офертата.")} />
       <ReceiptsTable projectId={projectId} state={state} receipts={state.receipts} disputes={inbox.disputes} canRecord={false} showOffer footer={allReceiptsHref ? <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
         <p className="text-muted-foreground">Последните {state.receipts.length} от {state.receiptsTotal} плащания</p>
         <Link href={allReceiptsHref} className="font-medium text-blue underline">Всички плащания</Link>
       </div> : undefined} />
-    </section> : <Card><EmptyResult title="Още няма получени плащания." /></Card>}
+    </section> : <Card><EmptyResult art={false} title="Още няма получени плащания." /></Card>}
   </div>;
+}
+
+/** A law firm's words for the payments tab: an offer is a fee proposal there. */
+function legalPaymentWords(text: string) {
+  return text
+    .replaceAll("одобрена оферта", "прието предложение за хонорар")
+    .replaceAll("Плащания по оферти", "Плащания по хонорари")
+    .replaceAll("в самата оферта. Отвори я", "в самото предложение. Отвори го")
+    .replaceAll("в офертата", "в предложението за хонорар")
+    .replaceAll("оферта", "предложение");
 }
