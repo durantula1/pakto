@@ -49,6 +49,10 @@ const sessionFields = {
   organizationCurrency: organizations.defaultCurrency,
   /** "full", "view_only" (no decisions) or "off" (no portal: the session opens nothing). */
   portalMode: organizations.portalMode,
+  /** "legal": the portal says "Вашето дело" and shows hearings and shared documents. */
+  organizationVertical: organizations.vertical,
+  offersEnabled: organizations.offersEnabled,
+  calendarEnabled: organizations.calendarEnabled,
   contactId: projectContacts.id,
   contactName: projectContacts.name,
   contactRole: projectContacts.portalRole,

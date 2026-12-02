@@ -44,10 +44,18 @@ import { orForbidden } from "@/lib/authz/page-access";
 import { currencySymbol } from "@/lib/money";
 import { isUuid } from "@/lib/uuid";
 import { dateOnly } from "@/lib/dates";
+import { termsFor } from "@/lib/terms";
+import { CaseFile } from "@/components/cases/case-file";
+import { DocumentStore } from "@/components/documents/document-store";
+import { getCaseFile } from "@/modules/cases/queries";
+import { listProjectEvents } from "@/modules/calendar/queries";
+import { eventFormOptions, toEventView } from "@/modules/calendar/view";
+import { listProjectDocuments, organizationStorageUsed } from "@/modules/documents/queries";
+import { defaultFolders, ORGANIZATION_QUOTA_BYTES } from "@/modules/documents/config";
 
 const sinceFormat = new Intl.DateTimeFormat("bg-BG", { month: "long", year: "numeric", timeZone: "Europe/Sofia" });
 const dayFormat = dateOnly;
-const tabs = ["overview", "documents", "work", "choices", "tasks", "payments", "notes"] as const;
+const tabs = ["overview", "case", "files", "documents", "work", "choices", "tasks", "payments", "notes"] as const;
 const DOCUMENTS_PAGE_SIZE = 10;
 
 export async function generateMetadata({ params }: PageProps<"/app/projects/[projectId]">): Promise<Metadata> {
@@ -79,18 +87,31 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     listProjectChoices(context.organizationId, projectId, { includeCanceled: true }),
   ]);
   if (!project || !state) notFound();
+  // A law firm's case has its own file ("Досие": proceedings, hearings, deadlines) and file store.
+  const legal = context.features.vertical === "legal";
+  const terms = termsFor(context.features.vertical);
+  const offersOn = context.features.offers;
+  const [caseFile, caseEvents, eventOptions, storeDocuments, storageUsed] = legal
+    ? await Promise.all([
+        getCaseFile(context.organizationId, projectId),
+        context.features.calendar ? listProjectEvents(context.organizationId, projectId) : Promise.resolve([]),
+        eventFormOptions(context),
+        listProjectDocuments(context.organizationId, projectId),
+        organizationStorageUsed(context.organizationId),
+      ])
+    : [null, [], null, [], 0];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
   // server, and a Suspense boundary there streams into nodes the browser cannot find (hydration error #418).
   const notesCount = await (notesTotal ?? 0);
   const path = `/app/projects/${projectId}`;
-  const tab = tabs.find((item) => item === query.tab) ?? "overview";
+  const tab = tabs.find((item) => item === query.tab) ?? (legal ? "case" : "overview");
   const active = project.status === "active";
   const canManage = can(member, "milestones.manage") && active;
   const canSend = can(member, "documents.send");
-  const canOffer = can(member, "offers.edit") && active;
-  const canDraft = can(member, "changes.draft") && active;
+  const canOffer = offersOn && can(member, "offers.edit") && active;
+  const canDraft = offersOn && can(member, "changes.draft") && active;
   // The "Финанси" module off (Settings → Company → Modules): no payment plan or payments on the project.
   const canRecordPayments = context.features.finance && can(member, "payments.record") && project.status !== "archived";
   const showPayments = context.features.finance && (can(member, "payments.record") || can(member, "finance.view"));
@@ -143,11 +164,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       <DetailHeader
         inBreadcrumb
         backHref="/app/projects"
-        backLabel="Проекти"
+        backLabel={terms.projects}
         title={project.name}
-        status={<Badge variant={projectStatusBadgeVariants[project.status as keyof typeof projectStatusBadgeVariants] ?? "secondary"} className="h-6 px-2.5">{projectStatusLabels[project.status] ?? project.status}</Badge>}
+        status={<Badge variant={projectStatusBadgeVariants[project.status as keyof typeof projectStatusBadgeVariants] ?? "secondary"} className="h-6 px-2.5">{(legal ? { active: "Активно", completed: "Приключено", archived: "В архива" }[project.status] : projectStatusLabels[project.status]) ?? project.status}</Badge>}
         metadata={<>
-          <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="size-4" /> {project.siteAddress}</span>
+          {project.siteAddress ? <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="size-4" /> {project.siteAddress}</span> : null}
           {project.clientId && project.clientName ? (
             seesClients(context)
               ? <Link href={`/app/clients/${project.clientId}`} className="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><Contact className="size-4" /> {project.clientName}</Link>
@@ -157,8 +178,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         </>}
         action={
           <div className="flex flex-wrap items-center gap-2 [&_a]: [&>button]:">
-            {canOffer ? <Link href={`/app/offers/new?projectId=${project.id}`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium", offersTotal ? "border bg-card" : "bg-primary text-primary-foreground")}><Plus className="size-4" /> Нова оферта</Link> : null}
-            {canDraft && inForce.length ? <Link href={`/app/offers/changes/new?projectId=${project.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-sm font-medium"><Plus className="size-4" /> Нова промяна</Link> : null}
+            {canOffer ? <Link href={`/app/offers/new?projectId=${project.id}`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium", offersTotal ? "border bg-card" : "bg-primary text-primary-foreground")}><Plus className="size-4" /> {terms.newOffer}</Link> : null}
+            {canDraft && inForce.length ? <Link href={`/app/offers/changes/new?projectId=${project.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-sm font-medium"><Plus className="size-4" /> {terms.newChange}</Link> : null}
             {clientAccess}
             <ProjectMenu project={project} canManage={canSend} isOwner={isOwner} openItems={openItems} />
           </div>
@@ -167,10 +188,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       {!active ? (
         <p role="status" className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm">
           <Lock className="size-4 shrink-0 text-muted-foreground" />
-          <span>{project.status === "archived" ? "Проектът е в архива и е само за четене." : `Проектът е приключен${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}${project.completedAt ? "" : "."} Плащания и въпроси остават възможни; за нови оферти и етапи го отвори отново от менюто.`}</span>
+          <span>{legal ? (project.status === "archived" ? "Делото е в архива и е само за четене." : `Делото е приключено${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}. Отвори го отново от менюто, за да добавяш.`) : project.status === "archived" ? "Проектът е в архива и е само за четене." : `Проектът е приключен${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}${project.completedAt ? "" : "."} Плащания и въпроси остават възможни; за нови оферти и етапи го отвори отново от менюто.`}</span>
         </p>
       ) : null}
-      <div className={projectStatsClassName}>
+      {legal ? null : <div className={projectStatsClassName}>
         {/* Price, paid and remaining are finance: a role without "finance.view" sees the deadline only. */}
         {showPayments ? <>
           <StatCard tone="mint" label={projectStatLabels.price} value={agreed ? formatCents(state.contractMinor, state.currency) : "—"} hint={inForce.length ? (inForce.length > 1 ? `${inForce.length} оферти${state.changes.length ? ` и ${state.changes.length} ${state.changes.length === 1 ? "промяна" : "промени"}` : ""}` : state.changes.length ? `Оферта и ${state.changes.length} ${state.changes.length === 1 ? "промяна" : "промени"}` : "Основна оферта") : agreed ? "По платежния план" : "Очаква одобрена оферта"} />
@@ -178,18 +199,43 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           <StatCard tone={overdueMinor > 0n ? "coral" : "sand"} label={agreed && state.remainingMinor < 0n ? "Надплатено" : projectStatLabels.remaining} value={agreed ? formatCents(state.remainingMinor < 0n ? -state.remainingMinor : state.remainingMinor, state.currency) : "—"} hint={overdueMinor > 0n ? `Просрочено ${formatCents(overdueMinor, state.currency)}` : agreed && state.remainingMinor <= 0n ? "Изплатено изцяло" : "Няма просрочени вноски"} />
         </> : null}
         <StatCard tone={daysToDeadline !== null && daysToDeadline < 0 && active ? "coral" : "blue"} label={projectStatLabels.deadline} value={state.deadline ? formatDay(state.deadline) : "—"} hint={daysToDeadline === null ? "Очаква одобрение" : daysToDeadline > 0 ? `След ${daysToDeadline} ${daysToDeadline === 1 ? "ден" : "дни"}` : daysToDeadline === 0 ? "Днес" : `Изтекъл преди ${-daysToDeadline} ${daysToDeadline === -1 ? "ден" : "дни"}`} />
-      </div>
+      </div>}
       {showPayments ? <PaymentDisputesAlert projectId={projectId} disputes={disputes} canResolve={canRecordPayments} /> : null}
-      <DetailTabs key={tab} defaultTab={(tab === "payments" && !showPayments) || (tab === "notes" && !canNotes) || (tab === "tasks" && !showTasks) || (tab === "choices" && !showChoices) ? "overview" : tab}>
+      <DetailTabs key={tab} defaultTab={((tab === "case" || tab === "files") && !legal) || (tab === "documents" && !offersOn) ? "overview" : (tab === "payments" && !showPayments) || (tab === "notes" && !canNotes) || (tab === "tasks" && !showTasks) || (tab === "choices" && !showChoices) ? "overview" : tab}>
         <TabsList>
+          {legal ? <TabsTrigger id="case">Досие</TabsTrigger> : null}
+          {legal ? <TabsTrigger id="files">Файлове{storeDocuments.length ? <CountPill value={storeDocuments.length} /> : null}</TabsTrigger> : null}
           <TabsTrigger id="overview">{projectTabLabels.overview}</TabsTrigger>
-          <TabsTrigger id="documents">{projectTabLabels.documents}</TabsTrigger>
-          <TabsTrigger id="work">{projectTabLabels.work}</TabsTrigger>
+          {offersOn ? <TabsTrigger id="documents">{legal ? terms.offers : projectTabLabels.documents}</TabsTrigger> : null}
+          <TabsTrigger id="work">{legal ? "Етапи" : projectTabLabels.work}</TabsTrigger>
           {showChoices ? <TabsTrigger id="choices">{projectTabLabels.choices}{openChoices ? <CountPill value={openChoices} /> : null}</TabsTrigger> : null}
           {showTasks ? <TabsTrigger id="tasks">{projectTabLabels.tasks}{projectTasks.some((item) => item.status !== "done") ? <CountPill value={projectTasks.filter((item) => item.status !== "done").length} /> : null}</TabsTrigger> : null}
           {showPayments ? <TabsTrigger id="payments">{projectTabLabels.payments}{disputes.length || claims.length ? <CountPill value={disputes.length + claims.length} highlight /> : null}</TabsTrigger> : null}
           {notesTotal ? <TabsTrigger id="notes">{projectTabLabels.notes}{notesCount ? <CountPill value={notesCount} /> : null}</TabsTrigger> : null}
         </TabsList>
+        {legal && caseFile && eventOptions ? <TabsContent id="case" className="pt-5">
+          <CaseFile
+            projectId={projectId}
+            caseKind={caseFile.caseKind}
+            proceedings={caseFile.proceedings}
+            events={caseEvents.map(toEventView)}
+            options={eventOptions}
+            canManage={canSend && project.status !== "archived"}
+            calendar={context.features.calendar}
+            today={today}
+          />
+        </TabsContent> : null}
+        {legal ? <TabsContent id="files" className="pt-5">
+          <DocumentStore
+            projectId={projectId}
+            documents={storeDocuments.map((item) => ({ ...item, created: dayFormat.format(item.createdAt), versions: item.versions.map((version) => ({ ...version, created: dayFormat.format(version.createdAt) })) }))}
+            defaultFolders={defaultFolders.legal}
+            canEdit={can(member, "changes.draft") && project.status !== "archived"}
+            portal={context.features.portalMode !== "off"}
+            used={storageUsed}
+            quota={ORGANIZATION_QUOTA_BYTES}
+          />
+        </TabsContent> : null}
         <TabsContent id="overview" className="pt-4">
           <ProjectDashboard
             state={state}
@@ -200,12 +246,12 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             pendingClaims={claims.length}
           />
         </TabsContent>
-        <TabsContent id="documents" className="flex flex-col gap-5 pt-5">
+        {offersOn ? <TabsContent id="documents" className="flex flex-col gap-5 pt-5">
           {/* Keyed by page, so a page link shows the skeleton instead of the old rows. */}
           <Suspense key={`${offersPage}-${changesPage}`} fallback={<ProjectDocumentsSkeleton />}>
-            <ProjectDocuments documents={documents} path={path} />
+            <ProjectDocuments documents={documents} path={path} legal={legal} />
           </Suspense>
-        </TabsContent>
+        </TabsContent> : null}
         <TabsContent id="work" className="flex flex-col gap-8 pt-5">
           <ProjectWorkSummary state={state} projectId={projectId} canManage={canManage} today={today} handover={context.features.portalMode === "full" ? "portal" : "staff"} />
         </TabsContent>
@@ -263,12 +309,12 @@ function loadProjectDocuments(context: TenantContext, projectId: string, offersP
   return load;
 }
 
-async function ProjectDocuments({ documents, path }: { documents: ReturnType<typeof loadProjectDocuments>; path: string }) {
+async function ProjectDocuments({ documents, path, legal = false }: { documents: ReturnType<typeof loadProjectDocuments>; path: string; legal?: boolean }) {
   const { offersTotal, changesTotal, offersCurrent, changesCurrent, offers, changes } = await documents;
   const params = { tab: "documents", offersPage: offersCurrent > 1 ? String(offersCurrent) : undefined, changesPage: changesCurrent > 1 ? String(changesCurrent) : undefined };
   return <>
-    <DocumentTable label="Оферти" empty="Започни с оферта за този проект." rows={offers} pagination={<ListPagination path={path} params={params} page={offersCurrent} total={offersTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="offersPage" />} />
-    <DocumentTable label="Промени" empty="Промяна се появява след одобрена оферта." rows={changes} pagination={<ListPagination path={path} params={params} page={changesCurrent} total={changesTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="changesPage" />} />
+    <DocumentTable label={legal ? "Предложения за хонорар" : "Оферти"} empty={legal ? "Изпрати предложение за хонорар по това дело." : "Започни с оферта за този проект."} rows={offers} pagination={<ListPagination path={path} params={params} page={offersCurrent} total={offersTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="offersPage" />} />
+    <DocumentTable label={legal ? "Допълнения" : "Промени"} empty={legal ? "Допълнение (нова инстанция, нова задача) се добавя след прието предложение." : "Промяна се появява след одобрена оферта."} rows={changes} pagination={<ListPagination path={path} params={params} page={changesCurrent} total={changesTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="changesPage" />} />
   </>;
 }
 
@@ -290,7 +336,7 @@ function DocumentTable({ label, empty, rows, pagination }: {
   rows: Array<{ id: string; sequenceNumber: number; documentKind: "offer" | "change"; title: string | null; revisionNumber: number | null; total: string | null; currency: string | null }>;
 }) {
   if (!rows.length) return <Card><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="py-10 text-center text-sm text-muted-foreground">{empty}</CardContent></Card>;
-  const kind = rows[0]?.documentKind ?? (label === "Оферти" ? "offer" : "change");
+  const kind = rows[0]?.documentKind ?? (label === "Оферти" || label === "Предложения за хонорар" ? "offer" : "change");
   return <DataTable
     label={label}
     columns={documentColumns(label)}
