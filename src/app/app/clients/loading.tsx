@@ -1,14 +1,15 @@
 import { ListFiltersSkeleton } from "@/components/workspace/list-filters";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
+import { isLawFirm } from "@/lib/authz/vertical";
 import { ClientsTableSkeleton } from "./clients-table";
 
-export default function Loading() {
+export default async function Loading() {
   return (
     <PageShell>
       <PageHeader page="clients" />
       <ListFiltersSkeleton />
-      <ClientsTableSkeleton />
+      <ClientsTableSkeleton legal={await isLawFirm()} />
     </PageShell>
   );
 }

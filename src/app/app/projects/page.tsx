@@ -10,23 +10,76 @@ import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { parsePage } from "@/lib/pagination";
 import { ProjectsTable, ProjectsTableSkeleton } from "./projects-table";
 
-export const metadata: Metadata = { title: "Проекти" };
+export async function generateMetadata(): Promise<Metadata> {
+  const context = await requireTenantContext();
+  return { title: context.features.vertical === "legal" ? "Дела" : "Проекти" };
+}
 
-export default async function ProjectsPage({ searchParams }: PageProps<"/app/projects">) {
-  const [context, params] = await Promise.all([requireTenantContext(), searchParams]);
-  const query = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
-  const status = params.status === "active" || params.status === "completed" || params.status === "archived" ? params.status : "all";
+export default async function ProjectsPage({
+  searchParams,
+}: PageProps<"/app/projects">) {
+  const [context, params] = await Promise.all([
+    requireTenantContext(),
+    searchParams,
+  ]);
+  const query =
+    typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const status =
+    params.status === "active" ||
+    params.status === "completed" ||
+    params.status === "archived"
+      ? params.status
+      : "all";
   const page = parsePage(params.page);
-  const clientId = typeof params.client === "string" && /^[0-9a-f-]{36}$/i.test(params.client) ? params.client : undefined;
-  const searchState = { q: query, status, ...(clientId ? { client: clientId } : {}) };
+  const clientId =
+    typeof params.client === "string" && /^[0-9a-f-]{36}$/i.test(params.client)
+      ? params.client
+      : undefined;
+  const searchState = {
+    q: query,
+    status,
+    ...(clientId ? { client: clientId } : {}),
+  };
   return (
     <PageShell>
-      <PageHeader page="projects" actions={can(context, "projects.create") ? <NewProjectSheet defaultOpen={params.new === "1"} /> : null} />
-      <ListFilters query={query} status={status} statusOptions={[{ value: "all", label: "Всички" }, { value: "active", label: "Активни" }, { value: "completed", label: "Приключени" }, { value: "archived", label: "Архив" }]} placeholder="Проект, адрес или клиент" />
-      <Suspense key={JSON.stringify({ ...searchState, page })} fallback={<ProjectsTableSkeleton />}>
+      <PageHeader
+        page="projects"
+        actions={
+          can(context, "projects.create") ? (
+            <NewProjectSheet defaultOpen={params.new === "1"} />
+          ) : null
+        }
+      />
+      <ListFilters
+        query={query}
+        status={status}
+        statusOptions={[
+          { value: "all", label: "Всички" },
+          { value: "active", label: "Активни" },
+          { value: "completed", label: "Приключени" },
+          { value: "archived", label: "Архив" },
+        ]}
+        placeholder={
+          context.features.vertical === "legal"
+            ? "Дело, съд или клиент"
+            : "Проект, адрес или клиент"
+        }
+      />
+      <Suspense
+        key={JSON.stringify({ ...searchState, page })}
+        fallback={
+          <ProjectsTableSkeleton
+            legal={context.features.vertical === "legal"}
+          />
+        }
+      >
         <ProjectsTable
           context={context}
-          filters={{ query, status: status === "all" ? undefined : status, clientId }}
+          filters={{
+            query,
+            status: status === "all" ? undefined : status,
+            clientId,
+          }}
           page={page}
           searchState={searchState}
         />

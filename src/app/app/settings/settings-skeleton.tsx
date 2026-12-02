@@ -2,7 +2,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TabsSkeleton } from "@/components/ui/tabs";
 
 /** `text` is a value with a button next to it (email, password); `status` is a value alone. */
-type Control = "input" | "button" | "switch" | "segmented" | "logo" | "text" | "status" | "short";
+type Control =
+  | "input"
+  | "button"
+  | "switch"
+  | "segmented"
+  | "logo"
+  | "text"
+  | "status"
+  | "short";
 
 const controlClass: Record<Control, string> = {
   input: "h-9 w-full @xl:max-w-sm",
@@ -16,7 +24,15 @@ const controlClass: Record<Control, string> = {
 };
 
 /** Same frame as SettingsGroup: title above, one card of rows. */
-function GroupSkeleton({ rows, description = true, action = false }: { rows: Control[]; description?: boolean; action?: boolean }) {
+function GroupSkeleton({
+  rows,
+  description = true,
+  action = false,
+}: {
+  rows: Control[];
+  description?: boolean;
+  action?: boolean;
+}) {
   return (
     <div className="grid gap-2">
       <div className="flex min-h-7 items-end justify-between gap-3 px-1">
@@ -27,7 +43,9 @@ function GroupSkeleton({ rows, description = true, action = false }: { rows: Con
         {action ? <Skeleton className="h-7 w-28" /> : null}
       </div>
       <div className="@container divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-        {rows.map((control, index) => <RowSkeleton key={index} control={control} />)}
+        {rows.map((control, index) => (
+          <RowSkeleton key={index} control={control} />
+        ))}
       </div>
     </div>
   );
@@ -43,7 +61,8 @@ function RowSkeleton({ control }: { control: Control }) {
       </div>
     );
   }
-  const end = control !== "input" && control !== "segmented" && control !== "short";
+  const end =
+    control !== "input" && control !== "segmented" && control !== "short";
   return (
     <div className="grid gap-2.5 px-4 py-3.5 sm:px-5 @xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] @xl:items-center @xl:gap-8">
       <div className="grid gap-1.5">
@@ -62,7 +81,9 @@ function Loading({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-7" aria-busy>
       {children}
-      <span role="status" className="sr-only">Зареждане…</span>
+      <span role="status" className="sr-only">
+        Зареждане…
+      </span>
     </div>
   );
 }
@@ -75,7 +96,10 @@ export function ProfileSettingsSkeleton() {
         <div className="grid gap-2">
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-4 w-52" />
-          <div className="flex gap-1.5"><Skeleton className="h-5 w-20" /><Skeleton className="h-5 w-28" /></div>
+          <div className="flex gap-1.5">
+            <Skeleton className="h-5 w-20" />
+            <Skeleton className="h-5 w-28" />
+          </div>
         </div>
       </div>
       <GroupSkeleton rows={["input", "input"]} />
@@ -105,11 +129,21 @@ export function PrivacySettingsSkeleton() {
   );
 }
 
-export function OrganizationSettingsSkeleton() {
+export function OrganizationSettingsSkeleton({
+  legal = false,
+}: {
+  legal?: boolean;
+}) {
   return (
     <Loading>
       <div className="flex flex-col gap-2">
-        <TabsSkeleton labels={["Фирмен профил", "Оферти", "Срокове и писма", "Данни"]} />
+        <TabsSkeleton
+          labels={
+            legal
+              ? ["Профил на кантората", "Модули", "Данни"]
+              : ["Фирмен профил", "Оферти", "Срокове и писма", "Данни"]
+          }
+        />
         <div className="flex flex-col gap-7 pt-4">
           <GroupSkeleton rows={["input", "input", "logo"]} />
         </div>

@@ -246,7 +246,7 @@ export function DocumentStore({
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span className="font-mono text-xs">
           {documents.length} {documents.length === 1 ? "файл" : "файла"} ·
-          хранилище на фирмата {formatBytes(used)} от {formatBytes(quota)}
+          хранилище на кантората {formatBytes(used)} от {formatBytes(quota)}
         </span>
         {documents.length ? (
           <a

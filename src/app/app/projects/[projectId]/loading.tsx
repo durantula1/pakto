@@ -1,5 +1,6 @@
-import { ProjectPageSkeleton } from "./project-skeleton";
+import { isLawFirm } from "@/lib/authz/vertical";
+import { CasePageSkeleton, ProjectPageSkeleton } from "./project-skeleton";
 
-export default function ProjectLoading() {
-  return <ProjectPageSkeleton />;
+export default async function ProjectLoading() {
+  return (await isLawFirm()) ? <CasePageSkeleton /> : <ProjectPageSkeleton />;
 }

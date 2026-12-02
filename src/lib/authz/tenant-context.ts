@@ -135,8 +135,8 @@ export const getOptionalTenantContext = cache(
       features: {
         approvalMode: membership.approvalMode,
         portalMode: membership.portalMode,
-        tasks: membership.tasksEnabled,
-        catalog: membership.catalogEnabled,
+        tasks: membership.tasksEnabled && membership.vertical !== "legal",
+        catalog: membership.catalogEnabled && membership.vertical !== "legal",
         finance: membership.financeEnabled,
         // A law firm has its own simple fees (in the case) instead of the offer builder.
         offers: membership.offersEnabled && membership.vertical !== "legal",

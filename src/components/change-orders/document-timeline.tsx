@@ -82,6 +82,30 @@ export const eventLabels: Record<string, string> = {
   project_restored: "Проектът е върнат от архива",
 };
 
+/** A law firm's words for the same events, plus the events only a case has. */
+export const legalEventLabels: Record<string, string> = {
+  project_created: "Създадено дело",
+  project_updated: "Обновени данни на делото",
+  project_completed: "Делото е приключено",
+  project_reopened: "Делото е отворено отново",
+  project_archived: "Делото е архивирано",
+  project_restored: "Делото е върнато от архива",
+  calendar_event_created: "Добавено заседание или срок",
+  calendar_event_postponed: "Отложено заседание",
+  proceeding_added: "Добавено производство",
+  document_uploaded: "Качен документ",
+  client_document_uploaded: "Клиентът изпрати документ",
+  payment_received: "Записано плащане по хонорар",
+};
+
+export function timelineLabel(eventType: string, legal: boolean) {
+  return (
+    (legal ? legalEventLabels[eventType] : undefined) ??
+    eventLabels[eventType] ??
+    eventType
+  );
+}
+
 /** Events worth a colored dot: the client's decisions and disputes. */
 const eventTones: Record<string, string> = {
   decision_approved: "bg-ok",

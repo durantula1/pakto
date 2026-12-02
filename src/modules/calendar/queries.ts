@@ -268,3 +268,32 @@ export async function hasActiveFeed(context: TenantContext) {
     .limit(1);
   return row ?? null;
 }
+
+/** The next scheduled hearing, deadline or meeting of each case, for the cases list. */
+export async function nextCaseEvents(
+  context: TenantContext,
+  projectIds: string[],
+) {
+  const result = new Map<string, { startsAt: Date; title: string }>();
+  if (!projectIds.length) return result;
+  const rows = await getDatabase()
+    .selectDistinctOn([calendarEvents.projectId], {
+      projectId: calendarEvents.projectId,
+      startsAt: calendarEvents.startsAt,
+      title: calendarEvents.title,
+    })
+    .from(calendarEvents)
+    .where(
+      and(
+        eq(calendarEvents.organizationId, context.organizationId),
+        inArray(calendarEvents.projectId, projectIds),
+        eq(calendarEvents.status, "scheduled"),
+        gte(calendarEvents.startsAt, sql`now() - interval '12 hours'`),
+      ),
+    )
+    .orderBy(calendarEvents.projectId, asc(calendarEvents.startsAt));
+  for (const row of rows)
+    if (row.projectId)
+      result.set(row.projectId, { startsAt: row.startsAt, title: row.title });
+  return result;
+}

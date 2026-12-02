@@ -111,6 +111,11 @@ export function pageCopyFor(page: WorkspacePage, terms: Terms) {
         "Предложенията за хонорар и допълненията към тях. Клиентът ги приема с код от имейла.",
     },
     newProject: { title: terms.newProject },
+    requests: {
+      title: "Заявки за функции",
+      description:
+        "Тук кантората ти заявява какво липсва в Pakto и следи докъде е стигнало. Всички в екипа виждат заявките, за да не пишете едно и също два пъти.",
+    },
     newOffer: { title: "Ново предложение за хонорар" },
     newChange: {
       title: terms.newChange,

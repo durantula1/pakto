@@ -112,10 +112,11 @@ export default async function WorkspaceLayout({
   const userMenu = {
     name: account?.displayName ?? "Профил",
     email: account?.email ?? "",
-    roleLabel: roleLabel(context),
+    roleLabel: roleLabel(context, context.features.vertical === "legal"),
     organizationName: context.organizationName,
     owner: context.role === "owner",
     admin,
+    companyLabel: context.features.vertical === "legal" ? "Кантора" : "Фирма",
   };
   const terms = termsFor(context.features.vertical);
   const offers = context.features.offers;
@@ -224,7 +225,7 @@ export default async function WorkspaceLayout({
         ]
       : []),
     {
-      label: "Фирма",
+      label: lawFirm ? "Кантора" : "Фирма",
       links: [
         ...(catalog
           ? [
@@ -294,7 +295,7 @@ export default async function WorkspaceLayout({
       ? [
           {
             href: "/app/finance",
-            label: financeInMenu ? "Плащания" : "Плащания по хонорари",
+            label: financeInMenu ? "Плащания" : "Получени плащания",
             icon: "finance" as const,
           },
         ]
@@ -307,7 +308,11 @@ export default async function WorkspaceLayout({
       : []),
     { href: "/app/settings", label: "Настройки", icon: "settings" },
     { href: "/app/requests", label: "Заявки за функции", icon: "requests" },
-    { href: "/app/guide", label: "Как работи", icon: "guide" },
+    {
+      href: "/app/guide",
+      label: lawFirm ? "Как работи Pakto" : "Как работи",
+      icon: "guide",
+    },
     ...(admin
       ? [{ href: "/app/admin", label: "Админ", icon: "admin" as const }]
       : []),
@@ -389,7 +394,7 @@ export default async function WorkspaceLayout({
               {context.organizationName}
             </p>
             <p className="mt-1 truncate font-mono text-2xs text-muted-foreground">
-              {roleLabel(context)}
+              {roleLabel(context, context.features.vertical === "legal")}
             </p>
           </div>
           <nav
@@ -440,7 +445,11 @@ export default async function WorkspaceLayout({
             <div className="flex items-center gap-2">
               <NewRequestDialog trigger="header" className="max-lg:hidden" />
               <NewRequestDialog trigger="icon" className="lg:hidden" />
-              <CommandPalette pages={palettePages} actions={paletteActions} />
+              <CommandPalette
+                pages={palettePages}
+                actions={paletteActions}
+                searchHint={lawFirm ? "дело, клиент" : undefined}
+              />
               <Suspense fallback={<NotificationBellFallback />}>
                 <NotificationBell items={recent} unread={unread} />
               </Suspense>
@@ -540,6 +549,8 @@ export default async function WorkspaceLayout({
               catalog={catalog}
               admin={admin}
               calendar={calendar && offers}
+              fees={lawFirm && finance}
+              legal={lawFirm}
             />
           </nav>
         </section>

@@ -26,7 +26,7 @@ import {
   type CalendarEventKind,
 } from "@/db/schema";
 import { dateWithTime } from "@/lib/dates";
-import { escapeHtml, sendEmail } from "@/lib/email/send";
+import { escapeHtml, LEGAL_EMAIL_MARK, sendEmail } from "@/lib/email/send";
 import { appUrl } from "@/lib/env/public";
 import { addDays, sofiaParts, sofiaToUtc, weekday } from "@/lib/sofia-time";
 import { eventKindLabel } from "@/modules/calendar/labels";
@@ -236,19 +236,21 @@ async function sendReminder(reminder: DueReminder) {
       to: person.email,
       subject,
       text: `${kind}: ${reminder.title}\n${startsText(reminder)}${detail ? `\n${detail}` : ""}\n\nВ календара: ${link}\n\n— Pakto, ${reminder.organizationName}`,
-      html: staffEmail({
-        subject,
-        heading: kind,
-        rows:
-          row(
-            reminder.allDay ? "цял ден" : sofiaParts(reminder.startsAt).time,
-            reminder.title,
-            [startsText(reminder), detail].filter(Boolean).join(" · "),
-            reminder.kind === "deadline",
-          ) +
-          `<div style="padding:12px 16px;border-top:1px solid #0b0b0b"><a href="${link}" style="color:#1d36ff;font-weight:600">Отвори в календара</a></div>`,
-        footer: `Напомняне от Pakto за ${escapeHtml(reminder.organizationName)}. Напомнянията се задават във всяко събитие.`,
-      }),
+      html:
+        (legal ? LEGAL_EMAIL_MARK : "") +
+        staffEmail({
+          subject,
+          heading: kind,
+          rows:
+            row(
+              reminder.allDay ? "цял ден" : sofiaParts(reminder.startsAt).time,
+              reminder.title,
+              [startsText(reminder), detail].filter(Boolean).join(" · "),
+              reminder.kind === "deadline",
+            ) +
+            `<div style="padding:12px 16px;border-top:1px solid #0b0b0b"><a href="${link}" style="color:#1d36ff;font-weight:600">Отвори в календара</a></div>`,
+          footer: `Напомняне от Pakto за ${escapeHtml(reminder.organizationName)}. Напомнянията се задават във всяко събитие.`,
+        }),
     });
     count++;
   }
@@ -478,25 +480,27 @@ async function sendDigest(
     subject: count
       ? `Днес и утре: ${count} ${count === 1 ? "събитие" : "събития"} днес · Pakto`
       : "Днес и утре · Pakto",
-    text: `Днес и утре\n\n${filled.map(([label, items]) => `${label}\n${items.map((item) => `${item.time}  ${item.title}${item.detail ? ` (${item.detail})` : ""}`).join("\n")}`).join("\n\n")}\n\nКалендарът: ${link}\n\n— Pakto, ${company.name}\nСутрешният имейл се спира от Настройки → Фирма → Модули: ${settings}`,
-    html: staffEmail({
-      subject: "Днес и утре",
-      heading: "Днес и утре",
-      rows:
-        filled
-          .map(
-            ([label, items]) =>
-              group(label) +
-              items
-                .map((item) =>
-                  row(item.time, item.title, item.detail, item.late),
-                )
-                .join(""),
-          )
-          .join("") +
-        `<div style="padding:12px 16px;border-top:1px solid #0b0b0b"><a href="${link}" style="color:#1d36ff;font-weight:600">Отвори календара</a></div>`,
-      footer: `${escapeHtml(company.name)} · <a href="${settings}" style="color:#6d6d68">Спри сутрешния имейл</a>`,
-    }),
+    text: `Днес и утре\n\n${filled.map(([label, items]) => `${label}\n${items.map((item) => `${item.time}  ${item.title}${item.detail ? ` (${item.detail})` : ""}`).join("\n")}`).join("\n\n")}\n\nКалендарът: ${link}\n\n— Pakto, ${company.name}\nСутрешният имейл се спира от Настройки → ${legal ? "Кантора" : "Фирма"} → Модули: ${settings}`,
+    html:
+      (legal ? LEGAL_EMAIL_MARK : "") +
+      staffEmail({
+        subject: "Днес и утре",
+        heading: "Днес и утре",
+        rows:
+          filled
+            .map(
+              ([label, items]) =>
+                group(label) +
+                items
+                  .map((item) =>
+                    row(item.time, item.title, item.detail, item.late),
+                  )
+                  .join(""),
+            )
+            .join("") +
+          `<div style="padding:12px 16px;border-top:1px solid #0b0b0b"><a href="${link}" style="color:#1d36ff;font-weight:600">Отвори календара</a></div>`,
+        footer: `${escapeHtml(company.name)} · <a href="${settings}" style="color:#6d6d68">Спри сутрешния имейл</a>`,
+      }),
   });
   return true;
 }
