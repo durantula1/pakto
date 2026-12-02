@@ -6,6 +6,7 @@ import "../site.css";
 
 import { AuthHint } from "@/components/marketing/auth-hint";
 import { LegalBento } from "@/components/marketing/legal-bento";
+import { LegalProblems } from "@/components/marketing/legal-problems";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
 import { Pricing } from "@/components/marketing/pricing";
 import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
@@ -21,29 +22,6 @@ export const metadata: Metadata = {
  * The landing page for law firms (plan 01.12.2026, mockup legal/src/advokati.html). It speaks to the
  * reader as "Вие" and names only what the product does today.
  */
-const problems: [string, string, string][] = [
-  [
-    "01",
-    "„Сроковете са ми в тефтера.“",
-    "Записвате срока към делото. Pakto Ви напомня по имейл седмица и ден преди него.",
-  ],
-  [
-    "02",
-    "„Клиентът пак звъни: има ли нещо ново?“",
-    "Клиентът вижда от личния си линк следващото заседание и документите, които сте му споделили.",
-  ],
-  [
-    "03",
-    "„Протоколът е някъде в пощата.“",
-    "Всеки документ е в папка на делото, с всичките си версии.",
-  ],
-  [
-    "04",
-    "„Кой колега ходи утре в Районния?“",
-    "Всяко заседание има отговорник. В 7:30 сутринта всеки получава по имейл своите заседания и срокове.",
-  ],
-];
-
 const secrecy: [string, string, string][] = [
   [
     "01",
@@ -235,13 +213,13 @@ export default function LawFirmsPage() {
           </div>
         </section>
 
-        <section id="problem" className="sec">
+        <section id="problem" className="sec tight lp">
           <Head
             num="01 / Проблемът"
             title="Пропуснатият срок не се поправя."
-            text="Тефтерът, пощата и паметта вършат работа, докато делата са малко."
+            text="Тефтерът, пощата и паметта вършат работа, докато делата са малко. Ето четири момента от обикновен ден и как изглеждат в Pakto."
           />
-          <Rows rows={problems} label="Проблеми и решения" />
+          <LegalProblems />
         </section>
 
         <LegalBento />

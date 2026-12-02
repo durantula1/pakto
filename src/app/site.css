@@ -2472,3 +2472,16 @@ html:has(.ys) {
   .ys .adv-card { justify-self: start; transform: none; max-width: none; }
   .ys .adv-final-ctas { flex-direction: column; }
 }
+
+/* /advokati "01 / Проблемът": each situation as today vs. with Pakto (component legal-problems.tsx). */
+.ys .panel p.lp-before, .ys .panel p.lp-after { display: flex; flex-direction: column; gap: 0.3rem; max-width: 28rem; }
+.ys .panel p.lp-before { color: var(--g); margin-bottom: 1rem; }
+.ys .panel p.lp-before s { text-decoration-color: color-mix(in srgb, var(--late) 60%, transparent); }
+.ys .panel p.lp-after { color: var(--ink); font-size: 1.05rem; }
+.ys .panel p.lp-before span, .ys .panel p.lp-after span { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.ys .panel p.lp-before span { color: var(--late); }
+.ys .panel p.lp-after span { color: var(--blue); }
+.ys .tag.late { color: var(--late); }
+.ys .ui .ur.lp-key b:last-child { color: var(--blue); font-family: var(--font-mono); font-size: 0.85rem; }
+.ys .lp .ui { font-size: 1rem; }
+.ys .lp .ui .uh, .ys .lp .ui .ur { padding: 0.85rem 1.1rem; }
