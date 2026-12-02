@@ -4,7 +4,13 @@ import { cache } from "react";
 import { and, asc, eq } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
-import { organizationMembers, organizations, type ApprovalMode, type PortalMode, type Vertical } from "@/db/schema";
+import {
+  organizationMembers,
+  organizations,
+  type ApprovalMode,
+  type PortalMode,
+  type Vertical,
+} from "@/db/schema";
 import type { Permission } from "@/lib/authz/permissions";
 import { getSessionUser } from "@/lib/auth/server";
 
@@ -37,12 +43,23 @@ class ModuleDisabledError extends Error {
   readonly code = "MODULE_DISABLED";
 }
 
-const moduleNames = { tasks: "Задачи", catalog: "Каталог", finance: "Финанси", offers: "Оферти", calendar: "Календар" } as const;
+const moduleNames = {
+  tasks: "Задачи",
+  catalog: "Каталог",
+  finance: "Финанси",
+  offers: "Оферти",
+  calendar: "Календар",
+} as const;
 
 /** Refuses a write to a module the company has switched off. Its data stays; switching it on brings it back. */
-export function requireModule(context: TenantContext, module: keyof typeof moduleNames) {
+export function requireModule(
+  context: TenantContext,
+  module: keyof typeof moduleNames,
+) {
   if (!context.features[module]) {
-    throw new ModuleDisabledError(`Модулът „${moduleNames[module]}“ е изключен. Включи го от Настройки → Фирма.`);
+    throw new ModuleDisabledError(
+      `Модулът „${moduleNames[module]}“ е изключен. Включи го от Настройки → Фирма.`,
+    );
   }
 }
 
@@ -121,7 +138,8 @@ export const getOptionalTenantContext = cache(
         tasks: membership.tasksEnabled,
         catalog: membership.catalogEnabled,
         finance: membership.financeEnabled,
-        offers: membership.offersEnabled,
+        // A law firm has its own simple fees (in the case) instead of the offer builder.
+        offers: membership.offersEnabled && membership.vertical !== "legal",
         calendar: membership.calendarEnabled,
         morningDigest: membership.morningDigestEnabled,
         vertical: membership.vertical,
@@ -145,6 +163,8 @@ export function requireRole(
   allowed: TenantContext["role"][],
 ) {
   if (!allowed.includes(context.role)) {
-    throw new AuthenticationRequiredError("Ролята ти не включва това. Попитай собственика на фирмата.");
+    throw new AuthenticationRequiredError(
+      "Ролята ти не включва това. Попитай собственика на фирмата.",
+    );
   }
 }

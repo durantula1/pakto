@@ -81,5 +81,6 @@ export function pathLabelsFor(
     "/app/offers/new": legal.newOffer,
     "/app/offers/changes/new": legal.newChange,
     "/app/finance": "Плащания по хонорари",
+    "/app/fees": "Хонорари",
   };
 }

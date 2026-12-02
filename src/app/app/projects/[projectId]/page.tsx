@@ -9,8 +9,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BreadcrumbCurrent } from "@/components/workspace/app-breadcrumb";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DetailTabs } from "@/components/workspace/detail-tabs";
-import { loadNotes, NotesSection, NotesSectionSkeleton } from "@/components/notes/notes-section";
-import { DataTable, DataTableSkeleton, type DataTableColumn } from "@/components/workspace/data-table";
+import {
+  loadNotes,
+  NotesSection,
+  NotesSectionSkeleton,
+} from "@/components/notes/notes-section";
+import {
+  DataTable,
+  DataTableSkeleton,
+  type DataTableColumn,
+} from "@/components/workspace/data-table";
 import { DetailHeader } from "@/components/workspace/detail-header";
 import { seesClients } from "@/modules/clients/access";
 import { PageShell } from "@/components/workspace/page/page-shell";
@@ -18,105 +26,212 @@ import { StatCard } from "@/components/workspace/stat-card";
 import { ProjectDashboard } from "@/components/projects/project-dashboard";
 import { formatDay } from "@/modules/change-orders/labels";
 import { ListPagination } from "@/components/workspace/list-filters";
-import { PaymentClaimsBlock, PaymentDisputesAlert } from "@/components/projects/project-controls";
-import { ProjectPaymentsSummary, ProjectWorkSummary } from "@/components/projects/project-summary";
+import {
+  PaymentClaimsBlock,
+  PaymentDisputesAlert,
+} from "@/components/projects/project-controls";
+import {
+  ProjectPaymentsSummary,
+  ProjectWorkSummary,
+} from "@/components/projects/project-summary";
 import { TaskBoard } from "@/components/tasks/task-board";
-import { canAssignTasks, listAssignablePeople, listTaskStages, listTasks } from "@/modules/tasks/queries";
+import {
+  canAssignTasks,
+  listAssignablePeople,
+  listTaskStages,
+  listTasks,
+} from "@/modules/tasks/queries";
 import { ClientAccess } from "@/components/projects/client-access";
 import { ClientChoices } from "@/components/projects/client-choices";
 import { listProjectChoices } from "@/modules/client-choices/queries";
 import { ProjectMenu } from "@/components/projects/project-menu";
 import { CountPill } from "@/components/workspace/tab-count";
-import { requireTenantContext, type TenantContext } from "@/lib/authz/tenant-context";
+import {
+  requireTenantContext,
+  type TenantContext,
+} from "@/lib/authz/tenant-context";
 import { can } from "@/lib/authz/permissions";
 import { requireProjectCapability } from "@/lib/authz/project-access";
 import { listPaymentInbox } from "@/modules/projects/payment-inbox";
 import { lastPage, pageOffset, parsePage } from "@/lib/pagination";
-import { countChangeOrders, listChangeOrders } from "@/modules/change-orders/queries";
+import {
+  countChangeOrders,
+  listChangeOrders,
+} from "@/modules/change-orders/queries";
 import { documentCode } from "@/modules/change-orders/labels";
-import { getProject, getProjectTitle, listProjectContacts } from "@/modules/projects/queries";
+import {
+  getProject,
+  getProjectTitle,
+  listProjectContacts,
+} from "@/modules/projects/queries";
 import { offerLabel } from "@/modules/projects/scope";
 import { formatCents, getProjectState } from "@/modules/projects/state";
 import { cn } from "@/lib/utils";
-import { projectStatLabels, projectStatsClassName, projectStatusBadgeVariants, projectStatusLabels, projectTabLabels } from "./project-skeleton";
+import {
+  projectStatLabels,
+  projectStatsClassName,
+  projectStatusBadgeVariants,
+  projectStatusLabels,
+  projectTabLabels,
+} from "./project-skeleton";
 import { formatAmount } from "@/lib/money";
 import { orForbidden } from "@/lib/authz/page-access";
 import { currencySymbol } from "@/lib/money";
 import { isUuid } from "@/lib/uuid";
 import { dateOnly } from "@/lib/dates";
 import { termsFor } from "@/lib/terms";
+import { CaseFees } from "@/components/cases/case-fees";
 import { CaseFile } from "@/components/cases/case-file";
 import { DocumentStore } from "@/components/documents/document-store";
 import { getCaseFile } from "@/modules/cases/queries";
 import { listProjectEvents } from "@/modules/calendar/queries";
 import { eventFormOptions, toEventView } from "@/modules/calendar/view";
-import { listProjectDocuments, organizationStorageUsed } from "@/modules/documents/queries";
-import { defaultFolders, ORGANIZATION_QUOTA_BYTES } from "@/modules/documents/config";
+import {
+  listProjectDocuments,
+  organizationStorageUsed,
+} from "@/modules/documents/queries";
+import {
+  defaultFolders,
+  ORGANIZATION_QUOTA_BYTES,
+} from "@/modules/documents/config";
 
-const sinceFormat = new Intl.DateTimeFormat("bg-BG", { month: "long", year: "numeric", timeZone: "Europe/Sofia" });
+const sinceFormat = new Intl.DateTimeFormat("bg-BG", {
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Sofia",
+});
 const dayFormat = dateOnly;
-const tabs = ["overview", "case", "files", "documents", "work", "choices", "tasks", "payments", "notes"] as const;
+const tabs = [
+  "overview",
+  "case",
+  "files",
+  "documents",
+  "work",
+  "choices",
+  "tasks",
+  "payments",
+  "notes",
+] as const;
 const DOCUMENTS_PAGE_SIZE = 10;
 
-export async function generateMetadata({ params }: PageProps<"/app/projects/[projectId]">): Promise<Metadata> {
-  const [{ projectId }, context] = await Promise.all([params, requireTenantContext()]);
+export async function generateMetadata({
+  params,
+}: PageProps<"/app/projects/[projectId]">): Promise<Metadata> {
+  const [{ projectId }, context] = await Promise.all([
+    params,
+    requireTenantContext(),
+  ]);
   return { title: (await getProjectTitle(context, projectId)) ?? "Проекти" };
 }
 
-export default async function ProjectPage({ params, searchParams }: PageProps<"/app/projects/[projectId]">) {
-  const [{ projectId }, query, context] = await Promise.all([params, searchParams, requireTenantContext()]);
+export default async function ProjectPage({
+  params,
+  searchParams,
+}: PageProps<"/app/projects/[projectId]">) {
+  const [{ projectId }, query, context] = await Promise.all([
+    params,
+    searchParams,
+    requireTenantContext(),
+  ]);
   if (!isUuid(projectId)) notFound();
   const offersPage = parsePage(query.offersPage);
   const changesPage = parsePage(query.changesPage);
   const notesPage = parsePage(query.notesPage);
   // Started now, with the reads below, and streamed into their tabs behind their own skeletons.
   const canNotes = can(context, "notes.view");
-  const notes = canNotes ? loadNotes(context.organizationId, { projectId }, notesPage) : null;
-  const documents = loadProjectDocuments(context, projectId, offersPage, changesPage);
+  const notes = canNotes
+    ? loadNotes(context.organizationId, { projectId }, notesPage)
+    : null;
+  const documents = loadProjectDocuments(
+    context,
+    projectId,
+    offersPage,
+    changesPage,
+  );
   // One parallel round: the access check runs with the reads, and nothing is rendered unless it passes.
-  const [member, project, offersTotal, state, inbox, contacts, projectTasks, taskPeople, taskStages, choices] = await Promise.all([
+  const [
+    member,
+    project,
+    offersTotal,
+    state,
+    inbox,
+    contacts,
+    projectTasks,
+    taskPeople,
+    taskStages,
+    choices,
+  ] = await Promise.all([
     orForbidden(requireProjectCapability(context, projectId, "view")),
     getProject(context.organizationId, projectId),
     countChangeOrders({ context, projectId, documentKind: "offer" }),
     getProjectState(context.organizationId, projectId),
     listPaymentInbox(context.organizationId, projectId),
     listProjectContacts(projectId),
-    context.features.tasks ? listTasks(context, { projectId, includeOldDone: true }) : Promise.resolve([]),
-    context.features.tasks ? listAssignablePeople(context, projectId) : Promise.resolve([]),
-    context.features.tasks ? listTaskStages(context, projectId) : Promise.resolve([]),
-    listProjectChoices(context.organizationId, projectId, { includeCanceled: true }),
+    context.features.tasks
+      ? listTasks(context, { projectId, includeOldDone: true })
+      : Promise.resolve([]),
+    context.features.tasks
+      ? listAssignablePeople(context, projectId)
+      : Promise.resolve([]),
+    context.features.tasks
+      ? listTaskStages(context, projectId)
+      : Promise.resolve([]),
+    listProjectChoices(context.organizationId, projectId, {
+      includeCanceled: true,
+    }),
   ]);
   if (!project || !state) notFound();
   // A law firm's case has its own file ("Досие": proceedings, hearings, deadlines) and file store.
   const legal = context.features.vertical === "legal";
   const terms = termsFor(context.features.vertical);
   const offersOn = context.features.offers;
-  const [caseFile, caseEvents, eventOptions, storeDocuments, storageUsed] = legal
-    ? await Promise.all([
-        getCaseFile(context.organizationId, projectId),
-        context.features.calendar ? listProjectEvents(context.organizationId, projectId) : Promise.resolve([]),
-        eventFormOptions(context),
-        listProjectDocuments(context.organizationId, projectId),
-        organizationStorageUsed(context.organizationId),
-      ])
-    : [null, [], null, [], 0];
+  const [caseFile, caseEvents, eventOptions, storeDocuments, storageUsed] =
+    legal
+      ? await Promise.all([
+          getCaseFile(context.organizationId, projectId),
+          context.features.calendar
+            ? listProjectEvents(context.organizationId, projectId)
+            : Promise.resolve([]),
+          eventFormOptions(context),
+          listProjectDocuments(context.organizationId, projectId),
+          organizationStorageUsed(context.organizationId),
+        ])
+      : [null, [], null, [], 0];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
   // server, and a Suspense boundary there streams into nodes the browser cannot find (hydration error #418).
   const notesCount = await (notesTotal ?? 0);
   const path = `/app/projects/${projectId}`;
-  const tab = tabs.find((item) => item === query.tab) ?? (legal ? "case" : "overview");
+  // A law firm's case has its own tabs: Досие, Файлове, Хонорари, Задачи and Бележки, none of the offer ones.
+  const legalTabs = ["case", "files", "payments", "tasks", "notes"];
+  const tab =
+    tabs.find((item) => item === query.tab) ?? (legal ? "case" : "overview");
   const active = project.status === "active";
   const canManage = can(member, "milestones.manage") && active;
   const canSend = can(member, "documents.send");
   const canOffer = offersOn && can(member, "offers.edit") && active;
   const canDraft = offersOn && can(member, "changes.draft") && active;
   // The "Финанси" module off (Settings → Company → Modules): no payment plan or payments on the project.
-  const canRecordPayments = context.features.finance && can(member, "payments.record") && project.status !== "archived";
-  const showPayments = context.features.finance && (can(member, "payments.record") || can(member, "finance.view"));
+  const canRecordPayments =
+    context.features.finance &&
+    can(member, "payments.record") &&
+    project.status !== "archived";
+  const showPayments =
+    context.features.finance &&
+    (can(member, "payments.record") || can(member, "finance.view"));
   // A law firm sees fee proposals and their payments in one "Хонорари" tab.
   const feesTogether = legal && offersOn && showPayments;
+  const caseFees = state.unassigned.installments.map((item) => ({
+    id: item.id,
+    title: item.title,
+    amountMinor: Number(item.remainingMinor + item.receivedMinor),
+    receivedMinor: Number(item.receivedMinor),
+    requested: Boolean(item.confirmationRequestedAt),
+    confirmedOn: item.clientConfirmedAt
+      ? dayFormat.format(item.clientConfirmedAt)
+      : null,
+  }));
   const isOwner = member.role === "owner";
   const today = sofiaTodayIso();
 
@@ -125,40 +240,139 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const agreed = inForce.length > 0 || state.unassigned.installments.length > 0;
   const pendingClaims = claims.map((claim) => ({
     ...claim,
-    offerLabel: claim.offerId ? offerLabel(state.offers.find((offer) => offer.id === claim.offerId) ?? { sequenceNumber: 0, title: "" }) : null,
-    installmentTitle: claim.installmentId ? state.installments.find((item) => item.id === claim.installmentId)?.title ?? null : null,
-    installmentKind: claim.installmentId ? state.installments.find((item) => item.id === claim.installmentId)?.kind ?? null : null,
+    offerLabel: claim.offerId
+      ? offerLabel(
+          state.offers.find((offer) => offer.id === claim.offerId) ?? {
+            sequenceNumber: 0,
+            title: "",
+          },
+        )
+      : null,
+    installmentTitle: claim.installmentId
+      ? (state.installments.find((item) => item.id === claim.installmentId)
+          ?.title ?? null)
+      : null,
+    installmentKind: claim.installmentId
+      ? (state.installments.find((item) => item.id === claim.installmentId)
+          ?.kind ?? null)
+      : null,
   }));
   // Receipts can be dated in the future, so the range ends at whichever is later: today or the last receipt.
-  const allReceiptsHref = can(member, "finance.view") && state.receiptsTotal > state.receipts.length && state.firstReceiptOn
-    ? `/app/finance?${new URLSearchParams({ projectId, from: state.firstReceiptOn, to: state.lastReceiptOn && state.lastReceiptOn > today ? state.lastReceiptOn : today })}`
+  const allReceiptsHref =
+    can(member, "finance.view") &&
+    state.receiptsTotal > state.receipts.length &&
+    state.firstReceiptOn
+      ? `/app/finance?${new URLSearchParams({ projectId, from: state.firstReceiptOn, to: state.lastReceiptOn && state.lastReceiptOn > today ? state.lastReceiptOn : today })}`
+      : null;
+  const paidPercent =
+    state.contractMinor > 0n
+      ? Number(
+          (state.paidMinor * 100n + state.contractMinor / 2n) /
+            state.contractMinor,
+        )
+      : null;
+  const overdueMinor = state.installments
+    .filter((item) => item.dueOn < today && item.remainingMinor > 0n)
+    .reduce((sum, item) => sum + item.remainingMinor, 0n);
+  const daysToDeadline = state.deadline
+    ? Math.round((Date.parse(state.deadline) - Date.parse(today)) / 86_400_000)
     : null;
-  const paidPercent = state.contractMinor > 0n ? Number((state.paidMinor * 100n + state.contractMinor / 2n) / state.contractMinor) : null;
-  const overdueMinor = state.installments.filter((item) => item.dueOn < today && item.remainingMinor > 0n).reduce((sum, item) => sum + item.remainingMinor, 0n);
-  const daysToDeadline = state.deadline ? Math.round((Date.parse(state.deadline) - Date.parse(today)) / 86_400_000) : null;
-  const openStages = state.milestones.filter((item) => item.status !== "completed").length;
+  const openStages = state.milestones.filter(
+    (item) => item.status !== "completed",
+  ).length;
   // Named one by one: "an offer is not accepted" read as an unapproved offer, when it meant the work was not handed over.
-  const named = (kind: "offer" | "change", sequenceNumber: number, title: string) => `${documentCode(kind, sequenceNumber)} „${title}“`;
-  const handover: Partial<Record<(typeof inForce)[number]["status"], string>> = {
-    in_force: "още не е предадена на клиента",
-    in_progress: "още не е предадена на клиента",
-    awaiting_acceptance: "чака клиентът да я приеме",
-    issues: "има забележки от клиента",
-  };
+  const named = (
+    kind: "offer" | "change",
+    sequenceNumber: number,
+    title: string,
+  ) => `${documentCode(kind, sequenceNumber)} „${title}“`;
+  const handover: Partial<Record<(typeof inForce)[number]["status"], string>> =
+    {
+      in_force: "още не е предадена на клиента",
+      in_progress: "още не е предадена на клиента",
+      awaiting_acceptance: "чака клиентът да я приеме",
+      issues: "има забележки от клиента",
+    };
   const here = `/app/projects/${projectId}`;
   // Questions to the client (tab "Избори"): shown when there are some or the person can ask one.
   const showChoices = choices.length > 0 || (canSend && active);
-  const openChoices = choices.filter((item) => !item.answer && !item.canceledAt).length;
+  const openChoices = choices.filter(
+    (item) => !item.answer && !item.canceledAt,
+  ).length;
   const openItems = [
-    ...(openStages ? [{ label: openStages === 1 ? "1 етап не е завършен" : `${openStages} етапа не са завършени`, href: `${here}?tab=work` }] : []),
-    ...(showPayments && state.remainingMinor > 0n && agreed ? [{ label: `${formatCents(state.remainingMinor, state.currency)} не са платени`, href: `${here}?tab=payments` }] : []),
-    ...state.pendingDocuments.map((item) => ({ label: `${named(item.kind, item.sequenceNumber, item.title)} чака решение от клиента`, href: `/app/offers/${item.id}` })),
-    ...(openChoices ? [{ label: openChoices === 1 ? "1 въпрос чака отговор от клиента" : `${openChoices} въпроса чакат отговор от клиента`, href: `${here}?tab=choices` }] : []),
-    ...inForce.flatMap((offer) => handover[offer.status] ? [{ label: `Работата по ${named("offer", offer.sequenceNumber, offer.title)} ${handover[offer.status]}`, href: `/app/offers/${offer.id}?tab=stages` }] : []),
+    ...(openStages
+      ? [
+          {
+            label:
+              openStages === 1
+                ? "1 етап не е завършен"
+                : `${openStages} етапа не са завършени`,
+            href: `${here}?tab=work`,
+          },
+        ]
+      : []),
+    ...(showPayments && state.remainingMinor > 0n && agreed
+      ? [
+          {
+            label: `${formatCents(state.remainingMinor, state.currency)} не са платени`,
+            href: `${here}?tab=payments`,
+          },
+        ]
+      : []),
+    ...state.pendingDocuments.map((item) => ({
+      label: `${named(item.kind, item.sequenceNumber, item.title)} чака решение от клиента`,
+      href: `/app/offers/${item.id}`,
+    })),
+    ...(openChoices
+      ? [
+          {
+            label:
+              openChoices === 1
+                ? "1 въпрос чака отговор от клиента"
+                : `${openChoices} въпроса чакат отговор от клиента`,
+            href: `${here}?tab=choices`,
+          },
+        ]
+      : []),
+    ...inForce.flatMap((offer) =>
+      handover[offer.status]
+        ? [
+            {
+              label: `Работата по ${named("offer", offer.sequenceNumber, offer.title)} ${handover[offer.status]}`,
+              href: `/app/offers/${offer.id}?tab=stages`,
+            },
+          ]
+        : [],
+    ),
   ];
   const showTasks = context.features.tasks;
+  const openTab = legal
+    ? legalTabs.includes(tab) &&
+      !(tab === "payments" && !showPayments) &&
+      !(tab === "tasks" && !showTasks) &&
+      !(tab === "notes" && !canNotes)
+      ? tab
+      : "case"
+    : tab === "case" ||
+        tab === "files" ||
+        (tab === "documents" && !offersOn) ||
+        (tab === "payments" && !showPayments) ||
+        (tab === "notes" && !canNotes) ||
+        (tab === "tasks" && !showTasks) ||
+        (tab === "choices" && !showChoices)
+      ? "overview"
+      : tab;
   // With the client portal switched off there are no links to hand out.
-  const clientAccess = context.features.portalMode === "off" ? null : <ClientAccess projectId={projectId} contacts={contacts} canEdit={canSend && project.status !== "archived"} isOwner={isOwner} defaultOpen={query.panel === "client"} />;
+  const clientAccess =
+    context.features.portalMode === "off" ? null : (
+      <ClientAccess
+        projectId={projectId}
+        contacts={contacts}
+        canEdit={canSend && project.status !== "archived"}
+        isOwner={isOwner}
+        defaultOpen={query.panel === "client"}
+      />
+    );
 
   return (
     <PageShell>
@@ -168,76 +382,281 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         backHref="/app/projects"
         backLabel={terms.projects}
         title={project.name}
-        status={<Badge variant={projectStatusBadgeVariants[project.status as keyof typeof projectStatusBadgeVariants] ?? "secondary"} className="h-6 px-2.5">{(legal ? { active: "Активно", completed: "Приключено", archived: "В архива" }[project.status] : projectStatusLabels[project.status]) ?? project.status}</Badge>}
-        metadata={<>
-          {project.siteAddress ? <span className="inline-flex min-w-0 items-center gap-1.5"><MapPin className="size-4" /> {project.siteAddress}</span> : null}
-          {project.clientId && project.clientName ? (
-            seesClients(context)
-              ? <Link href={`/app/clients/${project.clientId}`} className="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"><Contact className="size-4" /> {project.clientName}</Link>
-              : <span className="inline-flex items-center gap-1.5"><Contact className="size-4" /> {project.clientName}</span>
-          ) : null}
-          <span>от {sinceFormat.format(project.createdAt)}</span>
-        </>}
+        status={
+          <Badge
+            variant={
+              projectStatusBadgeVariants[
+                project.status as keyof typeof projectStatusBadgeVariants
+              ] ?? "secondary"
+            }
+            className="h-6 px-2.5"
+          >
+            {(legal
+              ? {
+                  active: "Активно",
+                  completed: "Приключено",
+                  archived: "В архива",
+                }[project.status]
+              : projectStatusLabels[project.status]) ?? project.status}
+          </Badge>
+        }
+        metadata={
+          <>
+            {project.siteAddress ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <MapPin className="size-4" /> {project.siteAddress}
+              </span>
+            ) : null}
+            {project.clientId && project.clientName ? (
+              seesClients(context) ? (
+                <Link
+                  href={`/app/clients/${project.clientId}`}
+                  className="inline-flex items-center gap-1.5 hover:text-foreground hover:underline"
+                >
+                  <Contact className="size-4" /> {project.clientName}
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <Contact className="size-4" /> {project.clientName}
+                </span>
+              )
+            ) : null}
+            <span>от {sinceFormat.format(project.createdAt)}</span>
+          </>
+        }
         action={
           <div className="flex flex-wrap items-center gap-2 [&_a]: [&>button]:">
-            {canOffer ? <Link href={`/app/offers/new?projectId=${project.id}`} className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium", offersTotal ? "border bg-card" : "bg-primary text-primary-foreground")}><Plus className="size-4" /> {terms.newOffer}</Link> : null}
-            {canDraft && inForce.length ? <Link href={`/app/offers/changes/new?projectId=${project.id}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-sm font-medium"><Plus className="size-4" /> {terms.newChange}</Link> : null}
+            {canOffer && !legal ? (
+              <Link
+                href={`/app/offers/new?projectId=${project.id}`}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium",
+                  offersTotal
+                    ? "border bg-card"
+                    : "bg-primary text-primary-foreground",
+                )}
+              >
+                <Plus className="size-4" /> {terms.newOffer}
+              </Link>
+            ) : null}
+            {canDraft && inForce.length ? (
+              <Link
+                href={`/app/offers/changes/new?projectId=${project.id}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-sm font-medium"
+              >
+                <Plus className="size-4" /> {terms.newChange}
+              </Link>
+            ) : null}
             {clientAccess}
-            <ProjectMenu project={project} canManage={canSend} isOwner={isOwner} openItems={openItems} />
+            <ProjectMenu
+              project={project}
+              canManage={canSend}
+              isOwner={isOwner}
+              openItems={openItems}
+            />
           </div>
         }
       />
       {!active ? (
-        <p role="status" className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm">
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm"
+        >
           <Lock className="size-4 shrink-0 text-muted-foreground" />
-          <span>{legal ? (project.status === "archived" ? "Делото е в архива и е само за четене." : `Делото е приключено${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}. Отвори го отново от менюто, за да добавяш.`) : project.status === "archived" ? "Проектът е в архива и е само за четене." : `Проектът е приключен${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}${project.completedAt ? "" : "."} Плащания и въпроси остават възможни; за нови оферти и етапи го отвори отново от менюто.`}</span>
+          <span>
+            {legal
+              ? project.status === "archived"
+                ? "Делото е в архива и е само за четене."
+                : `Делото е приключено${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}. Отвори го отново от менюто, за да добавяш.`
+              : project.status === "archived"
+                ? "Проектът е в архива и е само за четене."
+                : `Проектът е приключен${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}${project.completedAt ? "" : "."} Плащания и въпроси остават възможни; за нови оферти и етапи го отвори отново от менюто.`}
+          </span>
         </p>
       ) : null}
-      {legal ? null : <div className={projectStatsClassName}>
-        {/* Price, paid and remaining are finance: a role without "finance.view" sees the deadline only. */}
-        {showPayments ? <>
-          <StatCard tone="mint" label={projectStatLabels.price} value={agreed ? formatCents(state.contractMinor, state.currency) : "—"} hint={inForce.length ? (inForce.length > 1 ? `${inForce.length} оферти${state.changes.length ? ` и ${state.changes.length} ${state.changes.length === 1 ? "промяна" : "промени"}` : ""}` : state.changes.length ? `Оферта и ${state.changes.length} ${state.changes.length === 1 ? "промяна" : "промени"}` : "Основна оферта") : agreed ? "По платежния план" : "Очаква одобрена оферта"} />
-          <StatCard tone="teal" label={projectStatLabels.paid} value={formatCents(state.paidMinor, state.currency)} hint={paidPercent !== null ? `${paidPercent}% от договореното` : `${state.receiptsTotal} ${state.receiptsTotal === 1 ? "плащане" : "плащания"}`} />
-          <StatCard tone={overdueMinor > 0n ? "coral" : "sand"} label={agreed && state.remainingMinor < 0n ? "Надплатено" : projectStatLabels.remaining} value={agreed ? formatCents(state.remainingMinor < 0n ? -state.remainingMinor : state.remainingMinor, state.currency) : "—"} hint={overdueMinor > 0n ? `Просрочено ${formatCents(overdueMinor, state.currency)}` : agreed && state.remainingMinor <= 0n ? "Изплатено изцяло" : "Няма просрочени вноски"} />
-        </> : null}
-        <StatCard tone={daysToDeadline !== null && daysToDeadline < 0 && active ? "coral" : "blue"} label={projectStatLabels.deadline} value={state.deadline ? formatDay(state.deadline) : "—"} hint={daysToDeadline === null ? "Очаква одобрение" : daysToDeadline > 0 ? `След ${daysToDeadline} ${daysToDeadline === 1 ? "ден" : "дни"}` : daysToDeadline === 0 ? "Днес" : `Изтекъл преди ${-daysToDeadline} ${daysToDeadline === -1 ? "ден" : "дни"}`} />
-      </div>}
-      {showPayments ? <PaymentDisputesAlert projectId={projectId} disputes={disputes} canResolve={canRecordPayments} /> : null}
-      <DetailTabs key={tab} defaultTab={feesTogether && tab === "payments" ? "documents" : ((tab === "case" || tab === "files") && !legal) || (tab === "documents" && !offersOn) ? "overview" : (tab === "payments" && !showPayments) || (tab === "notes" && !canNotes) || (tab === "tasks" && !showTasks) || (tab === "choices" && !showChoices) ? "overview" : tab}>
+      {legal ? null : (
+        <div className={projectStatsClassName}>
+          {/* Price, paid and remaining are finance: a role without "finance.view" sees the deadline only. */}
+          {showPayments ? (
+            <>
+              <StatCard
+                tone="mint"
+                label={projectStatLabels.price}
+                value={
+                  agreed
+                    ? formatCents(state.contractMinor, state.currency)
+                    : "—"
+                }
+                hint={
+                  inForce.length
+                    ? inForce.length > 1
+                      ? `${inForce.length} оферти${state.changes.length ? ` и ${state.changes.length} ${state.changes.length === 1 ? "промяна" : "промени"}` : ""}`
+                      : state.changes.length
+                        ? `Оферта и ${state.changes.length} ${state.changes.length === 1 ? "промяна" : "промени"}`
+                        : "Основна оферта"
+                    : agreed
+                      ? "По платежния план"
+                      : "Очаква одобрена оферта"
+                }
+              />
+              <StatCard
+                tone="teal"
+                label={projectStatLabels.paid}
+                value={formatCents(state.paidMinor, state.currency)}
+                hint={
+                  paidPercent !== null
+                    ? `${paidPercent}% от договореното`
+                    : `${state.receiptsTotal} ${state.receiptsTotal === 1 ? "плащане" : "плащания"}`
+                }
+              />
+              <StatCard
+                tone={overdueMinor > 0n ? "coral" : "sand"}
+                label={
+                  agreed && state.remainingMinor < 0n
+                    ? "Надплатено"
+                    : projectStatLabels.remaining
+                }
+                value={
+                  agreed
+                    ? formatCents(
+                        state.remainingMinor < 0n
+                          ? -state.remainingMinor
+                          : state.remainingMinor,
+                        state.currency,
+                      )
+                    : "—"
+                }
+                hint={
+                  overdueMinor > 0n
+                    ? `Просрочено ${formatCents(overdueMinor, state.currency)}`
+                    : agreed && state.remainingMinor <= 0n
+                      ? "Изплатено изцяло"
+                      : "Няма просрочени вноски"
+                }
+              />
+            </>
+          ) : null}
+          <StatCard
+            tone={
+              daysToDeadline !== null && daysToDeadline < 0 && active
+                ? "coral"
+                : "blue"
+            }
+            label={projectStatLabels.deadline}
+            value={state.deadline ? formatDay(state.deadline) : "—"}
+            hint={
+              daysToDeadline === null
+                ? "Очаква одобрение"
+                : daysToDeadline > 0
+                  ? `След ${daysToDeadline} ${daysToDeadline === 1 ? "ден" : "дни"}`
+                  : daysToDeadline === 0
+                    ? "Днес"
+                    : `Изтекъл преди ${-daysToDeadline} ${daysToDeadline === -1 ? "ден" : "дни"}`
+            }
+          />
+        </div>
+      )}
+      {showPayments ? (
+        <PaymentDisputesAlert
+          projectId={projectId}
+          disputes={disputes}
+          canResolve={canRecordPayments}
+        />
+      ) : null}
+      <DetailTabs key={tab} defaultTab={openTab}>
         <TabsList>
           {legal ? <TabsTrigger id="case">Досие</TabsTrigger> : null}
-          {legal ? <TabsTrigger id="files">Файлове{storeDocuments.length ? <CountPill value={storeDocuments.length} /> : null}</TabsTrigger> : null}
-          <TabsTrigger id="overview">{projectTabLabels.overview}</TabsTrigger>
-          {offersOn ? <TabsTrigger id="documents">{legal ? terms.offers : projectTabLabels.documents}{feesTogether && (disputes.length || claims.length) ? <CountPill value={disputes.length + claims.length} highlight /> : null}</TabsTrigger> : null}
-          <TabsTrigger id="work">{legal ? "Етапи" : projectTabLabels.work}</TabsTrigger>
-          {showChoices ? <TabsTrigger id="choices">{projectTabLabels.choices}{openChoices ? <CountPill value={openChoices} /> : null}</TabsTrigger> : null}
-          {showTasks ? <TabsTrigger id="tasks">{projectTabLabels.tasks}{projectTasks.some((item) => item.status !== "done") ? <CountPill value={projectTasks.filter((item) => item.status !== "done").length} /> : null}</TabsTrigger> : null}
-          {showPayments && !feesTogether ? <TabsTrigger id="payments">{legal ? terms.offers : projectTabLabels.payments}{disputes.length || claims.length ? <CountPill value={disputes.length + claims.length} highlight /> : null}</TabsTrigger> : null}
-          {notesTotal ? <TabsTrigger id="notes">{projectTabLabels.notes}{notesCount ? <CountPill value={notesCount} /> : null}</TabsTrigger> : null}
+          {legal ? (
+            <TabsTrigger id="files">
+              Файлове
+              {storeDocuments.length ? (
+                <CountPill value={storeDocuments.length} />
+              ) : null}
+            </TabsTrigger>
+          ) : null}
+          {!legal ? (
+            <TabsTrigger id="overview">{projectTabLabels.overview}</TabsTrigger>
+          ) : null}
+          {offersOn ? (
+            <TabsTrigger id="documents">
+              {legal ? terms.offers : projectTabLabels.documents}
+              {feesTogether && (disputes.length || claims.length) ? (
+                <CountPill value={disputes.length + claims.length} highlight />
+              ) : null}
+            </TabsTrigger>
+          ) : null}
+          {!legal ? (
+            <TabsTrigger id="work">{projectTabLabels.work}</TabsTrigger>
+          ) : null}
+          {showChoices && !legal ? (
+            <TabsTrigger id="choices">
+              {projectTabLabels.choices}
+              {openChoices ? <CountPill value={openChoices} /> : null}
+            </TabsTrigger>
+          ) : null}
+          {showTasks ? (
+            <TabsTrigger id="tasks">
+              {projectTabLabels.tasks}
+              {projectTasks.some((item) => item.status !== "done") ? (
+                <CountPill
+                  value={
+                    projectTasks.filter((item) => item.status !== "done").length
+                  }
+                />
+              ) : null}
+            </TabsTrigger>
+          ) : null}
+          {showPayments && !feesTogether ? (
+            <TabsTrigger id="payments">
+              {legal ? terms.offers : projectTabLabels.payments}
+              {disputes.length || claims.length ? (
+                <CountPill value={disputes.length + claims.length} highlight />
+              ) : null}
+            </TabsTrigger>
+          ) : null}
+          {notesTotal ? (
+            <TabsTrigger id="notes">
+              {projectTabLabels.notes}
+              {notesCount ? <CountPill value={notesCount} /> : null}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
-        {legal && caseFile && eventOptions ? <TabsContent id="case" className="pt-5">
-          <CaseFile
-            projectId={projectId}
-            caseKind={caseFile.caseKind}
-            proceedings={caseFile.proceedings}
-            events={caseEvents.map(toEventView)}
-            options={eventOptions}
-            canManage={canSend && project.status !== "archived"}
-            calendar={context.features.calendar}
-            today={today}
-          />
-        </TabsContent> : null}
-        {legal ? <TabsContent id="files" className="pt-5">
-          <DocumentStore
-            projectId={projectId}
-            documents={storeDocuments.map((item) => ({ ...item, created: dayFormat.format(item.createdAt), versions: item.versions.map((version) => ({ ...version, created: dayFormat.format(version.createdAt) })) }))}
-            defaultFolders={defaultFolders.legal}
-            canEdit={can(member, "changes.draft") && project.status !== "archived"}
-            portal={context.features.portalMode !== "off"}
-            used={storageUsed}
-            quota={ORGANIZATION_QUOTA_BYTES}
-          />
-        </TabsContent> : null}
+        {legal && caseFile && eventOptions ? (
+          <TabsContent id="case" className="pt-5">
+            <CaseFile
+              projectId={projectId}
+              caseKind={caseFile.caseKind}
+              proceedings={caseFile.proceedings}
+              events={caseEvents.map(toEventView)}
+              options={eventOptions}
+              canManage={canSend && project.status !== "archived"}
+              calendar={context.features.calendar}
+              today={today}
+            />
+          </TabsContent>
+        ) : null}
+        {legal ? (
+          <TabsContent id="files" className="pt-5">
+            <DocumentStore
+              projectId={projectId}
+              documents={storeDocuments.map((item) => ({
+                ...item,
+                created: dayFormat.format(item.createdAt),
+                versions: item.versions.map((version) => ({
+                  ...version,
+                  created: dayFormat.format(version.createdAt),
+                })),
+              }))}
+              defaultFolders={defaultFolders.legal}
+              canEdit={
+                can(member, "changes.draft") && project.status !== "archived"
+              }
+              portal={context.features.portalMode !== "off"}
+              used={storageUsed}
+              quota={ORGANIZATION_QUOTA_BYTES}
+            />
+          </TabsContent>
+        ) : null}
         <TabsContent id="overview" className="pt-4">
           <ProjectDashboard
             state={state}
@@ -248,120 +667,376 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             pendingClaims={claims.length}
           />
         </TabsContent>
-        {offersOn ? <TabsContent id="documents" className="flex flex-col gap-5 pt-5">
-          {/* Keyed by page, so a page link shows the skeleton instead of the old rows. */}
-          <Suspense key={`${offersPage}-${changesPage}`} fallback={<ProjectDocumentsSkeleton />}>
-            <ProjectDocuments documents={documents} path={path} legal={legal} />
-          </Suspense>
-          {feesTogether ? <>
-            <PaymentClaimsBlock projectId={projectId} claims={pendingClaims} canResolve={canRecordPayments} />
-            <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} legal newOfferHref={canOffer ? `/app/offers/new?projectId=${project.id}` : null} />
-          </> : null}
-        </TabsContent> : null}
+        {offersOn ? (
+          <TabsContent id="documents" className="flex flex-col gap-5 pt-5">
+            {feesTogether ? (
+              <>
+                <PaymentClaimsBlock
+                  projectId={projectId}
+                  claims={pendingClaims}
+                  canResolve={canRecordPayments}
+                />
+                <CaseFees
+                  projectId={projectId}
+                  fees={caseFees}
+                  canManage={canRecordPayments && project.status !== "archived"}
+                  portal={context.features.portalMode !== "off"}
+                />
+              </>
+            ) : null}
+            {/* Keyed by page, so a page link shows the skeleton instead of the old rows. */}
+            <Suspense
+              key={`${offersPage}-${changesPage}`}
+              fallback={<ProjectDocumentsSkeleton />}
+            >
+              <ProjectDocuments
+                documents={documents}
+                path={path}
+                legal={legal}
+              />
+            </Suspense>
+            {feesTogether && state.offers.length ? (
+              <ProjectPaymentsSummary
+                state={state}
+                projectId={projectId}
+                canRecord={canRecordPayments}
+                today={today}
+                inbox={inbox}
+                allReceiptsHref={allReceiptsHref}
+                legal
+              />
+            ) : null}
+          </TabsContent>
+        ) : null}
         <TabsContent id="work" className="flex flex-col gap-8 pt-5">
-          <ProjectWorkSummary state={state} projectId={projectId} canManage={canManage} today={today} handover={context.features.portalMode === "full" ? "portal" : "staff"} />
-        </TabsContent>
-        {showChoices ? <TabsContent id="choices" className="pt-5">
-          <ClientChoices projectId={projectId} choices={choices} canAsk={canSend && active} portal={context.features.portalMode === "full"} />
-        </TabsContent> : null}
-        {showTasks ? <TabsContent id="tasks" className="pt-5">
-          <TaskBoard
-            tasks={projectTasks}
-            stages={taskStages}
-            people={can(member, "tasks.view_all") || canAssignTasks(context) ? taskPeople : taskPeople.filter((person) => person.userId === context.userId)}
-            projects={active ? [{ id: project.id, name: project.name }] : []}
-            fixedProject={{ id: project.id, name: project.name }}
+          <ProjectWorkSummary
+            state={state}
+            projectId={projectId}
+            canManage={canManage}
             today={today}
-            currentUserId={context.userId}
-            canAssign={canAssignTasks(context)}
-            seesEveryone={can(member, "tasks.view_all")}
-            canCreate={active}
+            handover={
+              context.features.portalMode === "full" ? "portal" : "staff"
+            }
           />
-        </TabsContent> : null}
-        {showPayments && !feesTogether ? <TabsContent id="payments" className="flex flex-col gap-5 pt-5">
-          <PaymentClaimsBlock projectId={projectId} claims={pendingClaims} canResolve={canRecordPayments} />
-          <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} legal={legal} />
-        </TabsContent> : null}
-        {notesTotal ? <TabsContent id="notes" className="pt-5">
-          <Suspense key={notesPage} fallback={<NotesSectionSkeleton />}>
-            <NotesSection organizationId={context.organizationId} projectId={projectId} notes={notes!} page={notesPage} path={path} currentUserId={context.userId} isOwner={isOwner} />
-          </Suspense>
-        </TabsContent> : null}
+        </TabsContent>
+        {showChoices ? (
+          <TabsContent id="choices" className="pt-5">
+            <ClientChoices
+              projectId={projectId}
+              choices={choices}
+              canAsk={canSend && active}
+              portal={context.features.portalMode === "full"}
+            />
+          </TabsContent>
+        ) : null}
+        {showTasks ? (
+          <TabsContent id="tasks" className="pt-5">
+            <TaskBoard
+              tasks={projectTasks}
+              stages={taskStages}
+              people={
+                can(member, "tasks.view_all") || canAssignTasks(context)
+                  ? taskPeople
+                  : taskPeople.filter(
+                      (person) => person.userId === context.userId,
+                    )
+              }
+              projects={active ? [{ id: project.id, name: project.name }] : []}
+              fixedProject={{ id: project.id, name: project.name }}
+              today={today}
+              currentUserId={context.userId}
+              canAssign={canAssignTasks(context)}
+              seesEveryone={can(member, "tasks.view_all")}
+              canCreate={active}
+            />
+          </TabsContent>
+        ) : null}
+        {showPayments && !feesTogether ? (
+          <TabsContent id="payments" className="flex flex-col gap-5 pt-5">
+            <PaymentClaimsBlock
+              projectId={projectId}
+              claims={pendingClaims}
+              canResolve={canRecordPayments}
+            />
+            {legal ? (
+              <CaseFees
+                projectId={projectId}
+                fees={caseFees}
+                canManage={canRecordPayments && project.status !== "archived"}
+                portal={context.features.portalMode !== "off"}
+              />
+            ) : (
+              <ProjectPaymentsSummary
+                state={state}
+                projectId={projectId}
+                canRecord={canRecordPayments}
+                today={today}
+                inbox={inbox}
+                allReceiptsHref={allReceiptsHref}
+              />
+            )}
+          </TabsContent>
+        ) : null}
+        {notesTotal ? (
+          <TabsContent id="notes" className="pt-5">
+            <Suspense key={notesPage} fallback={<NotesSectionSkeleton />}>
+              <NotesSection
+                organizationId={context.organizationId}
+                projectId={projectId}
+                notes={notes!}
+                page={notesPage}
+                path={path}
+                currentUserId={context.userId}
+                isOwner={isOwner}
+              />
+            </Suspense>
+          </TabsContent>
+        ) : null}
       </DetailTabs>
     </PageShell>
   );
 }
 
 /** Both document lists with their counts, in one round; a page past the end (an old link) is read again as the last page. */
-function loadProjectDocuments(context: TenantContext, projectId: string, offersPage: number, changesPage: number) {
-  const read = (kind: "offer" | "change", page: number) => listChangeOrders({ context, projectId, documentKind: kind, limit: DOCUMENTS_PAGE_SIZE, offset: pageOffset(page, DOCUMENTS_PAGE_SIZE) });
+function loadProjectDocuments(
+  context: TenantContext,
+  projectId: string,
+  offersPage: number,
+  changesPage: number,
+) {
+  const read = (kind: "offer" | "change", page: number) =>
+    listChangeOrders({
+      context,
+      projectId,
+      documentKind: kind,
+      limit: DOCUMENTS_PAGE_SIZE,
+      offset: pageOffset(page, DOCUMENTS_PAGE_SIZE),
+    });
   const load = (async () => {
-    const [offersTotal, changesTotal, firstOffers, firstChanges] = await Promise.all([
-      countChangeOrders({ context, projectId, documentKind: "offer" }),
-      countChangeOrders({ context, projectId, documentKind: "change" }),
-      read("offer", offersPage),
-      read("change", changesPage),
-    ]);
-    const offersCurrent = Math.min(offersPage, lastPage(offersTotal, DOCUMENTS_PAGE_SIZE));
-    const changesCurrent = Math.min(changesPage, lastPage(changesTotal, DOCUMENTS_PAGE_SIZE));
+    const [offersTotal, changesTotal, firstOffers, firstChanges] =
+      await Promise.all([
+        countChangeOrders({ context, projectId, documentKind: "offer" }),
+        countChangeOrders({ context, projectId, documentKind: "change" }),
+        read("offer", offersPage),
+        read("change", changesPage),
+      ]);
+    const offersCurrent = Math.min(
+      offersPage,
+      lastPage(offersTotal, DOCUMENTS_PAGE_SIZE),
+    );
+    const changesCurrent = Math.min(
+      changesPage,
+      lastPage(changesTotal, DOCUMENTS_PAGE_SIZE),
+    );
     const [offers, changes] = await Promise.all([
       offersCurrent !== offersPage ? read("offer", offersCurrent) : firstOffers,
-      changesCurrent !== changesPage ? read("change", changesCurrent) : firstChanges,
+      changesCurrent !== changesPage
+        ? read("change", changesCurrent)
+        : firstChanges,
     ]);
-    return { offersTotal, changesTotal, offersCurrent, changesCurrent, offers, changes };
+    return {
+      offersTotal,
+      changesTotal,
+      offersCurrent,
+      changesCurrent,
+      offers,
+      changes,
+    };
   })();
   // The page may bail out (not found, no access) before the tab awaits this; don't leave a rejection unhandled.
   load.catch(() => {});
   return load;
 }
 
-async function ProjectDocuments({ documents, path, legal = false }: { documents: ReturnType<typeof loadProjectDocuments>; path: string; legal?: boolean }) {
-  const { offersTotal, changesTotal, offersCurrent, changesCurrent, offers, changes } = await documents;
-  const params = { tab: "documents", offersPage: offersCurrent > 1 ? String(offersCurrent) : undefined, changesPage: changesCurrent > 1 ? String(changesCurrent) : undefined };
+async function ProjectDocuments({
+  documents,
+  path,
+  legal = false,
+}: {
+  documents: ReturnType<typeof loadProjectDocuments>;
+  path: string;
+  legal?: boolean;
+}) {
+  const {
+    offersTotal,
+    changesTotal,
+    offersCurrent,
+    changesCurrent,
+    offers,
+    changes,
+  } = await documents;
+  const params = {
+    tab: "documents",
+    offersPage: offersCurrent > 1 ? String(offersCurrent) : undefined,
+    changesPage: changesCurrent > 1 ? String(changesCurrent) : undefined,
+  };
   // A law firm sees only the lists that hold something; an empty case gets one block below.
-  if (legal) return <>
-    {offersTotal ? <DocumentTable label="Предложения за хонорар" empty="" rows={offers} pagination={<ListPagination path={path} params={params} page={offersCurrent} total={offersTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="offersPage" />} /> : null}
-    {changesTotal ? <DocumentTable label="Допълнения" empty="" rows={changes} pagination={<ListPagination path={path} params={params} page={changesCurrent} total={changesTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="changesPage" />} /> : null}
-  </>;
-  return <>
-    <DocumentTable label={legal ? "Предложения за хонорар" : "Оферти"} empty={legal ? "Изпрати предложение за хонорар по това дело." : "Започни с оферта за този проект."} rows={offers} pagination={<ListPagination path={path} params={params} page={offersCurrent} total={offersTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="offersPage" />} />
-    <DocumentTable label={legal ? "Допълнения" : "Промени"} empty={legal ? "Допълнение (нова инстанция, нова задача) се добавя след прието предложение." : "Промяна се появява след одобрена оферта."} rows={changes} pagination={<ListPagination path={path} params={params} page={changesCurrent} total={changesTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="changesPage" />} />
-  </>;
+  if (legal)
+    return (
+      <>
+        {offersTotal ? (
+          <DocumentTable
+            label="Предложения за хонорар"
+            empty=""
+            rows={offers}
+            pagination={
+              <ListPagination
+                path={path}
+                params={params}
+                page={offersCurrent}
+                total={offersTotal}
+                pageSize={DOCUMENTS_PAGE_SIZE}
+                pageParam="offersPage"
+              />
+            }
+          />
+        ) : null}
+        {changesTotal ? (
+          <DocumentTable
+            label="Допълнения"
+            empty=""
+            rows={changes}
+            pagination={
+              <ListPagination
+                path={path}
+                params={params}
+                page={changesCurrent}
+                total={changesTotal}
+                pageSize={DOCUMENTS_PAGE_SIZE}
+                pageParam="changesPage"
+              />
+            }
+          />
+        ) : null}
+      </>
+    );
+  return (
+    <>
+      <DocumentTable
+        label={legal ? "Предложения за хонорар" : "Оферти"}
+        empty={
+          legal
+            ? "Изпрати предложение за хонорар по това дело."
+            : "Започни с оферта за този проект."
+        }
+        rows={offers}
+        pagination={
+          <ListPagination
+            path={path}
+            params={params}
+            page={offersCurrent}
+            total={offersTotal}
+            pageSize={DOCUMENTS_PAGE_SIZE}
+            pageParam="offersPage"
+          />
+        }
+      />
+      <DocumentTable
+        label={legal ? "Допълнения" : "Промени"}
+        empty={
+          legal
+            ? "Допълнение (нова инстанция, нова задача) се добавя след прието предложение."
+            : "Промяна се появява след одобрена оферта."
+        }
+        rows={changes}
+        pagination={
+          <ListPagination
+            path={path}
+            params={params}
+            page={changesCurrent}
+            total={changesTotal}
+            pageSize={DOCUMENTS_PAGE_SIZE}
+            pageParam="changesPage"
+          />
+        }
+      />
+    </>
+  );
 }
 
 function documentColumns(label: string): DataTableColumn[] {
-  return [{ id: "code", header: "Код" }, { id: "title", header: label, mobile: "primary", skeleton: "stack" }, { id: "total", header: "Сума", className: "text-right" }];
+  return [
+    { id: "code", header: "Код" },
+    { id: "title", header: label, mobile: "primary", skeleton: "stack" },
+    { id: "total", header: "Сума", className: "text-right" },
+  ];
 }
 
 function ProjectDocumentsSkeleton() {
-  return <>
-    <DataTableSkeleton label="Оферти" columns={documentColumns("Оферти")} rows={3} />
-    <DataTableSkeleton label="Промени" columns={documentColumns("Промени")} rows={3} />
-  </>;
+  return (
+    <>
+      <DataTableSkeleton
+        label="Оферти"
+        columns={documentColumns("Оферти")}
+        rows={3}
+      />
+      <DataTableSkeleton
+        label="Промени"
+        columns={documentColumns("Промени")}
+        rows={3}
+      />
+    </>
+  );
 }
 
-function DocumentTable({ label, empty, rows, pagination }: {
+function DocumentTable({
+  label,
+  empty,
+  rows,
+  pagination,
+}: {
   label: string;
   empty: string;
   pagination?: ReactNode;
-  rows: Array<{ id: string; sequenceNumber: number; documentKind: "offer" | "change"; title: string | null; revisionNumber: number | null; total: string | null; currency: string | null }>;
+  rows: Array<{
+    id: string;
+    sequenceNumber: number;
+    documentKind: "offer" | "change";
+    title: string | null;
+    revisionNumber: number | null;
+    total: string | null;
+    currency: string | null;
+  }>;
 }) {
-  if (!rows.length) return <Card><CardHeader><CardTitle>{label}</CardTitle></CardHeader><CardContent className="py-10 text-center text-sm text-muted-foreground">{empty}</CardContent></Card>;
-  const kind = rows[0]?.documentKind ?? (label === "Оферти" || label === "Предложения за хонорар" ? "offer" : "change");
-  return <DataTable
-    label={label}
-    columns={documentColumns(label)}
-    rows={rows.map((row) => ({
-      id: row.id,
-      href: `/app/offers/${row.id}`,
-      cells: [
-        <span key="code" className="font-mono text-xs text-muted-foreground">{documentCode(kind, row.sequenceNumber)}</span>,
-        <div key="title"><p className="font-medium">{row.title}</p><p className="text-sm text-muted-foreground">Версия {row.revisionNumber}</p></div>,
-        <span key="total" className="font-semibold">{formatAmount(row.total ?? 0)} {currencySymbol(row.currency)}</span>,
-      ],
-    }))}
-    footer={pagination}
-  />;
+  if (!rows.length)
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{label}</CardTitle>
+        </CardHeader>
+        <CardContent className="py-10 text-center text-sm text-muted-foreground">
+          {empty}
+        </CardContent>
+      </Card>
+    );
+  const kind =
+    rows[0]?.documentKind ??
+    (label === "Оферти" || label === "Предложения за хонорар"
+      ? "offer"
+      : "change");
+  return (
+    <DataTable
+      label={label}
+      columns={documentColumns(label)}
+      rows={rows.map((row) => ({
+        id: row.id,
+        href: `/app/offers/${row.id}`,
+        cells: [
+          <span key="code" className="font-mono text-xs text-muted-foreground">
+            {documentCode(kind, row.sequenceNumber)}
+          </span>,
+          <div key="title">
+            <p className="font-medium">{row.title}</p>
+            <p className="text-sm text-muted-foreground">
+              Версия {row.revisionNumber}
+            </p>
+          </div>,
+          <span key="total" className="font-semibold">
+            {formatAmount(row.total ?? 0)} {currencySymbol(row.currency)}
+          </span>,
+        ],
+      }))}
+      footer={pagination}
+    />
+  );
 }
-
-

@@ -3,12 +3,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * A law firm has one "Хонорари" item in the menu: fee proposals and the payments on them are two
- * views of it, switched here.
+ * A law firm has one "Хонорари" item in the menu: the fees of every case and the payments received
+ * are two views of it, switched here.
  */
-export function FeesSwitch({ current }: { current: "offers" | "payments" }) {
+export function FeesSwitch({ current }: { current: "fees" | "payments" }) {
   const items = [
-    { id: "offers", href: "/app/offers", label: "Предложения" },
+    { id: "fees", href: "/app/fees", label: "Хонорари" },
     { id: "payments", href: "/app/finance", label: "Плащания" },
   ] as const;
   return (

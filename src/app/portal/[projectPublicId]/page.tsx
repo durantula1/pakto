@@ -37,6 +37,7 @@ import { maskEmail } from "@/lib/email/send";
 import { scopeView } from "@/modules/projects/scope";
 import { dateOnly } from "@/lib/dates";
 import { CasePanel } from "@/components/portal/case-panel";
+import { FeeConfirmation } from "@/components/portal/fee-confirmation";
 import { listProjectEvents } from "@/modules/calendar/queries";
 import { getCaseFile } from "@/modules/cases/queries";
 import { listProjectDocuments } from "@/modules/documents/queries";
@@ -60,15 +61,33 @@ export default async function PortalProjectPage({
   const state = data.state;
   // A law firm's client sees "Вашето дело": shared hearings, proceedings and documents.
   const legal = data.session.organizationVertical === "legal";
-  const offersOn = data.session.offersEnabled;
-  const [navigation, choices, caseEvents, caseFile, caseDocuments] = await Promise.all([
-    clientNavigation(data.session),
-    // Questions are answered only through the full portal; a view-only one shows none.
-    data.session.portalMode === "full" ? listProjectChoices(data.session.organizationId, data.session.projectId) : Promise.resolve([]),
-    legal && data.session.calendarEnabled ? listProjectEvents(data.session.organizationId, data.session.projectId) : Promise.resolve([]),
-    legal ? getCaseFile(data.session.organizationId, data.session.projectId) : Promise.resolve(null),
-    legal ? listProjectDocuments(data.session.organizationId, data.session.projectId, { clientOnly: true }) : Promise.resolve([]),
-  ]);
+  // A law firm's client sees fees to confirm, never the offer builder's documents.
+  const offersOn =
+    data.session.offersEnabled && data.session.organizationVertical !== "legal";
+  const [navigation, choices, caseEvents, caseFile, caseDocuments] =
+    await Promise.all([
+      clientNavigation(data.session),
+      // Questions are answered only through the full portal; a view-only one shows none.
+      data.session.portalMode === "full"
+        ? listProjectChoices(
+            data.session.organizationId,
+            data.session.projectId,
+          )
+        : Promise.resolve([]),
+      legal && data.session.calendarEnabled
+        ? listProjectEvents(data.session.organizationId, data.session.projectId)
+        : Promise.resolve([]),
+      legal
+        ? getCaseFile(data.session.organizationId, data.session.projectId)
+        : Promise.resolve(null),
+      legal
+        ? listProjectDocuments(
+            data.session.organizationId,
+            data.session.projectId,
+            { clientOnly: true },
+          )
+        : Promise.resolve([]),
+    ]);
   const openChoices = choices.filter((choice) => !choice.answer);
   const isApprover = data.session.contactRole === "approver";
   const verified = !!data.session.contactEmailVerifiedAt;
@@ -87,12 +106,20 @@ export default async function PortalProjectPage({
   const agreed = new Set(
     state.offers
       .filter((offer) => offer.inForce)
-      .flatMap((offer) => [offer.id, ...offer.changes.map((change) => change.id), ...offer.absorbedChanges.map((change) => change.id)]),
+      .flatMap((offer) => [
+        offer.id,
+        ...offer.changes.map((change) => change.id),
+        ...offer.absorbedChanges.map((change) => change.id),
+      ]),
   );
-  const documents = data.documents.filter((document) => !agreed.has(document.id));
+  const documents = data.documents.filter(
+    (document) => !agreed.has(document.id),
+  );
   const multipleOffers = state.offers.length > 1;
   // Stages the company asked to accept, and those the client answered with remarks (shown until asked again).
-  const stageHandovers = state.milestones.filter((item) => item.acceptance && item.acceptance.kind !== "accepted");
+  const stageHandovers = state.milestones.filter(
+    (item) => item.acceptance && item.acceptance.kind !== "accepted",
+  );
   const awaitingAcceptance = state.offers.filter(
     (offer) => offer.status === "awaiting_acceptance",
   );
@@ -155,15 +182,17 @@ export default async function PortalProjectPage({
           href: `${path}/changes/${offer.id}#acceptance`,
           action: "Прегледайте и приемете",
         })),
-        ...stageHandovers.filter((item) => item.acceptance?.kind === "requested").map((item) => ({
-          key: `accept-stage-${item.id}`,
-          kind: "Приемане на етап",
-          tone: "accept" as const,
-          title: item.title,
-          detail: "Етапът е завършен. Прегледайте го и го приемете.",
-          href: `#acceptance-${item.id}`,
-          action: "Прегледайте и приемете",
-        })),
+        ...stageHandovers
+          .filter((item) => item.acceptance?.kind === "requested")
+          .map((item) => ({
+            key: `accept-stage-${item.id}`,
+            kind: "Приемане на етап",
+            tone: "accept" as const,
+            title: item.title,
+            detail: "Етапът е завършен. Прегледайте го и го приемете.",
+            href: `#acceptance-${item.id}`,
+            action: "Прегледайте и приемете",
+          })),
         ...openChoices.map((choice) => ({
           key: `choice-${choice.id}`,
           kind: "Въпрос от фирмата",
@@ -180,7 +209,8 @@ export default async function PortalProjectPage({
   const stage = all.hasAgreement ? currentStage(all) : undefined;
   const canAct = data.project.status !== "archived" && isApprover;
   const dueInstallment = canAct ? nextInstallment(all) : undefined;
-  const paymentDue = Boolean(dueInstallment && dueInstallment.dueOn <= today());
+  const paymentDue =
+    !legal && Boolean(dueInstallment && dueInstallment.dueOn <= today());
   const disputed =
     query.payment === "disputed" &&
     state.receipts.some((item) => item.disputed);
@@ -245,7 +275,9 @@ export default async function PortalProjectPage({
                 ? "Дължимата вноска е отворена по-долу. Платили сте я? Натиснете „Платих“."
                 : stage
                   ? `${stage.status === "in_progress" ? "Сега се работи по" : "Следва"} „${stage.title}“ до ${sentenceEnd(formatShortDay(stage.dueOn))}`
-                  : legal ? "Когато има ново заседание, документ или предложение за хонорар, ще получите имейл." : "Когато фирмата изпрати нова оферта или промяна, ще получите имейл."}
+                  : legal
+                    ? "Когато има ново заседание, документ или хонорар, ще получите имейл."
+                    : "Когато фирмата изпрати нова оферта или промяна, ще получите имейл."}
             </span>
           ) : null
         }
@@ -271,7 +303,10 @@ export default async function PortalProjectPage({
       {choices.length && active ? (
         <div className="flex flex-col gap-3">
           {/* Open questions first; the last few answers stay as one-line receipts. */}
-          {[...openChoices, ...choices.filter((choice) => choice.answer).slice(0, 3)].map((choice) => (
+          {[
+            ...openChoices,
+            ...choices.filter((choice) => choice.answer).slice(0, 3),
+          ].map((choice) => (
             <ChoicePanel
               key={choice.id}
               projectPublicId={projectPublicId}
@@ -284,7 +319,7 @@ export default async function PortalProjectPage({
       ) : null}
 
       {/* 2. How are the work and the money going? */}
-      {all.hasAgreement ? (
+      {all.hasAgreement && !legal ? (
         <div id="payments" className="scroll-mt-20">
           <ProjectGlance
             initial={query.payment || paymentDue ? "money" : null}
@@ -316,17 +351,34 @@ export default async function PortalProjectPage({
                   claims={data.claims}
                   canAct={canAct}
                   showBalance={false}
-                  claimedElsewhere={canAct ? nextInstallment(all)?.id : undefined}
+                  claimedElsewhere={
+                    canAct ? nextInstallment(all)?.id : undefined
+                  }
                 />
               </>
             }
           />
         </div>
-      ) : legal && !offersOn ? null : (
+      ) : legal ? null : (
         <p className="rounded-3xl bg-card p-5 text-sm leading-6 text-muted-foreground">
-          {legal ? "Хонорарът и плащанията ще се появят тук, след като приемете предложение за хонорар." : "Плащанията и графикът ще се появят тук, след като одобрите оферта."}
+          Плащанията и графикът ще се появят тук, след като одобрите оферта.
         </p>
       )}
+
+      {legal ? (
+        <FeeConfirmation
+          projectPublicId={projectPublicId}
+          fees={state.unassigned.installments
+            .filter((item) => item.confirmationRequestedAt)
+            .map((item) => ({
+              id: item.id,
+              title: item.title,
+              amountMinor: Number(item.remainingMinor + item.receivedMinor),
+              paid: item.remainingMinor <= 0n,
+              confirmed: Boolean(item.clientConfirmedAt),
+            }))}
+        />
+      ) : null}
 
       {legal ? (
         <CasePanel
@@ -334,54 +386,71 @@ export default async function PortalProjectPage({
           events={caseEvents}
           caseFile={caseFile}
           documents={caseDocuments}
-          canUpload={data.session.portalMode === "full" && data.project.status !== "archived"}
+          canUpload={
+            data.session.portalMode === "full" &&
+            data.project.status !== "archived"
+          }
           legal
         />
       ) : null}
 
       {/* 3. What did we agree? */}
-      {offersOn ? <AgreementTree state={state} portalPublicId={projectPublicId} /> : null}
+      {offersOn ? (
+        <AgreementTree state={state} portalPublicId={projectPublicId} />
+      ) : null}
 
-      {offersOn ? <section
-        id="offers"
-        aria-label="Оферти и промени"
-        className="scroll-mt-20"
-      >
-        {documents.length ? (
-          <MotionDetails
-            defaultOpen={!all.hasAgreement}
-            // Open, the row and its list sit in one framed well, so it is clear what the row unfolded.
-            className="group transition-[background-color,padding,box-shadow] duration-300 data-[state=open]:bg-foreground/[0.04] data-[state=open]:p-1.5 data-[state=open]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--foreground)_12%,transparent)] [&>summary::-webkit-details-marker]:hidden"
-          >
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 bg-card py-2 pr-2 pl-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-              <span className="inline-flex items-center gap-2.5">
-                <span aria-hidden="true" className="grid size-9 place-items-center bg-muted text-muted-foreground">
-                  <History className="size-4" />
+      {offersOn ? (
+        <section
+          id="offers"
+          aria-label="Оферти и промени"
+          className="scroll-mt-20"
+        >
+          {documents.length ? (
+            <MotionDetails
+              defaultOpen={!all.hasAgreement}
+              // Open, the row and its list sit in one framed well, so it is clear what the row unfolded.
+              className="group transition-[background-color,padding,box-shadow] duration-300 data-[state=open]:bg-foreground/[0.04] data-[state=open]:p-1.5 data-[state=open]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--foreground)_12%,transparent)] [&>summary::-webkit-details-marker]:hidden"
+            >
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 bg-card py-2 pr-2 pl-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                <span className="inline-flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 place-items-center bg-muted text-muted-foreground"
+                  >
+                    <History className="size-4" />
+                  </span>
+                  {agreed.size
+                    ? "Други оферти и промени"
+                    : "Всички оферти и промени"}
+                  <span className="bg-muted px-2 py-0.5 text-xs tabular-nums">
+                    {documents.length}
+                  </span>
                 </span>
-                {agreed.size ? "Други оферти и промени" : "Всички оферти и промени"}
-                <span className="bg-muted px-2 py-0.5 text-xs tabular-nums">
-                  {documents.length}
+                <span
+                  aria-hidden="true"
+                  className="grid size-10 place-items-center bg-muted"
+                >
+                  <ChevronDown className="size-4 transition-transform duration-300 group-data-[state=open]:rotate-180" />
                 </span>
-              </span>
-              <span aria-hidden="true" className="grid size-10 place-items-center bg-muted">
-                <ChevronDown className="size-4 transition-transform duration-300 group-data-[state=open]:rotate-180" />
-              </span>
-            </summary>
-            <div className="mt-1.5">
-              <DocumentTimeline
-                documents={documents}
-                projectPublicId={projectPublicId}
-                offerNames={nameOf}
-              />
-            </div>
-          </MotionDetails>
-        ) : !pending.length && !agreed.size ? (
-          <EmptyResult
-            className="rounded-3xl bg-card"
-            title={legal ? "Още няма предложения за хонорар." : "Още няма оферти."}
-          />
-        ) : null}
-      </section> : null}
+              </summary>
+              <div className="mt-1.5">
+                <DocumentTimeline
+                  documents={documents}
+                  projectPublicId={projectPublicId}
+                  offerNames={nameOf}
+                />
+              </div>
+            </MotionDetails>
+          ) : !pending.length && !agreed.size ? (
+            <EmptyResult
+              className="rounded-3xl bg-card"
+              title={
+                legal ? "Още няма предложения за хонорар." : "Още няма оферти."
+              }
+            />
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

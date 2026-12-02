@@ -1,0 +1,127 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { FeesSwitch } from "@/components/workspace/fees-switch";
+import { PageHeader } from "@/components/workspace/page/page-header";
+import { PageShell } from "@/components/workspace/page/page-shell";
+import { requireTenantContext } from "@/lib/authz/tenant-context";
+import { listFees } from "@/modules/cases/fee-queries";
+
+export const metadata: Metadata = { title: "Хонорари" };
+
+const euro = new Intl.NumberFormat("bg-BG", {
+  style: "currency",
+  currency: "EUR",
+});
+const day = new Intl.DateTimeFormat("bg-BG", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Europe/Sofia",
+});
+const money = (minor: number) => euro.format(minor / 100);
+
+/** A law firm's fees across all cases: what is agreed, paid and still owed. Fees are added in the case. */
+export default async function FeesPage() {
+  const context = await requireTenantContext();
+  if (context.features.vertical !== "legal" || !context.features.finance)
+    notFound();
+  const fees = await listFees(context);
+  const total = fees.reduce((sum, fee) => sum + fee.amountMinor, 0);
+  const paid = fees.reduce(
+    (sum, fee) => sum + Math.min(fee.receivedMinor, fee.amountMinor),
+    0,
+  );
+  const waiting = fees.filter(
+    (fee) => fee.requested && !fee.confirmedAt,
+  ).length;
+
+  return (
+    <PageShell className="gap-5">
+      <PageHeader page="fees" variant="hidden" />
+      <FeesSwitch current="fees" />
+      <div className="grid border border-ink bg-card sm:grid-cols-4">
+        {[
+          ["Хонорари", money(total)],
+          ["Платено", money(paid)],
+          ["Остава", money(Math.max(total - paid, 0))],
+          ["Чакат клиента", String(waiting)],
+        ].map(([label, value]) => (
+          <div
+            key={label}
+            className="border-b border-ink p-4 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0"
+          >
+            <p className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
+              {label}
+            </p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+              {value}
+            </p>
+          </div>
+        ))}
+      </div>
+      {fees.length ? (
+        <ul className="border-t border-ink">
+          {fees.map((fee) => {
+            const done = fee.receivedMinor >= fee.amountMinor;
+            return (
+              <li key={fee.id}>
+                <Link
+                  href={`/app/projects/${fee.projectId}?tab=payments`}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-1 py-3 hover:bg-muted"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{fee.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {fee.projectName} ·{" "}
+                      {fee.confirmedAt ? (
+                        <span className="text-ok">
+                          потвърден от клиента {day.format(fee.confirmedAt)}
+                        </span>
+                      ) : fee.requested ? (
+                        "чака потвърждение"
+                      ) : (
+                        "не е изпратен на клиента"
+                      )}
+                    </p>
+                  </div>
+                  <span className="font-semibold tabular-nums">
+                    {money(fee.amountMinor)}
+                  </span>
+                  <span
+                    className={
+                      done
+                        ? "w-24 text-right text-sm font-medium text-ok"
+                        : "w-24 text-right text-sm text-muted-foreground"
+                    }
+                  >
+                    {done
+                      ? "Платен"
+                      : fee.receivedMinor
+                        ? `платени ${money(fee.receivedMinor)}`
+                        : "Неплатен"}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="border border-ink bg-card p-6">
+          <p className="font-semibold">Още няма хонорари.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Хонорарът се добавя от делото, в таба „Хонорари“: пишете за какво е
+            и сумата.
+          </p>
+          <Link
+            href="/app/projects"
+            className="mt-4 inline-flex h-10 items-center bg-primary px-4 text-sm font-medium text-primary-foreground"
+          >
+            Към делата
+          </Link>
+        </div>
+      )}
+    </PageShell>
+  );
+}
