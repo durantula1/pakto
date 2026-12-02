@@ -135,7 +135,9 @@ export function ProjectWorkSummary({ state, projectId, canManage, today, handove
  * (payments and installments with no offer) and the latest payments. Plans and receipts of an offer
  * are managed in the offer.
  */
-export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inbox, allReceiptsHref, legal = false }: {
+export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inbox, allReceiptsHref, legal = false, newOfferHref }: {
+  /** A law firm: where "Изпрати предложение" leads when the case has no fee yet. */
+  newOfferHref?: string | null;
   /** A law firm: offers are fee proposals. */
   legal?: boolean;
   state: ProjectState;
@@ -171,6 +173,59 @@ export function ProjectPaymentsSummary({ state, projectId, canRecord, today, inb
   });
   const openInstallments = looseInstallments.filter((item) => item.remainingMinor > 0n);
   const paidInstallments = looseInstallments.filter((item) => item.remainingMinor <= 0n);
+  if (legal) {
+    const nothing = !state.offers.length && !looseInstallments.length && !state.receiptsTotal;
+    if (nothing) return <section className="flex flex-col gap-4 border border-ink bg-card p-6">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight">Още няма хонорар по това дело.</h2>
+        <p className="mt-1 max-w-xl text-sm text-muted-foreground">Изпратете предложение за хонорар, което клиентът приема от личния си линк. Ако сте се разбрали на хартия, запишете вноските на ръка.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {newOfferHref ? <Link href={newOfferHref} className="inline-flex h-10 items-center gap-1.5 bg-primary px-4 text-sm font-medium text-primary-foreground">Изпрати предложение за хонорар</Link> : null}
+        {addProjectInstallment}
+      </div>
+    </section>;
+    return <div className="flex flex-col gap-8">
+      <div className="grid border border-ink bg-card sm:grid-cols-3">
+        {[
+          ["Договорено", state.contractMinor > 0n ? formatCents(state.contractMinor, state.currency) : "—"],
+          ["Платено", formatCents(state.paidMinor, state.currency)],
+          [state.remainingMinor < 0n ? "Надплатено" : "Остава", state.contractMinor > 0n ? formatCents(state.remainingMinor < 0n ? -state.remainingMinor : state.remainingMinor, state.currency) : "—"],
+        ].map(([label, value]) => <div key={label} className="border-b border-ink p-4 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0">
+          <p className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">{label}</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+        </div>)}
+      </div>
+      {looseReceipts.length || state.unassigned.receiptsCount ? <section className="flex flex-col gap-3">
+        <SectionHeader title="Плащания, които още не са към предложение" description="Свържете ги с предложението, за да влязат в сметката му." />
+        <ReceiptsTable projectId={projectId} state={state} receipts={looseReceipts} disputes={inbox.disputes} canRecord={canRecord} />
+      </section> : null}
+      <section className="flex flex-col gap-3">
+        <SectionHeader
+          title="Вноски и плащания"
+          description="Какво трябва да плати клиентът и какво вече е платил."
+          action={<div className="flex flex-wrap gap-2">{addProjectInstallment}{canRecord && (moneyOffers.length || looseInstallments.length) ? <RecordPaymentDialog projectId={projectId} offerOptions={offerOptions} remaining={offers.length || looseInstallments.length ? { cents: Number(state.remainingMinor), currency: state.currency } : undefined} installments={state.installments.filter((item) => item.remainingMinor > 0n).map((item) => ({ id: item.id, title: item.title, offerLabel: several && item.offerId ? documentCode("offer", state.offers.find((offer) => offer.id === item.offerId)?.sequenceNumber ?? 0) : null }))} /> : null}</div>}
+        />
+        {offers.length ? <div className="grid gap-3 sm:grid-cols-2">
+          {offers.map((offer) => <OfferRow key={offer.id} offer={offer} href={offerHref(offer, "payments")}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted-foreground">Платено <span className="font-medium text-foreground tabular-nums">{formatCents(offer.paidMinor, offer.currency)}</span></span>
+              <span className="text-muted-foreground">от <span className="font-medium text-foreground tabular-nums">{formatCents(offer.contractMinor, offer.currency)}</span></span>
+            </div>
+            <PaidBar paidMinor={offer.paidMinor} contractMinor={offer.contractMinor} />
+          </OfferRow>)}
+        </div> : null}
+        {openInstallments.length ? <DataTable label="Вноски" columns={installmentColumns} rows={openInstallments.map(installmentRow)} /> : null}
+        {paidInstallments.length ? <FinishedGroup label="Платени вноски" count={paidInstallments.length}>
+          <DataTable label="Платени вноски" columns={installmentColumns} rows={paidInstallments.map(installmentRow)} />
+        </FinishedGroup> : null}
+        {state.receipts.length ? <ReceiptsTable projectId={projectId} state={state} receipts={state.receipts} disputes={inbox.disputes} canRecord={false} showOffer footer={allReceiptsHref ? <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p className="text-muted-foreground">Последните {state.receipts.length} от {state.receiptsTotal} плащания</p>
+          <Link href={allReceiptsHref} className="font-medium text-blue underline">Всички плащания</Link>
+        </div> : undefined} /> : <p className="text-sm text-muted-foreground">Още няма получени плащания.</p>}
+      </section>
+    </div>;
+  }
   return <div className="flex flex-col gap-8">
     {/* What waits for an action comes first. */}
     {looseReceipts.length || state.unassigned.receiptsCount ? <section className="flex flex-col gap-3">

@@ -462,5 +462,5 @@ export async function revokeFeedAction(): Promise<ActionResult> {
         ),
       );
     revalidatePath("/app/calendar");
-  }, "Абонаментът не беше спрян.");
+  }, "Календарът не беше изключен.");
 }

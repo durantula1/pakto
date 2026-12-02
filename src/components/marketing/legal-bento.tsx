@@ -176,10 +176,10 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-c3">
           <span className="lb-n">
-            <span>06 · Абонамент</span>
+            <span>06 · Свързване</span>
           </span>
           <h3>Заседанията и в телефона Ви.</h3>
-          <p>Абонирате календара си в Google или Apple с един личен линк.</p>
+          <p>Свързвате Google или Apple Календар с едно натискане.</p>
           <div className="lb-viz lb-sub" aria-hidden="true">
             <span>Google</span>
             <span>Apple</span>

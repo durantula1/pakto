@@ -255,7 +255,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           </Suspense>
           {feesTogether ? <>
             <PaymentClaimsBlock projectId={projectId} claims={pendingClaims} canResolve={canRecordPayments} />
-            <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} legal />
+            <ProjectPaymentsSummary state={state} projectId={projectId} canRecord={canRecordPayments} today={today} inbox={inbox} allReceiptsHref={allReceiptsHref} legal newOfferHref={canOffer ? `/app/offers/new?projectId=${project.id}` : null} />
           </> : null}
         </TabsContent> : null}
         <TabsContent id="work" className="flex flex-col gap-8 pt-5">
@@ -318,6 +318,11 @@ function loadProjectDocuments(context: TenantContext, projectId: string, offersP
 async function ProjectDocuments({ documents, path, legal = false }: { documents: ReturnType<typeof loadProjectDocuments>; path: string; legal?: boolean }) {
   const { offersTotal, changesTotal, offersCurrent, changesCurrent, offers, changes } = await documents;
   const params = { tab: "documents", offersPage: offersCurrent > 1 ? String(offersCurrent) : undefined, changesPage: changesCurrent > 1 ? String(changesCurrent) : undefined };
+  // A law firm sees only the lists that hold something; an empty case gets one block below.
+  if (legal) return <>
+    {offersTotal ? <DocumentTable label="Предложения за хонорар" empty="" rows={offers} pagination={<ListPagination path={path} params={params} page={offersCurrent} total={offersTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="offersPage" />} /> : null}
+    {changesTotal ? <DocumentTable label="Допълнения" empty="" rows={changes} pagination={<ListPagination path={path} params={params} page={changesCurrent} total={changesTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="changesPage" />} /> : null}
+  </>;
   return <>
     <DocumentTable label={legal ? "Предложения за хонорар" : "Оферти"} empty={legal ? "Изпрати предложение за хонорар по това дело." : "Започни с оферта за този проект."} rows={offers} pagination={<ListPagination path={path} params={params} page={offersCurrent} total={offersTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="offersPage" />} />
     <DocumentTable label={legal ? "Допълнения" : "Промени"} empty={legal ? "Допълнение (нова инстанция, нова задача) се добавя след прието предложение." : "Промяна се появява след одобрена оферта."} rows={changes} pagination={<ListPagination path={path} params={params} page={changesCurrent} total={changesTotal} pageSize={DOCUMENTS_PAGE_SIZE} pageParam="changesPage" />} />
