@@ -46,7 +46,7 @@ export function OutreachPanel({
       label: "Върнати",
       value: `${overview.bounced} · ${(overview.bounceShare * 100).toFixed(1)}%`,
       className:
-        overview.bounceShare > 0.03 ? "bg-late-tint text-late" : undefined,
+        overview.bounceShare > 0.08 ? "bg-late-tint text-late" : undefined,
     },
     { label: "Отписани", value: String(overview.unsub) },
     { label: "Днес", value: `${overview.today} / ${campaign.dailyLimit}` },

@@ -10,7 +10,7 @@ import { getServerEnvironment } from "@/lib/env/server";
 type Campaign = typeof outreachCampaigns.$inferSelect;
 
 /** Over this share of returned letters (after at least MIN_SENT sent) the campaign stops by itself. */
-const MAX_BOUNCE_SHARE = 0.03;
+const MAX_BOUNCE_SHARE = 0.08;
 const MIN_SENT = 100;
 /** A claimed address still `sending` after this long belongs to a crashed run and goes back to the queue. */
 const CLAIM_MINUTES = 10;
@@ -83,7 +83,7 @@ export async function enforceBounceLimit(campaign: Campaign) {
   if (total >= MIN_SENT && share > MAX_BOUNCE_SHARE) {
     await pauseCampaign(
       campaign.id,
-      `Върнатите писма са ${(share * 100).toFixed(1)}% от изпратените (над 3%). Провери списъка, преди да пуснеш отново.`,
+      `Върнатите писма са ${(share * 100).toFixed(1)}% от изпратените (над 8%). Провери списъка, преди да пуснеш отново.`,
     );
     return true;
   }
