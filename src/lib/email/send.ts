@@ -7,6 +7,7 @@ import { getDatabase } from "@/db";
 import { emailOutbox } from "@/db/schema";
 import { PAKTO_LOGO_PNG_BASE64 } from "@/lib/email/logo";
 import { getServerEnvironment } from "@/lib/env/server";
+import { outreachSentLast24h } from "@/modules/outreach/send";
 
 type Attachment = { filename: string; content: Buffer; contentId?: string };
 
@@ -221,7 +222,8 @@ async function nearDailyLimit() {
       ),
     );
   // 10% stays free for codes, links and invites, which are never held back.
-  return (row?.count ?? 0) >= Math.floor(limit * 0.9);
+  // The campaign's letters leave through the same mailbox, so they count against the same 24 hours.
+  return (row?.count ?? 0) + (await outreachSentLast24h()) >= Math.floor(limit * 0.9);
 }
 
 /** Bookkeeping must not turn a delivered email into an error for the caller. */

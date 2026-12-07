@@ -2,12 +2,12 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
-/** The admin's two pages: the metrics and the feature requests. */
+/** The admin's pages: the metrics, the feature requests and the email campaign. */
 export function AdminTabs({
   active,
   newRequests,
 }: {
-  active: "overview" | "requests";
+  active: "overview" | "requests" | "outreach";
   newRequests?: number;
 }) {
   const tabs = [
@@ -17,6 +17,7 @@ export function AdminTabs({
       href: "/app/admin/requests",
       label: "Заявки за функции",
     },
+    { key: "outreach", href: "/app/admin/outreach", label: "Кампания" },
   ] as const;
   return (
     <nav aria-label="Админ" className="flex border-b border-ink">
