@@ -2058,3 +2058,71 @@ export const projectDocuments = appSchema.table(
       .where(sql`${table.deletedAt} is null`),
   ],
 );
+
+export type OutreachRecipientStatus =
+  | "pending"
+  | "sending"
+  | "sent"
+  | "bounced"
+  | "unsub"
+  | "skipped_invalid";
+
+/** A cold email campaign run from /app/admin/outreach (src/modules/outreach). */
+export const outreachCampaigns = appSchema.table("outreach_campaigns", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  status: text("status", { enum: ["paused", "running"] })
+    .notNull()
+    .default("paused"),
+  dailyLimit: integer("daily_limit").notNull().default(500),
+  windowStartHour: integer("window_start_hour").notNull().default(9),
+  windowEndHour: integer("window_end_hour").notNull().default(18),
+  stopReason: text("stop_reason"),
+  lastTickAt: timestamp("last_tick_at", { withTimezone: true }),
+  lastCheckAt: timestamp("last_check_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const outreachRecipients = appSchema.table(
+  "outreach_recipients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => outreachCampaigns.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    name: text("name").notNull().default(""),
+    email: text("email").notNull(),
+    status: text("status")
+      .$type<OutreachRecipientStatus>()
+      .notNull()
+      .default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("outreach_recipients_campaign_id_email_key").on(
+      table.campaignId,
+      table.email,
+    ),
+    index("outreach_recipients_next_idx")
+      .on(table.campaignId, table.position)
+      .where(sql`${table.status} = 'pending'`),
+    index("outreach_recipients_sent_idx")
+      .on(table.campaignId, table.sentAt)
+      .where(sql`${table.sentAt} is not null`),
+  ],
+);

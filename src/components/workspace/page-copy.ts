@@ -68,6 +68,10 @@ export const workspacePageCopy: Record<
     title: "Заявки за функции",
     description: "Всички заявки от всички фирми.",
   },
+  adminOutreach: {
+    title: "Кампания",
+    description: "Писмата до адвокатите: пускане, дневен лимит и кой е отговорил.",
+  },
   newChange: {
     title: "Нова промяна",
     description:
@@ -95,7 +99,8 @@ export type WorkspacePage =
   | "newOffer"
   | "newChange"
   | "requests"
-  | "adminRequests";
+  | "adminRequests"
+  | "adminOutreach";
 
 /** The titles that change with the firm's words (src/lib/terms.ts); the rest stay as above. */
 export function pageCopyFor(page: WorkspacePage, terms: Terms) {
