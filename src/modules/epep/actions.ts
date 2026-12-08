@@ -15,13 +15,15 @@ import {
   projects,
 } from "@/db/schema";
 import { attempt, type ActionResult } from "@/lib/action-result";
-import { requireProjectCapability } from "@/lib/authz/project-access";
+import {
+  requirePermission,
+  requireProjectCapability,
+} from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { EpepError } from "@/modules/epep/client";
 import { findCase, getLookupLists, syncProceeding } from "@/modules/epep/sync";
 
-const linkSchema = z.object({
-  proceedingId: z.uuid(),
+const searchSchema = z.object({
   courtId: z.coerce.number().int().positive("Избери съд."),
   caseKindId: z.coerce.number().int().positive("Избери вид дело."),
   regNumber: z.coerce
@@ -35,6 +37,7 @@ const linkSchema = z.object({
     .min(2000, "Въведи година, например 2026.")
     .max(2100),
 });
+const linkSchema = searchSchema.extend({ proceedingId: z.uuid() });
 
 async function ownProceeding(proceedingId: string) {
   const context = await requireTenantContext();
@@ -93,8 +96,17 @@ export async function previewEpepCaseAction(
 ): Promise<ActionResult & { preview?: EpepPreview }> {
   let preview: EpepPreview | undefined;
   const result = await attempt(async () => {
-    const data = linkSchema.parse(Object.fromEntries(formData));
-    await ownProceeding(data.proceedingId);
+    const data = searchSchema
+      .extend({ proceedingId: z.union([z.literal(""), z.uuid()]).optional() })
+      .parse(Object.fromEntries(formData));
+    if (data.proceedingId) await ownProceeding(data.proceedingId);
+    else {
+      // From the new-case form: no proceeding yet, only a law firm that may create cases.
+      const context = await requireTenantContext();
+      if (context.features.vertical !== "legal")
+        throw new Error("Свързването с ЕПЕП е за адвокатски кантори.");
+      await requirePermission(context, "projects.create");
+    }
     const found = await findCase(data);
     if (!found)
       throw new Error(
