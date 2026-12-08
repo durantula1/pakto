@@ -46,7 +46,12 @@ export default async function ProjectsPage({
         page="projects"
         actions={
           can(context, "projects.create") ? (
-            <NewProjectSheet defaultOpen={params.new === "1"} />
+            <div className="flex flex-wrap gap-2">
+              {context.features.vertical === "legal" ? (
+                <NewProjectSheet label="Импорт от ЕПЕП" />
+              ) : null}
+              <NewProjectSheet defaultOpen={params.new === "1"} />
+            </div>
           ) : null
         }
       />

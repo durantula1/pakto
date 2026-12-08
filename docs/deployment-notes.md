@@ -46,6 +46,7 @@ Pakto работи на собствен VPS в Hostinger (KVM 2, Ubuntu 24.04, 
 | `BETTER_AUTH_SECRET` | app | Подписва сесиите на служителите. Смяната изкарва всички служители. Локално може да липсва (извежда се от `PORTAL_LINK_SECRET`). |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | app | „Продължи с Google“ при вход и регистрация. От Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application). Authorized JavaScript origin: `https://pakto.net`; Authorized redirect URI: `https://pakto.net/api/auth/callback/google` (локално и `http://localhost:3000/api/auth/callback/google`). Без двата ключа бутонът не се показва. Четат се при старт на контейнера. |
 | `CRON_SECRET` | app + cron | Bearer токенът за `/api/cron/*`, поне 16 знака. |
+| `EPEP_BASE_URL` | app | По избор. Адресът на справката на ЕПЕП, по подразбиране `https://ecase.justice.bg`. |
 | `CRON_DAILY_JOBS` | cron | `on` по подразбиране; `off` спира `purge-accounts`, `offer-reminders` и `calendar` (опашката с писма продължава). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | app | `smtp.hostinger.com`, `465`, `info@pakto.net`, паролата на кутията от hPanel → Emails. Локално: Mailpit (`127.0.0.1`, `1025`, без потребител). |
 | `EMAIL_FROM` | app | `Pakto <info@pakto.net>`; трябва да е същата кутия като `SMTP_USER`, иначе Hostinger отказва писмото. |
@@ -70,6 +71,7 @@ Pakto работи на собствен VPS в Hostinger (KVM 2, Ubuntu 24.04, 
 | всяка минута | `/api/cron/calendar` | Напомнянията за събития от календара (до отговорника, екипа или клиента). Закъснели с над 3 часа се пропускат. |
 | 03:00 | `/api/cron/purge-accounts` | Изтрива профили след гратисния период. |
 | 07:00 | `/api/cron/offer-reminders` | Напомняния, изтичане на оферти и дневното писмо до клиентите за графика. |
+| 07:10 и 13:10 | `/api/cron/epep` | Чете от публичната справка на ЕПЕП (ecase.justice.bg) заседанията и актовете на свързаните производства (до 100 за път, една заявка в секунда, пуска се във фонов процес). Нови заседания влизат в календара, нов акт или преместено заседание дава известие. След 6 неуспеха подред производството чака ръчно „Обнови“. Няма нужда от ключ или пароли. |
 | 07:30 | `/api/cron/calendar?digest=1` | Сутрешният имейл „Днес и утре“ (пон.–пет.) до хората от фирми с включен календар и сутрешен имейл. |
 
 Нова cron задача: ред в `loop.sh` и ред тук.

@@ -18,6 +18,12 @@ import {
   segmentClassName,
   segmentGroupClassName,
 } from "@/components/workspace/segmented";
+import {
+  EpepFinder,
+  EpepFoundCard,
+  type EpepFound,
+} from "@/components/cases/epep-finder";
+import { caseKindFor } from "@/modules/epep/kinds";
 import { ClientCombobox } from "@/components/clients/client-combobox";
 import type { ClientOption } from "@/modules/clients/queries";
 import { createProjectAction } from "@/modules/projects/actions";
@@ -36,188 +42,275 @@ export function NewProjectForm({
     defaultClient ? "existing" : "new",
   );
   const legal = useVertical() === "legal";
-  return (
-    <ActionForm
-      action={createProjectAction}
-      success={legal ? "Делото е създадено" : "Проектът е създаден"}
-      redirects
-      className="grid gap-5"
-    >
-      <Field>
-        <FieldLabel htmlFor="project-name">
-          {legal ? "Име на делото" : "Име на проекта"}
-        </FieldLabel>
-        <Input
-          id="project-name"
-          name="name"
-          required
-          autoFocus
-          className="h-11"
-          placeholder={legal ? "Колева / развод" : "Апартамент Иванови"}
-        />
-      </Field>
-      {legal ? (
-        <>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="case-court">Съд или орган</FieldLabel>
-              <Input
-                id="case-court"
-                name="court"
-                className="h-11"
-                placeholder="СРС"
-                maxLength={120}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="case-number">Номер на делото</FieldLabel>
-              <Input
-                id="case-number"
-                name="caseNumber"
-                className="h-11"
-                placeholder="гр.д. 2210/2026"
-                maxLength={60}
-              />
-            </Field>
-          </div>
-          <FieldDescription className="-mt-3">
-            По желание. Ако делото още не е заведено, ги добавяш по-късно.
-          </FieldDescription>
-          <Field>
-            <FieldLabel htmlFor="case-kind">Вид</FieldLabel>
-            <FormSelect
-              id="case-kind"
-              name="caseKind"
-              aria-label="Вид"
-              defaultValue="civil"
-              className="h-11"
-              options={[
-                { value: "civil", label: "Гражданско" },
-                { value: "commercial", label: "Търговско" },
-                { value: "administrative", label: "Административно" },
-                { value: "criminal", label: "Наказателно" },
-                { value: "enforcement", label: "Изпълнително" },
-                { value: "advice", label: "Консултация" },
-              ]}
-            />
-          </Field>
-        </>
-      ) : (
-        <Field>
-          <FieldLabel htmlFor="project-address">Адрес</FieldLabel>
-          <Input
-            id="project-address"
-            name="siteAddress"
-            required
-            className="h-11"
-            placeholder="гр. София, ул. …"
-          />
-        </Field>
-      )}
-      <Field>
-        <FieldLabel htmlFor="project-reference">Вътрешен номер</FieldLabel>
-        <Input
-          id="project-reference"
-          name="reference"
-          className="h-11"
-          placeholder={legal ? "К-2026-014" : "OBJ-2026-04"}
-        />
-        <FieldDescription>
-          По желание. Твой вътрешен номер или код.
-        </FieldDescription>
-      </Field>
-
-      <div className="border-t pt-5">
-        <p className="font-medium">{legal ? "Клиент" : "Одобряващ"}</p>
+  // A law firm starts from ЕПЕП: the case found there fills court, number and kind and is linked on creation.
+  const [manual, setManual] = useState(false);
+  const [found, setFound] = useState<EpepFound | null>(null);
+  const [name, setName] = useState("");
+  const [caseKind, setCaseKind] = useState("civil");
+  function use(next: EpepFound | null) {
+    setFound(next);
+    if (!next) return;
+    setCaseKind(caseKindFor(next.preview.kind));
+    setName(
+      (current) => current || `${next.preview.kind} № ${next.preview.number}`,
+    );
+  }
+  const epepBlock = legal ? (
+    <section className="grid gap-3 border border-ink p-4">
+      <div>
+        <p className="font-semibold">Импорт от ЕПЕП</p>
         <p className="text-sm text-muted-foreground">
-          {legal
-            ? "Получава личен линк към делото, без да създава профил."
-            : "Получава защитен линк към офертите, без да създава профил."}
+          Намери делото по съд и номер: Pakto попълва данните, а заседанията и
+          актовете влизат в календара.
         </p>
       </div>
-      <div
-        role="radiogroup"
-        aria-label="Клиент"
-        className={segmentGroupClassName}
-      >
-        <label className={segmentClassName}>
-          <input
-            type="radio"
-            name="clientMode"
-            value="new"
-            checked={mode === "new"}
-            onChange={() => setMode("new")}
-            aria-label="Нов клиент"
-            className="sr-only"
-          />
-          Нов клиент
-        </label>
-        <label className={segmentClassName}>
-          <input
-            type="radio"
-            name="clientMode"
-            value="existing"
-            checked={mode === "existing"}
-            onChange={() => setMode("existing")}
-            aria-label="Съществуващ клиент"
-            className="sr-only"
-          />
-          Съществуващ клиент
-        </label>
-      </div>
-      {mode === "existing" ? (
-        <Field>
-          <FieldLabel htmlFor="client-id">Клиент</FieldLabel>
-          <ClientCombobox
-            name="clientId"
-            id="client-id"
-            defaultValue={defaultClient}
-            isRequired
-          />
-          <FieldDescription>
-            Данните му се попълват от картата на клиента.
-          </FieldDescription>
-        </Field>
+      {found ? (
+        <>
+          <EpepFoundCard found={found} />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 w-fit"
+            onPress={() => setFound(null)}
+          >
+            Търси друго дело
+          </Button>
+        </>
+      ) : manual ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-9 w-fit"
+          onPress={() => setManual(false)}
+        >
+          Търси в ЕПЕП
+        </Button>
       ) : (
         <>
-          <Field>
-            <FieldLabel htmlFor="contact-name">Име</FieldLabel>
-            <Input
-              id="contact-name"
-              name="contactName"
-              required
-              autoComplete="off"
-              className="h-11"
-            />
-          </Field>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="contact-email">Имейл</FieldLabel>
-              <Input
-                id="contact-email"
-                name="contactEmail"
-                type="email"
-                autoComplete="off"
-                className="h-11"
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="contact-phone">Телефон</FieldLabel>
-              <Input
-                id="contact-phone"
-                name="contactPhone"
-                type="tel"
-                autoComplete="off"
-                className="h-11"
-              />
-            </Field>
-          </div>
+          <EpepFinder onFound={use} submitLabel="Намери делото" />
+          <button
+            type="button"
+            className="w-fit text-sm underline underline-offset-2"
+            onClick={() => setManual(true)}
+          >
+            Въвеждам ръчно, без ЕПЕП
+          </button>
         </>
       )}
-      <ActionSubmit className="h-11">
-        {legal ? "Създай делото" : "Създай проекта"}
-      </ActionSubmit>
-    </ActionForm>
+    </section>
+  ) : null;
+  return (
+    <div className="grid gap-5">
+      {epepBlock}
+      <ActionForm
+        action={createProjectAction}
+        success={legal ? "Делото е създадено" : "Проектът е създаден"}
+        redirects
+        className="grid gap-5"
+      >
+        <Field>
+          <FieldLabel htmlFor="project-name">
+            {legal ? "Име на делото" : "Име на проекта"}
+          </FieldLabel>
+          <Input
+            id="project-name"
+            name="name"
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className="h-11"
+            placeholder={legal ? "Колева / развод" : "Апартамент Иванови"}
+          />
+        </Field>
+        {found ? (
+          <>
+            <input
+              type="hidden"
+              name="epepCourtId"
+              value={found.query.courtId}
+            />
+            <input
+              type="hidden"
+              name="epepCaseKindId"
+              value={found.query.caseKindId}
+            />
+            <input
+              type="hidden"
+              name="epepRegNumber"
+              value={found.query.regNumber}
+            />
+            <input
+              type="hidden"
+              name="epepRegYear"
+              value={found.query.regYear}
+            />
+            <input type="hidden" name="caseKind" value={caseKind} />
+          </>
+        ) : null}
+        {legal && !found ? (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="case-court">Съд или орган</FieldLabel>
+                <Input
+                  id="case-court"
+                  name="court"
+                  className="h-11"
+                  placeholder="СРС"
+                  maxLength={120}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="case-number">Номер на делото</FieldLabel>
+                <Input
+                  id="case-number"
+                  name="caseNumber"
+                  className="h-11"
+                  placeholder="гр.д. 2210/2026"
+                  maxLength={60}
+                />
+              </Field>
+            </div>
+            <FieldDescription className="-mt-3">
+              По желание. Ако делото още не е заведено, ги добавяш по-късно.
+            </FieldDescription>
+            <Field>
+              <FieldLabel htmlFor="case-kind">Вид</FieldLabel>
+              <FormSelect
+                id="case-kind"
+                name="caseKind"
+                aria-label="Вид"
+                value={caseKind}
+                onChange={setCaseKind}
+                className="h-11"
+                options={[
+                  { value: "civil", label: "Гражданско" },
+                  { value: "commercial", label: "Търговско" },
+                  { value: "administrative", label: "Административно" },
+                  { value: "criminal", label: "Наказателно" },
+                  { value: "enforcement", label: "Изпълнително" },
+                  { value: "advice", label: "Консултация" },
+                ]}
+              />
+            </Field>
+          </>
+        ) : (
+          <Field>
+            <FieldLabel htmlFor="project-address">Адрес</FieldLabel>
+            <Input
+              id="project-address"
+              name="siteAddress"
+              required
+              className="h-11"
+              placeholder="гр. София, ул. …"
+            />
+          </Field>
+        )}
+        <Field>
+          <FieldLabel htmlFor="project-reference">Вътрешен номер</FieldLabel>
+          <Input
+            id="project-reference"
+            name="reference"
+            className="h-11"
+            placeholder={legal ? "К-2026-014" : "OBJ-2026-04"}
+          />
+          <FieldDescription>
+            По желание. Твой вътрешен номер или код.
+          </FieldDescription>
+        </Field>
+
+        <div className="border-t pt-5">
+          <p className="font-medium">{legal ? "Клиент" : "Одобряващ"}</p>
+          <p className="text-sm text-muted-foreground">
+            {legal
+              ? "Получава личен линк към делото, без да създава профил."
+              : "Получава защитен линк към офертите, без да създава профил."}
+          </p>
+        </div>
+        <div
+          role="radiogroup"
+          aria-label="Клиент"
+          className={segmentGroupClassName}
+        >
+          <label className={segmentClassName}>
+            <input
+              type="radio"
+              name="clientMode"
+              value="new"
+              checked={mode === "new"}
+              onChange={() => setMode("new")}
+              aria-label="Нов клиент"
+              className="sr-only"
+            />
+            Нов клиент
+          </label>
+          <label className={segmentClassName}>
+            <input
+              type="radio"
+              name="clientMode"
+              value="existing"
+              checked={mode === "existing"}
+              onChange={() => setMode("existing")}
+              aria-label="Съществуващ клиент"
+              className="sr-only"
+            />
+            Съществуващ клиент
+          </label>
+        </div>
+        {mode === "existing" ? (
+          <Field>
+            <FieldLabel htmlFor="client-id">Клиент</FieldLabel>
+            <ClientCombobox
+              name="clientId"
+              id="client-id"
+              defaultValue={defaultClient}
+              isRequired
+            />
+            <FieldDescription>
+              Данните му се попълват от картата на клиента.
+            </FieldDescription>
+          </Field>
+        ) : (
+          <>
+            <Field>
+              <FieldLabel htmlFor="contact-name">Име</FieldLabel>
+              <Input
+                id="contact-name"
+                name="contactName"
+                required
+                autoComplete="off"
+                className="h-11"
+              />
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="contact-email">Имейл</FieldLabel>
+                <Input
+                  id="contact-email"
+                  name="contactEmail"
+                  type="email"
+                  autoComplete="off"
+                  className="h-11"
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="contact-phone">Телефон</FieldLabel>
+                <Input
+                  id="contact-phone"
+                  name="contactPhone"
+                  type="tel"
+                  autoComplete="off"
+                  className="h-11"
+                />
+              </Field>
+            </div>
+          </>
+        )}
+        <ActionSubmit className="h-11">
+          {legal ? "Създай делото" : "Създай проекта"}
+        </ActionSubmit>
+      </ActionForm>
+    </div>
   );
 }
 
