@@ -632,6 +632,7 @@ export default async function ProjectPage({
                 epep: {
                   linked: item.epepLinked,
                   judge: item.epepJudge,
+                  gid: item.epepGid,
                   syncedAt: item.epepSyncedAt
                     ? dateWithTime.format(item.epepSyncedAt)
                     : null,

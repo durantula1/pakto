@@ -25,6 +25,7 @@ export type EpepActView = {
 export type EpepView = {
   linked: boolean;
   judge: string | null;
+  gid: string | null;
   syncedAt: string | null;
   error: string | null;
   failures: number;
@@ -108,6 +109,16 @@ export function EpepLink({
               </li>
             ))}
           </ul>
+        ) : null}
+        {epep.gid ? (
+          <a
+            href={`https://ecase.justice.bg/Case/CaseDetail/${epep.gid}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-fit font-medium underline underline-offset-2"
+          >
+            Отвори делото в ЕПЕП ↗
+          </a>
         ) : null}
         {canManage ? (
           <div className="flex flex-wrap gap-2">
