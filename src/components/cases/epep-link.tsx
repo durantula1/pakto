@@ -211,6 +211,7 @@ export function EpepLink({
             return result;
           }}
           success="Делото е намерено"
+          redirects
           className="grid gap-3 sm:grid-cols-2"
         >
           <input type="hidden" name="proceedingId" value={proceedingId} />
