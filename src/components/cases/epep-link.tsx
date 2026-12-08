@@ -159,6 +159,7 @@ export function EpepLink({
         )
       ) : preview ? (
         <ActionForm
+          key="link"
           action={linkEpepCaseAction}
           success="Делото е свързано"
           onSuccess={() => setOpen(false)}
@@ -205,6 +206,7 @@ export function EpepLink({
         </ActionForm>
       ) : (
         <ActionForm
+          key="search"
           action={async (data) => {
             const result = await previewEpepCaseAction(data);
             if (result.preview) setPreview(result.preview);
