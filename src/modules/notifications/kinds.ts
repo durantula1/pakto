@@ -34,7 +34,7 @@ export const categoryRules: Record<
       "acceptance_issues",
       "choice_answered",
     ],
-    prefixes: ["contact_", "portal_"],
+    prefixes: ["contact_", "portal_", "epep_"],
   },
   team: {
     exact: ["permissions_changed"],

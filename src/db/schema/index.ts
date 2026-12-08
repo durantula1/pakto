@@ -1887,12 +1887,92 @@ export const caseProceedings = appSchema.table(
       .$type<ProceedingStatus>()
       .notNull()
       .default("pending"),
+    /** The link to the case in ЕПЕП's public lookup (court, kind, number and year find it there). */
+    epepCourtId: integer("epep_court_id"),
+    epepCaseKindId: integer("epep_case_kind_id"),
+    epepRegNumber: integer("epep_reg_number"),
+    epepRegYear: integer("epep_reg_year"),
+    epepGid: uuid("epep_gid"),
+    epepJudge: text("epep_judge"),
+    epepLinkedBy: uuid("epep_linked_by"),
+    epepSyncedAt: timestamp("epep_synced_at", { withTimezone: true }),
+    epepSyncError: text("epep_sync_error"),
+    epepFailCount: integer("epep_fail_count").notNull().default(0),
     ...timestamps,
   },
   (table) => [
     index("case_proceedings_project_idx").on(table.projectId, table.position),
   ],
 );
+
+export const epepHearings = appSchema.table(
+  "epep_hearings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    proceedingId: uuid("proceeding_id")
+      .notNull()
+      .references(() => caseProceedings.id, { onDelete: "cascade" }),
+    epepGid: uuid("epep_gid").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    hearingType: text("hearing_type"),
+    result: text("result"),
+    isCanceled: boolean("is_canceled").notNull().default(false),
+    courtRoom: text("court_room"),
+    calendarEventId: uuid("calendar_event_id").references(
+      (): AnyPgColumn => calendarEvents.id,
+      { onDelete: "set null" },
+    ),
+    ...timestamps,
+  },
+  (table) => [unique().on(table.proceedingId, table.epepGid)],
+);
+
+export const epepActs = appSchema.table(
+  "epep_acts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    proceedingId: uuid("proceeding_id")
+      .notNull()
+      .references(() => caseProceedings.id, { onDelete: "cascade" }),
+    epepGid: uuid("epep_gid").notNull(),
+    kind: text("kind"),
+    number: text("number"),
+    signedOn: date("signed_on"),
+    inPowerOn: date("in_power_on"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique().on(table.proceedingId, table.epepGid),
+    index("epep_acts_proceeding_idx").on(
+      table.proceedingId,
+      table.signedOn.desc(),
+    ),
+  ],
+);
+
+export const epepCourts = appSchema.table("epep_courts", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull(),
+  refreshedAt: timestamp("refreshed_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const epepCaseKinds = appSchema.table("epep_case_kinds", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull(),
+  refreshedAt: timestamp("refreshed_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 export const caseDetails = appSchema.table("case_details", {
   projectId: uuid("project_id")
@@ -2060,12 +2140,7 @@ export const projectDocuments = appSchema.table(
 );
 
 export type OutreachRecipientStatus =
-  | "pending"
-  | "sending"
-  | "sent"
-  | "bounced"
-  | "unsub"
-  | "skipped_invalid";
+  "pending" | "sending" | "sent" | "bounced" | "unsub" | "skipped_invalid";
 
 /** A cold email campaign run from /app/admin/outreach (src/modules/outreach). */
 export const outreachCampaigns = appSchema.table("outreach_campaigns", {

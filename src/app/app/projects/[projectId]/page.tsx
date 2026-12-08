@@ -627,7 +627,27 @@ export default async function ProjectPage({
             <CaseFile
               projectId={projectId}
               caseKind={caseFile.caseKind}
-              proceedings={caseFile.proceedings}
+              proceedings={caseFile.proceedings.map((item) => ({
+                ...item,
+                epep: {
+                  linked: item.epepLinked,
+                  judge: item.epepJudge,
+                  syncedAt: item.epepSyncedAt
+                    ? dateWithTime.format(item.epepSyncedAt)
+                    : null,
+                  error: item.epepSyncError,
+                  failures: item.epepFailCount,
+                  acts: item.acts.map(
+                    ({ id, kind, number, signedOn, inPowerOn }) => ({
+                      id,
+                      kind,
+                      number,
+                      signedOn,
+                      inPowerOn,
+                    }),
+                  ),
+                },
+              }))}
               events={caseEvents.map(toEventView)}
               options={eventOptions}
               canManage={canSend && project.status !== "archived"}

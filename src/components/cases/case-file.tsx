@@ -13,6 +13,7 @@ import {
   type EventView,
 } from "@/components/calendar/event-sheet";
 import { DeadlineCalculator } from "@/components/cases/deadline-calculator";
+import { EpepLink, type EpepView } from "@/components/cases/epep-link";
 import type {
   CaseKind,
   ProceedingInstance,
@@ -39,6 +40,7 @@ export type ProceedingView = {
   caseNumber: string | null;
   panel: string | null;
   status: ProceedingStatus;
+  epep: EpepView;
 };
 
 const instances = Object.keys(instanceLabels) as ProceedingInstance[];
@@ -434,6 +436,7 @@ function ProceedingRow({
           </Button>
         ) : null}
       </div>
+      <EpepLink proceedingId={item.id} epep={item.epep} canManage={canManage} />
     </li>
   );
 }
