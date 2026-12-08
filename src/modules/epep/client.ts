@@ -197,6 +197,20 @@ export const listActs = (gid: string) =>
 
 export type EpepOption = { id: number; name: string };
 
+/** The portal writes the names as HTML entities (&#x41E; or &amp;); the form needs the plain letters. */
+export function decodeEntities(value: string) {
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
+      String.fromCodePoint(parseInt(hex, 16)),
+    )
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
 function options(html: string, field: string): EpepOption[] {
   const select =
     new RegExp(
@@ -207,11 +221,7 @@ function options(html: string, field: string): EpepOption[] {
   for (const match of select.matchAll(
     /<option[^>]*value="(\d+)"[^>]*>([^<]*)<\/option>/gi,
   )) {
-    const name = match[2]!
-      .replace(/&amp;/g, "&")
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .trim();
+    const name = decodeEntities(match[2]!).trim();
     if (name) found.push({ id: Number(match[1]), name });
   }
   return found;
