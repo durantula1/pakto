@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-pnpm 11 on Node 24.19+. There is no test suite (see the testing preference in AGENTS.md).
+pnpm 11 on Node 24.19+. There is no test suite on purpose (AGENTS.md).
 
 ```bash
 pnpm dev            # next dev on :3000 (also the "dev" entry in .claude/launch.json)
@@ -27,7 +27,7 @@ Pakto (formerly MadeFlow) is a mobile-first pilot for agreed offers, change orde
 
 **Cloudflare sits in front of pakto.net** (DNS and proxy since 06.10.2026; pakto.io only redirects there). The proxy carries HTTP(S) only, so anything that SSHes to the server (the deploy workflow, `scripts/db-pull.sh`, a person) uses the VPS IP `187.7.64.36`, never `pakto.net`. Caddy takes the visitor's IP from `CF-Connecting-IP`, trusted only from Cloudflare's ranges (`deploy/Caddyfile`). Records for the site are Proxied, mail records DNS only; the dashboard settings, the rollback and what is still pending are in the Cloudflare part of `docs/deployment-notes.md`.
 
-`docs/architecture-decisions.md`, `docs/state-machines.md` and `docs/implementation-plan.md` hold the accepted design. `docs/deployment-notes.md` lists every env var, cron job and storage bucket for the Hostinger VPS deployment (not Vercel; `vercel.json` crons are only a reference). Update it whenever you add an env var, cron or bucket.
+`docs/architecture-decisions.md`, `docs/state-machines.md` and `docs/implementation-plan.md` hold the accepted design. `docs/deployment-notes.md` lists every env var, cron job and storage bucket for the Hostinger VPS deployment (not Vercel). Update it when you add an env var, cron or bucket, so the server setup stays reproducible.
 
 ## Architecture
 
@@ -36,7 +36,7 @@ Pakto (formerly MadeFlow) is a mobile-first pilot for agreed offers, change orde
 - _Staff_ sign in with Better Auth (`src/lib/auth/server.ts`, tables `app.auth_*`, bcrypt passwords, emails through `sendEmail`); `getSessionUser()` reads the session. `src/proxy.ts` (Next 16's replacement for middleware; it must sit next to `src/app`, a root `proxy.ts` is ignored) only checks that the session cookie exists for `/app`, `/onboarding` and `/welcome`; pages verify the session itself. Server code gets the caller through `requireTenantContext()` in `src/lib/authz/tenant-context.ts` (organization, role, permissions), then `requireProjectCapability()` (`project-access.ts`) and `can(member, "<permission>")` (`permissions.ts`).
 - _Clients_ never have an auth account. `/access/[token]` exchanges a bootstrap secret for an HttpOnly device session cookie scoped to one project (`src/modules/change-portal/session.ts`). Portal pages live under `/portal/[projectPublicId]`. Only SHA-256 hashes of tokens are stored (`src/lib/crypto/portal-token.ts`), and changing `PORTAL_LINK_SECRET` invalidates every client link.
 
-**Data access is server-only.** The browser never reads business tables directly. All reads and writes go through Drizzle (`getDatabase()` in `src/db/index.ts`, `postgres.js`, `server-only`). Every query must filter by `organizationId` from the tenant context. Files (attachments, signatures, logos) live on the server disk under `FILES_DIR` via `src/lib/storage/`: uploads go through a signed ticket to `PUT /api/uploads`, private files are served by routes that check access, logos by `/api/logos`.
+**Data access is server-only.** The browser never reads business tables directly. All reads and writes go through Drizzle (`getDatabase()` in `src/db/index.ts`, `postgres.js`, `server-only`). Every query filters by `organizationId` from the tenant context, because that is the only tenant isolation. Files (attachments, signatures, logos) live on the server disk under `FILES_DIR` via `src/lib/storage/`: uploads go through a signed ticket to `PUT /api/uploads`, private files are served by routes that check access, logos by `/api/logos`.
 
 **Domain modules** in `src/modules/<domain>/` are split by role:
 
@@ -54,12 +54,12 @@ The typefaces are Inter Tight (text, `--font-sans`) and IBM Plex Mono (labels, n
 
 ## Database and migrations
 
-The Drizzle schema is one file, `src/db/schema/index.ts`. New migrations go in `db/migrations/` as timestamped dbmate SQL (`-- migrate:up` / `-- migrate:down`; `pnpm db:new name` creates one), alongside any triggers and grants. `db/migrations/20261005160000_baseline.sql` is the whole `app` schema as of 05.10.2026; the older history (Supabase migrations, drizzle-kit) is only in git. Keep the Drizzle schema in sync with every SQL migration you add. Postgres runs from `docker-compose.dev.yml` locally (`pnpm db:up`, `pnpm db:migrate`, `pnpm db:pull` for an anonymized copy of production) and from `deploy/compose.yml` on the server (GitHub Actions deploys every push to `main`, see `docs/deployment-notes.md`); the app role `pakto_app` cannot change the schema, `pakto_owner` runs migrations.
+The Drizzle schema is one file, `src/db/schema/index.ts`. New migrations go in `db/migrations/` as timestamped dbmate SQL (`-- migrate:up` / `-- migrate:down`; `pnpm db:new name` creates one), alongside any triggers and grants. `db/migrations/20261005160000_baseline.sql` is the whole `app` schema as of 05.10.2026. Keep the Drizzle schema in sync with every SQL migration you add. Postgres runs from `docker-compose.dev.yml` locally (`pnpm db:up`, `pnpm db:migrate`, `pnpm db:pull` for an anonymized copy of production) and from `deploy/compose.yml` on the server (GitHub Actions deploys every push to `main`, see `docs/deployment-notes.md`); the app role `pakto_app` cannot change the schema, `pakto_owner` runs migrations.
 
-The "passport" model of the earlier MadeFlow product was dropped on 06.10.2026 (`20261006120000_drop_legacy_madeflow.sql`). Do not rename applied migrations.
+Do not rename applied migrations: dbmate tracks them by filename, so a rename re-applies them on the server.
 
 ## Conventions
 
-- **Copy:** Pakto is not only for construction firms. Say "проект", never "обект". Marketing email subjects mention "Pakto" plus offers and client confirmation.
+- **Copy:** Pakto is not only for construction firms. Say "проект", never "обект" (the product is used outside construction too). Marketing email subjects mention "Pakto" plus offers and client confirmation.
 - **Brand:** the "Ясно" design (20.11.2026): paper `--paper`, ink `--ink`, one blue `--blue`, and status colours that each mean one thing: `--ok` approved, `--warn` change requested, `--late` late or declined (`src/app/globals.css`). Square corners and 1px ink lines instead of shadows and rounded cards. "Approved" statuses stay green. Logo and icon files are in `docs/brand/`.
-- **Checks before a commit:** `pnpm typecheck && pnpm lint`, then `pnpm format` on touched files. No tests (see AGENTS.md).
+- **Done when** `pnpm typecheck && pnpm lint` pass and touched files are formatted with `pnpm format`. Run them once at the end, not after each step.
