@@ -47,7 +47,7 @@ export async function addProceedingAction(formData: FormData): Promise<ActionRes
 
 export async function updateProceedingAction(formData: FormData): Promise<ActionResult> {
   return attempt(async () => {
-    const data = z.object({ proceedingId: z.uuid(), instance, court: text(120), caseNumber: text(60), panel: text(120), status: z.enum(["pending", "decided", "closed"]) }).parse(Object.fromEntries(formData));
+    const data = z.object({ proceedingId: z.uuid(), instance, court: text(120), caseNumber: text(60), panel: text(120), status: z.enum(["pending", "suspended", "decided", "closed"]) }).parse(Object.fromEntries(formData));
     const context = await requireTenantContext();
     const db = getDatabase();
     const [proceeding] = await db.select({ projectId: caseProceedings.projectId }).from(caseProceedings)

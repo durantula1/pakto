@@ -29,6 +29,7 @@ export const instanceShort: Record<ProceedingInstance, string> = {
 
 export const proceedingStatusLabels: Record<ProceedingStatus, string> = {
   pending: "Висящо",
+  suspended: "Спряно",
   decided: "Решено",
   closed: "Приключено",
 };

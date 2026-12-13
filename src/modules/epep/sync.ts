@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
@@ -422,7 +422,7 @@ export async function runEpepSync(limit = 60) {
     .where(
       and(
         isNotNull(caseProceedings.epepCourtId),
-        eq(caseProceedings.status, "pending"),
+        inArray(caseProceedings.status, ["pending", "suspended"]),
         lt(caseProceedings.epepFailCount, MAX_FAILURES),
         or(
           isNull(caseProceedings.epepSyncedAt),

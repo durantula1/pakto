@@ -1866,7 +1866,7 @@ export type CaseKind =
   | "advice";
 export type ProceedingInstance =
   "first" | "appeal" | "cassation" | "enforcement" | "pretrial" | "other";
-export type ProceedingStatus = "pending" | "decided" | "closed";
+export type ProceedingStatus = "pending" | "suspended" | "decided" | "closed";
 
 export const caseProceedings = appSchema.table(
   "case_proceedings",
