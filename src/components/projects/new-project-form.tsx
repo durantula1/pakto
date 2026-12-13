@@ -27,6 +27,12 @@ import { caseKindFor } from "@/modules/epep/kinds";
 import { ClientCombobox } from "@/components/clients/client-combobox";
 import type { ClientOption } from "@/modules/clients/queries";
 import { createProjectAction } from "@/modules/projects/actions";
+import { linkRoleOptions } from "@/components/cases/case-links";
+import { loadLinkableCasesAction } from "@/modules/cases/link-actions";
+import {
+  SearchSelect,
+  type SearchSelectOption,
+} from "@/components/ui/search-select";
 import { useTerms, useVertical } from "@/components/workspace/terms-provider";
 
 /**
@@ -206,6 +212,7 @@ export function NewProjectForm({
             />
           </Field>
         )}
+        {legal ? <LinkCaseFields /> : null}
         <Field>
           <FieldLabel htmlFor="project-reference">Вътрешен номер</FieldLabel>
           <Input
@@ -394,5 +401,103 @@ export function NewProjectSheetControlled({
     >
       <NewProjectPanel defaultClient={defaultClient} />
     </SheetContent>
+  );
+}
+
+/** Optional on a new case: link it to one the firm already has (an appeal is often a separate case). */
+function LinkCaseFields() {
+  const [options, setOptions] = useState<SearchSelectOption[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [other, setOther] = useState("");
+  const [role, setRole] = useState("lower");
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="w-fit text-sm underline underline-offset-2"
+        onClick={async () => {
+          setOpen(true);
+          if (!options) setOptions(await loadLinkableCasesAction());
+        }}
+      >
+        Свържи с дело, което вече имаш (по желание)
+      </button>
+    );
+  return (
+    <section className="grid gap-3 border border-ink p-4">
+      <div>
+        <p className="font-semibold">Свързано дело</p>
+        <p className="text-sm text-muted-foreground">
+          Например въззивното дело или частна жалба към основното дело.
+        </p>
+      </div>
+      <Field>
+        <FieldLabel>Дело</FieldLabel>
+        {options ? (
+          <SearchSelect
+            name="linkProjectId"
+            aria-label="Дело"
+            options={options}
+            value={other}
+            onChange={setOther}
+            placeholder="Пиши име или номер"
+            className="h-11"
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">Зареждам делата…</p>
+        )}
+      </Field>
+      <Field>
+        <FieldLabel>Избраното дело е</FieldLabel>
+        <FormSelect
+          name="linkRole"
+          aria-label="Избраното дело е"
+          value={role}
+          onChange={setRole}
+          className="h-11"
+          options={linkRoleOptions.map((option) =>
+            option.value === "lower"
+              ? {
+                  ...option,
+                  label: "По-долна инстанция (новото дело я обжалва)",
+                }
+              : option.value === "higher"
+                ? {
+                    ...option,
+                    label: "По-горна инстанция (обжалва новото дело)",
+                  }
+                : option.value === "main"
+                  ? {
+                      ...option,
+                      label: "Основно дело (новото е частна жалба по него)",
+                    }
+                  : option.value === "private_appeal"
+                    ? { ...option, label: "Частна жалба по новото дело" }
+                    : option,
+          )}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="link-act">Обжалван акт (по желание)</FieldLabel>
+        <Input
+          id="link-act"
+          name="linkAct"
+          maxLength={200}
+          placeholder="Определение № 123 от 10.11.2025"
+          className="h-11"
+        />
+      </Field>
+      <Button
+        type="button"
+        variant="outline"
+        className="h-9 w-fit"
+        onPress={() => {
+          setOpen(false);
+          setOther("");
+        }}
+      >
+        Без свързване
+      </Button>
+    </section>
   );
 }

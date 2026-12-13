@@ -28,6 +28,7 @@ import { createClient } from "@/modules/clients/operations";
 import { epepCaseKinds, epepCourts } from "@/db/schema";
 import { caseKindFor } from "@/modules/epep/kinds";
 import { syncProceeding } from "@/modules/epep/sync";
+import { insertCaseLink } from "@/modules/cases/links";
 import {
   clientConfirmedEmail,
   findClientDuplicate,
@@ -62,6 +63,12 @@ const projectSchema = z.object({
   epepCaseKindId: z.coerce.number().int().positive().optional(),
   epepRegNumber: z.coerce.number().int().positive().max(9_999_999).optional(),
   epepRegYear: z.coerce.number().int().min(2000).max(2100).optional(),
+  // A law firm's new case linked to one it already has (the appeal of it, or its private appeal).
+  linkProjectId: z.union([z.literal(""), z.uuid()]).optional(),
+  linkRole: z
+    .enum(["lower", "higher", "main", "private_appeal", "other"])
+    .optional(),
+  linkAct: z.string().trim().max(200).optional(),
 });
 
 export async function createProjectAction(
@@ -120,6 +127,22 @@ export async function createProjectAction(
         `${kind.name} № ${data.epepRegNumber}/${data.epepRegYear}`.slice(0, 60),
       caseKind: caseKindFor(kind.name),
     };
+  }
+
+  const link =
+    legal && data.linkProjectId
+      ? {
+          otherProjectId: data.linkProjectId,
+          role: data.linkRole ?? "lower",
+          appealedAct: data.linkAct || null,
+        }
+      : null;
+  if (link) {
+    try {
+      await requireProjectCapability(context, link.otherProjectId, "view");
+    } catch {
+      return { error: "Делото за свързване не е намерено. Избери го отново." };
+    }
   }
 
   // An existing client brings their details; a new one must not repeat someone already on file.
@@ -233,6 +256,16 @@ export async function createProjectAction(
     });
     return { id: project.id, proceedingId };
   });
+
+  if (link)
+    await insertCaseLink({
+      organizationId: context.organizationId,
+      userId: context.userId,
+      projectId: created.id,
+      ...link,
+    })
+      .then(() => revalidatePath(`/app/projects/${link.otherProjectId}`))
+      .catch((cause) => console.error("[case-link] on create", cause));
 
   // Found in ЕПЕП: read its hearings and acts now. A failure only shows on the case ("Обнови"), the case exists.
   if (epep && created.proceedingId)
