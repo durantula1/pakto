@@ -418,9 +418,11 @@ function ProceedingRow({
             "border px-1.5 font-mono text-3xs uppercase",
             item.status === "pending"
               ? "border-blue text-blue"
-              : item.status === "decided"
-                ? "border-ok text-ok"
-                : "border-border text-muted-foreground",
+              : item.status === "suspended"
+                ? "border-warn text-warn"
+                : item.status === "decided"
+                  ? "border-ok text-ok"
+                  : "border-border text-muted-foreground",
           )}
         >
           {proceedingStatusLabels[item.status]}
