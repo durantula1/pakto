@@ -13,6 +13,7 @@ import {
   type EventView,
 } from "@/components/calendar/event-sheet";
 import { DeadlineCalculator } from "@/components/cases/deadline-calculator";
+import { CaseLinks, type CaseLinkItem } from "@/components/cases/case-links";
 import { EpepLink, type EpepView } from "@/components/cases/epep-link";
 import type {
   CaseKind,
@@ -53,6 +54,7 @@ export function CaseFile({
   projectId,
   caseKind,
   proceedings,
+  links,
   events,
   options,
   canManage,
@@ -62,6 +64,7 @@ export function CaseFile({
   projectId: string;
   caseKind: CaseKind;
   proceedings: ProceedingView[];
+  links: CaseLinkItem[];
   events: EventView[];
   options: EventFormOptions;
   canManage: boolean;
@@ -220,6 +223,8 @@ export function CaseFile({
           )
         ) : null}
       </section>
+
+      <CaseLinks projectId={projectId} links={links} canManage={canManage} />
 
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

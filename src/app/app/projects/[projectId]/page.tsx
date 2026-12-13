@@ -84,6 +84,7 @@ import { CaseFees } from "@/components/cases/case-fees";
 import { CaseFile } from "@/components/cases/case-file";
 import { DocumentStore } from "@/components/documents/document-store";
 import { getCaseFile } from "@/modules/cases/queries";
+import { getCaseLinks } from "@/modules/cases/link-queries";
 import { listProjectEvents } from "@/modules/calendar/queries";
 import { eventFormOptions, toEventView } from "@/modules/calendar/view";
 import {
@@ -185,18 +186,25 @@ export default async function ProjectPage({
   const legal = context.features.vertical === "legal";
   const terms = termsFor(context.features.vertical);
   const offersOn = context.features.offers;
-  const [caseFile, caseEvents, eventOptions, storeDocuments, storageUsed] =
-    legal
-      ? await Promise.all([
-          getCaseFile(context.organizationId, projectId),
-          context.features.calendar
-            ? listProjectEvents(context.organizationId, projectId)
-            : Promise.resolve([]),
-          eventFormOptions(context),
-          listProjectDocuments(context.organizationId, projectId),
-          organizationStorageUsed(context.organizationId),
-        ])
-      : [null, [], null, [], 0];
+  const [
+    caseFile,
+    caseEvents,
+    eventOptions,
+    storeDocuments,
+    storageUsed,
+    caseLinkList,
+  ] = legal
+    ? await Promise.all([
+        getCaseFile(context.organizationId, projectId),
+        context.features.calendar
+          ? listProjectEvents(context.organizationId, projectId)
+          : Promise.resolve([]),
+        eventFormOptions(context),
+        listProjectDocuments(context.organizationId, projectId),
+        organizationStorageUsed(context.organizationId),
+        getCaseLinks(context, projectId),
+      ])
+    : [null, [], null, [], 0, []];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
@@ -649,6 +657,7 @@ export default async function ProjectPage({
                   ),
                 },
               }))}
+              links={caseLinkList}
               events={caseEvents.map(toEventView)}
               options={eventOptions}
               canManage={canSend && project.status !== "archived"}

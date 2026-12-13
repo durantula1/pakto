@@ -31,5 +31,21 @@ export const proceedingStatusLabels: Record<ProceedingStatus, string> = {
   pending: "Висящо",
   suspended: "Спряно",
   decided: "Решено",
-  closed: "Приключено",
+  closed: "Прекратено",
+};
+
+/** What the other case is to this one, as the "Свързани дела" list and form say it. */
+export type CaseLinkRole =
+  | "lower"
+  | "higher"
+  | "main"
+  | "private_appeal"
+  | "other";
+
+export const caseLinkRoleLabels: Record<CaseLinkRole, string> = {
+  lower: "По-долна инстанция",
+  higher: "По-горна инстанция",
+  main: "Основно дело",
+  private_appeal: "Частна жалба",
+  other: "Свързано дело",
 };

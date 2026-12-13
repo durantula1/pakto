@@ -1905,6 +1905,38 @@ export const caseProceedings = appSchema.table(
   ],
 );
 
+export type CaseLinkKind = "higher_instance" | "private_appeal" | "other";
+
+/** Two separate cases that belong together: `projectId` is the later case (appeal), `relatedProjectId` the earlier. */
+export const caseLinks = appSchema.table(
+  "case_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    relatedProjectId: uuid("related_project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CaseLinkKind>().notNull(),
+    appealedAct: text("appealed_act"),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("case_links_project_id_related_project_id_key").on(
+      table.projectId,
+      table.relatedProjectId,
+    ),
+    index("case_links_related_idx").on(table.relatedProjectId),
+  ],
+);
+
 export const epepHearings = appSchema.table(
   "epep_hearings",
   {
