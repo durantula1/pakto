@@ -23,6 +23,8 @@ import {
   profiles,
   projectMembers,
   projects,
+  registryAlerts,
+  registryCompanies,
   type CalendarEventKind,
 } from "@/db/schema";
 import { dateWithTime } from "@/lib/dates";
@@ -32,6 +34,7 @@ import { addDays, sofiaParts, sofiaToUtc, weekday } from "@/lib/sofia-time";
 import { eventKindLabel } from "@/modules/calendar/labels";
 import { projectStaffIds } from "@/modules/notifications/staff";
 import { sendClientEmail } from "@/modules/notifications/client";
+import { registryAlertLabels } from "@/modules/registry/labels";
 
 const when = dateWithTime;
 const dayName = new Intl.DateTimeFormat("bg-BG", {
@@ -343,6 +346,75 @@ export async function runMorningDigests(now = new Date()) {
   return { companies: companies.length, sent };
 }
 
+async function registryNews(
+  organizationId: string,
+  member: { userId: string },
+  seesAll: boolean,
+  now: Date,
+  today: string,
+) {
+  const db = getDatabase();
+  const since = new Date(
+    now.getTime() - (weekday(today) === 0 ? 3 : 1) * 86_400_000,
+  );
+  const rows = await db
+    .select({
+      kind: registryAlerts.kind,
+      summary: registryAlerts.summary,
+      eik: registryAlerts.eik,
+      projectIds: registryAlerts.projectIds,
+      registryDate: registryAlerts.registryDate,
+      name: registryCompanies.name,
+    })
+    .from(registryAlerts)
+    .leftJoin(registryCompanies, eq(registryCompanies.eik, registryAlerts.eik))
+    .where(
+      and(
+        eq(registryAlerts.organizationId, organizationId),
+        gte(registryAlerts.createdAt, since),
+      ),
+    )
+    .orderBy(asc(registryAlerts.registryDate));
+  if (!rows.length) return [];
+  const mine = seesAll
+    ? null
+    : new Set(
+        (
+          await db
+            .select({ projectId: projectMembers.projectId })
+            .from(projectMembers)
+            .where(eq(projectMembers.userId, member.userId))
+        ).map((row) => row.projectId),
+      );
+  const ids = [...new Set(rows.flatMap((row) => row.projectIds))];
+  const projectNames = new Map(
+    ids.length
+      ? (
+          await db
+            .select({ id: projects.id, name: projects.name })
+            .from(projects)
+            .where(inArray(projects.id, ids))
+        ).map((row) => [row.id, row.name])
+      : [],
+  );
+  return rows
+    .filter((row) => !mine || row.projectIds.some((id) => mine.has(id)))
+    .map((row) => ({
+      time: row.registryDate.split("-").reverse().slice(0, 2).join("."),
+      title: `${registryAlertLabels[row.kind]}: ${row.name ?? `ЕИК ${row.eik}`}`,
+      detail: [
+        row.summary,
+        ...row.projectIds
+          .filter((id) => !mine || mine.has(id))
+          .map((id) => projectNames.get(id))
+          .filter(Boolean),
+      ]
+        .join(" · ")
+        .slice(0, 300),
+      late: row.kind === "insolvency" || row.kind === "deleted",
+    }));
+}
+
 async function sendDigest(
   company: { id: string; name: string; vertical: "general" | "legal" },
   member: {
@@ -408,7 +480,13 @@ async function sendDigest(
       ),
     )
     .orderBy(asc(calendarEvents.startsAt));
-  if (!events.length && !deadlines.length) return false;
+  // A law firm also hears what the Commercial Register recorded since the last morning email for companies in
+  // the cases this member follows (Monday: since Friday).
+  const registry =
+    company.vertical === "legal"
+      ? await registryNews(company.id, member, seesAll, now, today)
+      : [];
+  if (!events.length && !deadlines.length && !registry.length) return false;
 
   const [claimed] = await db
     .insert(morningDigests)
@@ -468,6 +546,7 @@ async function sendDigest(
       tomorrows.map((event) => line(event)),
     ],
     ["Срокове до 7 дни", deadlines.map((event) => line(event, true))],
+    ["Търговски регистър", registry],
   ];
   const filled = sections.filter(([, items]) => items.length);
   const link = appUrl("/app/calendar").toString();

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Mail, Phone } from "lucide-react";
+import { Building2, Mail, Phone } from "lucide-react";
+import { registryStatusLabels } from "@/modules/registry/labels";
+import { companyStates } from "@/modules/registry/watch";
 
 import { NewProjectSheet } from "@/components/projects/new-project-form";
 import { Badge } from "@/components/ui/badge";
@@ -98,6 +100,10 @@ export default async function ClientPage({
   const seesMoney =
     can(context, "finance.view") || can(context, "payments.record");
   const legal = context.features.vertical === "legal";
+  const company =
+    legal && client.eik
+      ? ((await companyStates([client.eik])).get(client.eik) ?? null)
+      : null;
   // A law firm's money is its case fees, not offer contracts.
   const clientProjects = new Set(client.projects.map((project) => project.id));
   const fees =
@@ -167,6 +173,20 @@ export default async function ClientPage({
         }
         metadata={
           <>
+            {legal && client.eik ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 className="size-3.5" /> ЕИК {client.eik}
+                {company && company.status !== "active" ? (
+                  <span className="border border-late px-1.5 font-mono text-3xs text-late uppercase">
+                    {registryStatusLabels[company.status]}
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    (следим я в Търговския регистър)
+                  </span>
+                )}
+              </span>
+            ) : null}
             {client.phone ? (
               <a
                 href={`tel:${client.phone}`}

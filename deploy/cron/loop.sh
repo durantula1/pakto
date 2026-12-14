@@ -9,6 +9,7 @@ while true; do
   if [ "${CRON_DAILY_JOBS:-on}" != off ]; then
     call calendar
     [ "$now" = "0300" ] && call purge-accounts
+    [ "$now" = "0640" ] && call legal-data 600 &
     [ "$now" = "0700" ] && call offer-reminders
     [ "$now" = "0730" ] && call "calendar?digest=1"
     [ "$now" = "0710" ] || [ "$now" = "1310" ] && call epep 600 &

@@ -78,6 +78,9 @@ import { formatAmount } from "@/lib/money";
 import { orForbidden } from "@/lib/authz/page-access";
 import { currencySymbol } from "@/lib/money";
 import { isUuid } from "@/lib/uuid";
+import { getCaseParties } from "@/modules/cases/party-queries";
+import { listLegalRates } from "@/modules/interest/rates";
+import { documentTemplates } from "@/modules/documents/templates";
 import { dateOnly, dateWithTime } from "@/lib/dates";
 import { termsFor } from "@/lib/terms";
 import { CaseFees } from "@/components/cases/case-fees";
@@ -193,6 +196,8 @@ export default async function ProjectPage({
     storeDocuments,
     storageUsed,
     caseLinkList,
+    casePartyData,
+    legalRates,
   ] = legal
     ? await Promise.all([
         getCaseFile(context.organizationId, projectId),
@@ -203,8 +208,10 @@ export default async function ProjectPage({
         listProjectDocuments(context.organizationId, projectId),
         organizationStorageUsed(context.organizationId),
         getCaseLinks(context, projectId),
+        getCaseParties(context.organizationId, projectId),
+        listLegalRates(),
       ])
-    : [null, [], null, [], 0, []];
+    : [null, [], null, [], 0, [], null, []];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
@@ -658,6 +665,11 @@ export default async function ProjectPage({
                 },
               }))}
               links={caseLinkList}
+              parties={
+                casePartyData ?? { parties: [], client: null, alerts: [] }
+              }
+              rates={legalRates}
+              canSaveNotes={can(member, "notes.view")}
               events={caseEvents.map(toEventView)}
               options={eventOptions}
               canManage={canSend && project.status !== "archived"}
@@ -685,6 +697,7 @@ export default async function ProjectPage({
               portal={context.features.portalMode !== "off"}
               used={storageUsed}
               quota={ORGANIZATION_QUOTA_BYTES}
+              templates={documentTemplates}
             />
           </TabsContent>
         ) : null}

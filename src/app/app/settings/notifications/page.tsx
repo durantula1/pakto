@@ -35,8 +35,9 @@ export default async function NotificationSettingsPage() {
     .filter((preference) =>
       legal
         ? legalEmailEvents.includes(preference.eventType)
-        : !legalEmailEvents.includes(preference.eventType) ||
-          !preference.eventType.startsWith("client_"),
+        : preference.eventType !== "registry_change" &&
+          (!legalEmailEvents.includes(preference.eventType) ||
+            !preference.eventType.startsWith("client_")),
     )
     .filter(
       (preference) =>

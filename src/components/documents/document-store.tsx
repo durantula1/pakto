@@ -32,6 +32,10 @@ import {
 } from "@/modules/documents/actions";
 import { acceptAttribute, formatBytes } from "@/modules/documents/config";
 import { cn } from "@/lib/utils";
+import {
+  TemplateButton,
+  type TemplateOption,
+} from "@/components/documents/template-button";
 
 export type StoreDocument = {
   id: string;
@@ -63,6 +67,7 @@ export function DocumentStore({
   portal,
   used,
   quota,
+  templates = [],
 }: {
   projectId: string;
   documents: StoreDocument[];
@@ -71,6 +76,8 @@ export function DocumentStore({
   portal: boolean;
   used: number;
   quota: number;
+  /** A law firm's Word drafts ("Създай документ"). */
+  templates?: TemplateOption[];
 }) {
   const router = useRouter();
   const [extraFolders, setExtraFolders] = useState<string[]>([]);
@@ -202,6 +209,9 @@ export function DocumentStore({
             >
               <Camera className="size-4" /> Снимай
             </Button>
+            {templates.length ? (
+              <TemplateButton projectId={projectId} templates={templates} />
+            ) : null}
           </div>
           {portal ? (
             <label className="flex items-center gap-2 text-sm">

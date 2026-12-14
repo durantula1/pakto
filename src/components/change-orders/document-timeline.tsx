@@ -96,6 +96,7 @@ export const legalEventLabels: Record<string, string> = {
   document_uploaded: "Качен документ",
   client_document_uploaded: "Клиентът изпрати документ",
   payment_received: "Записано плащане по хонорар",
+  registry_change: "Промяна в Търговския регистър",
 };
 
 export function timelineLabel(eventType: string, legal: boolean) {

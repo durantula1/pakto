@@ -81,6 +81,11 @@ export const emailEvents = {
     group: "fees",
     emailByDefault: true,
   },
+  registry_change: {
+    label: "Промяна във фирма от дело (несъстоятелност, ликвидация, управител)",
+    group: "registry",
+    emailByDefault: true,
+  },
   // Sent by src/modules/feature-requests/notify.ts with its own text, not by the generic staff email.
   feature_request_released: {
     label: "Функция, която фирмата заяви, е пусната",
@@ -107,6 +112,11 @@ export const emailEventGroups = {
     description: "Неща, които чакат действие от фирмата.",
   },
   fees: { title: "Хонорари", description: "Когато клиентът потвърди хонорар." },
+  registry: {
+    title: "Търговски регистър",
+    description:
+      "Когато фирма от делата (клиент или страна с ЕИК) влезе в несъстоятелност или ликвидация, или смени управителя.",
+  },
   pakto: {
     title: "Заявки за функции",
     description: "Когато функция, която фирмата ти заяви, е пусната.",
@@ -119,6 +129,7 @@ export const legalEmailEvents: EmailEventType[] = [
   "client_document_uploaded",
   "contact_verified",
   "client_fees_confirmed",
+  "registry_change",
   "feature_request_released",
 ];
 export const legalGroupDescriptions: Partial<

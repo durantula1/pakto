@@ -29,6 +29,8 @@ import { epepCaseKinds, epepCourts } from "@/db/schema";
 import { caseKindFor } from "@/modules/epep/kinds";
 import { syncProceeding } from "@/modules/epep/sync";
 import { insertCaseLink } from "@/modules/cases/links";
+import { isValidEik, normalizeEik } from "@/lib/eik";
+import { watchCompany } from "@/modules/registry/watch";
 import {
   clientConfirmedEmail,
   findClientDuplicate,
@@ -57,6 +59,16 @@ const projectSchema = z.object({
     .union([z.literal(""), z.email("Провери имейла, нещо в него не е наред.")])
     .optional(),
   contactPhone: z.string().trim().max(40).optional(),
+  // A law firm's new company client: its ЕИК, then watched in the Commercial Register.
+  contactEik: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? normalizeEik(value) : null))
+    .refine(
+      (value) => value === null || isValidEik(value),
+      "Този ЕИК не е валиден. Провери цифрите.",
+    ),
   clientId: z.union([z.literal(""), z.uuid()]).optional(),
   // A case found in ЕПЕП on the new-case form: the first proceeding is linked to it.
   epepCourtId: z.coerce.number().int().positive().optional(),
@@ -158,6 +170,7 @@ export async function createProjectAction(
         email: data.contactEmail || null,
         phone: data.contactPhone || null,
       };
+  const newEik = !existing && legal ? data.contactEik : null;
   if (!existing) {
     if (contact.name.length < 2) return { error: "Въведи име на клиента." };
     const duplicate = await findClientDuplicate(context, contact);
@@ -182,6 +195,7 @@ export async function createProjectAction(
         organizationId: context.organizationId,
         createdBy: context.userId,
         ...contact,
+        eik: newEik,
       }));
     const [project] = await transaction
       .insert(projects)
@@ -199,13 +213,11 @@ export async function createProjectAction(
     let proceedingId: string | null = null;
     if (legal) {
       const kind = epep?.caseKind ?? data.caseKind ?? "civil";
-      await transaction
-        .insert(caseDetails)
-        .values({
-          projectId: project.id,
-          organizationId: context.organizationId,
-          caseKind: kind,
-        });
+      await transaction.insert(caseDetails).values({
+        projectId: project.id,
+        organizationId: context.organizationId,
+        caseKind: kind,
+      });
       if (kind !== "advice") {
         const [proceeding] = await transaction
           .insert(caseProceedings)
@@ -273,6 +285,8 @@ export async function createProjectAction(
       console.error("[epep] first sync", cause),
     );
 
+  if (newEik) await watchCompany(newEik);
+
   revalidatePath("/app/projects");
   revalidatePath("/app/clients");
   redirect(`/app/projects/${created.id}?notice=project-created`);
@@ -327,17 +341,15 @@ export async function updateProjectDetailsAction(
           updatedAt: new Date(),
         })
         .where(eq(projects.id, data.projectId));
-      await tx
-        .insert(timelineEvents)
-        .values({
-          organizationId: context.organizationId,
-          projectId: data.projectId,
-          actorType: "staff",
-          actorId: context.userId,
-          eventType: "project_updated",
-          visibility: "internal",
-          metadata: { before, name: data.name, siteAddress: data.siteAddress },
-        });
+      await tx.insert(timelineEvents).values({
+        organizationId: context.organizationId,
+        projectId: data.projectId,
+        actorType: "staff",
+        actorId: context.userId,
+        eventType: "project_updated",
+        visibility: "internal",
+        metadata: { before, name: data.name, siteAddress: data.siteAddress },
+      });
     });
     refreshProject(data.projectId);
   }, "Проектът не беше записан.");
@@ -430,17 +442,15 @@ export async function moveProjectAction(
           updatedAt: now,
         })
         .where(eq(projects.id, projectId));
-      await tx
-        .insert(timelineEvents)
-        .values({
-          organizationId: context.organizationId,
-          projectId,
-          actorType: "staff",
-          actorId: context.userId,
-          eventType: step.event,
-          visibility: step.visibility,
-          metadata: {},
-        });
+      await tx.insert(timelineEvents).values({
+        organizationId: context.organizationId,
+        projectId,
+        actorType: "staff",
+        actorId: context.userId,
+        eventType: step.event,
+        visibility: step.visibility,
+        metadata: {},
+      });
     });
     refreshProject(projectId);
   }, "Състоянието на проекта не беше сменено.");

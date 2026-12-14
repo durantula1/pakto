@@ -14,6 +14,10 @@ import {
 } from "@/components/calendar/event-sheet";
 import { DeadlineCalculator } from "@/components/cases/deadline-calculator";
 import { CaseLinks, type CaseLinkItem } from "@/components/cases/case-links";
+import { CaseParties } from "@/components/cases/case-parties";
+import { InterestCalculator } from "@/components/cases/interest-calculator";
+import type { LegalRate } from "@/lib/legal-interest";
+import type { CasePartiesData } from "@/modules/cases/party-queries";
 import { EpepLink, type EpepView } from "@/components/cases/epep-link";
 import type {
   CaseKind,
@@ -55,6 +59,9 @@ export function CaseFile({
   caseKind,
   proceedings,
   links,
+  parties,
+  rates,
+  canSaveNotes,
   events,
   options,
   canManage,
@@ -65,6 +72,9 @@ export function CaseFile({
   caseKind: CaseKind;
   proceedings: ProceedingView[];
   links: CaseLinkItem[];
+  parties: CasePartiesData;
+  rates: LegalRate[];
+  canSaveNotes: boolean;
   events: EventView[];
   options: EventFormOptions;
   canManage: boolean;
@@ -224,6 +234,14 @@ export function CaseFile({
         ) : null}
       </section>
 
+      <CaseParties
+        projectId={projectId}
+        parties={parties.parties}
+        client={parties.client}
+        alerts={parties.alerts}
+        canManage={canManage}
+      />
+
       <CaseLinks projectId={projectId} links={links} canManage={canManage} />
 
       <section className="grid gap-3">
@@ -237,6 +255,12 @@ export function CaseFile({
               proceedings={labelled}
               today={today}
               calendar={calendar}
+            />
+            <InterestCalculator
+              projectId={projectId}
+              rates={rates}
+              today={today}
+              canSave={canSaveNotes}
             />
             {calendar ? (
               <NewEventButton

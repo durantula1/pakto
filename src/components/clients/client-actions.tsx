@@ -35,6 +35,7 @@ import {
   updateClientAction,
 } from "@/modules/clients/actions";
 import { useVertical } from "@/components/workspace/terms-provider";
+import { EikField } from "@/components/registry/eik-field";
 
 type Client = {
   id: string;
@@ -43,6 +44,7 @@ type Client = {
   phone: string | null;
   address: string | null;
   notes: string | null;
+  eik?: string | null;
   archivedAt: Date | null;
 };
 
@@ -225,6 +227,14 @@ export function ClientActions({
             className="grid gap-4 sm:grid-cols-2"
           >
             <input type="hidden" name="clientId" value={client.id} />
+            {legal ? (
+              <EikField
+                id="client-eik"
+                defaultValue={client.eik ?? ""}
+                fills={{ name: "name", address: "address" }}
+                className="sm:col-span-2"
+              />
+            ) : null}
             <Field className="sm:col-span-2">
               <FieldLabel htmlFor="client-name">Име</FieldLabel>
               <Input

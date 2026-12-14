@@ -14,6 +14,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { EikField } from "@/components/registry/eik-field";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import { useVertical } from "@/components/workspace/terms-provider";
 import { createClientAction } from "@/modules/clients/actions";
@@ -44,6 +45,13 @@ export function NewClientDialog() {
           redirects
           className="grid gap-4 sm:grid-cols-2"
         >
+          {legal ? (
+            <EikField
+              id="new-client-eik"
+              fills={{ name: "name", address: "address" }}
+              className="sm:col-span-2"
+            />
+          ) : null}
           <Field className="sm:col-span-2">
             <FieldLabel htmlFor="new-client-name">Име</FieldLabel>
             <Input

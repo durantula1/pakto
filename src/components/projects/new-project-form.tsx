@@ -25,6 +25,7 @@ import {
 } from "@/components/cases/epep-finder";
 import { caseKindFor } from "@/modules/epep/kinds";
 import { ClientCombobox } from "@/components/clients/client-combobox";
+import { EikField } from "@/components/registry/eik-field";
 import type { ClientOption } from "@/modules/clients/queries";
 import { createProjectAction } from "@/modules/projects/actions";
 import { linkRoleOptions } from "@/components/cases/case-links";
@@ -279,6 +280,14 @@ export function NewProjectForm({
           </Field>
         ) : (
           <>
+            {legal ? (
+              <EikField
+                id="contact-eik"
+                name="contactEik"
+                fills={{ name: "contactName" }}
+                description="По желание, ако клиентът е фирма. Попълва името и следим фирмата в Търговския регистър."
+              />
+            ) : null}
             <Field>
               <FieldLabel htmlFor="contact-name">Име</FieldLabel>
               <Input

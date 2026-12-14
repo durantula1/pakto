@@ -348,6 +348,8 @@ export const clients = appSchema.table(
     phoneNormalized: text("phone_normalized"),
     address: text("address"),
     notes: text("notes"),
+    /** ЕИК of a company client; the Commercial Register is watched for it (law firms). */
+    eik: text("eik"),
     mergedIntoId: uuid("merged_into_id").references(
       (): AnyPgColumn => clients.id,
     ),
@@ -1936,6 +1938,114 @@ export const caseLinks = appSchema.table(
     index("case_links_related_idx").on(table.relatedProjectId),
   ],
 );
+
+export type CasePartyRole = "opponent" | "third_party" | "other";
+
+/** "Страни" in the case file: the opposing side and third parties. Staff only, never in the portal. */
+export const caseParties = appSchema.table(
+  "case_parties",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    role: text("role").$type<CasePartyRole>().notNull(),
+    name: text("name").notNull(),
+    eik: text("eik"),
+    address: text("address"),
+    notes: text("notes"),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("case_parties_project_idx").on(table.projectId)],
+);
+
+/** Legal interest per half-year: БНБ ОЛП + 10 until 2025, ECB main refinancing rate + 8 from 2026. */
+export const legalInterestRates = appSchema.table("legal_interest_rates", {
+  periodStart: date("period_start").primaryKey(),
+  baseRate: numeric("base_rate", { precision: 6, scale: 3 }).notNull(),
+  margin: numeric("margin", { precision: 5, scale: 2 }).notNull(),
+  source: text("source").$type<"bnb" | "ecb">().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export type RegistryStatus =
+  "active" | "liquidation" | "insolvency" | "deleted" | "unknown";
+
+/** The last known state of a company in the Commercial Register (public data, shared by all firms). */
+export const registryCompanies = appSchema.table("registry_companies", {
+  eik: text("eik").primaryKey(),
+  name: text("name"),
+  legalForm: text("legal_form"),
+  seat: text("seat"),
+  managers: text("managers")
+    .array()
+    .notNull()
+    .default(sql`'{}'`),
+  status: text("status").$type<RegistryStatus>().notNull().default("active"),
+  checkedAt: timestamp("checked_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  changedOn: date("changed_on"),
+});
+
+export type RegistryAlertKind =
+  | "insolvency"
+  | "liquidation"
+  | "deleted"
+  | "managers"
+  | "name"
+  | "seat"
+  | "other";
+
+/** A change in the Commercial Register for a company in one of the firm's cases. */
+export const registryAlerts = appSchema.table(
+  "registry_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    eik: text("eik").notNull(),
+    kind: text("kind").$type<RegistryAlertKind>().notNull(),
+    summary: text("summary").notNull(),
+    registryDate: date("registry_date").notNull(),
+    projectIds: uuid("project_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("registry_alerts_organization_id_eik_kind_registry_date_key").on(
+      table.organizationId,
+      table.eik,
+      table.kind,
+      table.registryDate,
+    ),
+    index("registry_alerts_org_idx").on(table.organizationId, table.createdAt),
+  ],
+);
+
+/** Daily Commercial Register files already read from data.egov.bg. */
+export const registryFeedDays = appSchema.table("registry_feed_days", {
+  day: date("day").primaryKey(),
+  resourceUri: text("resource_uri").notNull(),
+  records: integer("records").notNull().default(0),
+  matched: integer("matched").notNull().default(0),
+  processedAt: timestamp("processed_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 export const epepHearings = appSchema.table(
   "epep_hearings",
