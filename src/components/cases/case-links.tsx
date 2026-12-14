@@ -58,6 +58,7 @@ export function CaseLinks({
   canManage: boolean;
 }) {
   const [adding, setAdding] = useState(false);
+  const [allLinks, setAllLinks] = useState(false);
   const [options, setOptions] = useState<SearchSelectOption[] | null>(null);
   const [other, setOther] = useState("");
   const [role, setRole] = useState<CaseLinkRole>("lower");
@@ -74,53 +75,68 @@ export function CaseLinks({
     <section className="grid gap-3">
       <h2 className="text-xl font-bold tracking-tight">Свързани дела</h2>
       {links.length ? (
-        <ul className="grid border-t border-ink">
-          {links.map((link) => (
-            <li
-              key={link.id}
-              className="grid grid-cols-[1fr_auto] items-baseline gap-2 border-b py-3"
-            >
-              <div className="min-w-0">
-                <p className="font-mono text-3xs uppercase text-muted-foreground">
-                  {caseLinkRoleLabels[link.role]}
-                </p>
-                <Link
-                  href={`/app/projects/${link.projectId}?tab=case`}
-                  className="font-semibold underline-offset-2 hover:underline"
-                >
-                  {link.name}
-                </Link>
-                {link.proceeding ? (
-                  <p className="text-sm text-muted-foreground">
-                    {[
-                      instanceShort[link.proceeding.instance],
-                      link.proceeding.caseNumber,
-                      link.proceeding.court,
-                      proceedingStatusLabels[link.proceeding.status],
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+        <>
+          <ul className="grid border-t border-ink">
+            {(allLinks ? links : links.slice(0, 5)).map((link) => (
+              <li
+                key={link.id}
+                className="grid grid-cols-[1fr_auto] items-baseline gap-2 border-b py-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-3xs uppercase text-muted-foreground">
+                    {caseLinkRoleLabels[link.role]}
                   </p>
+                  <Link
+                    href={`/app/projects/${link.projectId}?tab=case`}
+                    className="font-semibold underline-offset-2 hover:underline"
+                  >
+                    {link.name}
+                  </Link>
+                  {link.proceeding ? (
+                    <p className="text-sm text-muted-foreground">
+                      {[
+                        instanceShort[link.proceeding.instance],
+                        link.proceeding.caseNumber,
+                        link.proceeding.court,
+                        proceedingStatusLabels[link.proceeding.status],
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  ) : null}
+                  {link.appealedAct ? (
+                    <p className="text-sm">Обжалван акт: {link.appealedAct}</p>
+                  ) : null}
+                </div>
+                {canManage ? (
+                  <ActionForm
+                    action={unlinkCaseAction}
+                    success="Връзката е махната"
+                  >
+                    <input type="hidden" name="linkId" value={link.id} />
+                    <input type="hidden" name="projectId" value={projectId} />
+                    <ActionSubmit
+                      variant="outline"
+                      className="h-8 px-2 text-sm"
+                    >
+                      Махни
+                    </ActionSubmit>
+                  </ActionForm>
                 ) : null}
-                {link.appealedAct ? (
-                  <p className="text-sm">Обжалван акт: {link.appealedAct}</p>
-                ) : null}
-              </div>
-              {canManage ? (
-                <ActionForm
-                  action={unlinkCaseAction}
-                  success="Връзката е махната"
-                >
-                  <input type="hidden" name="linkId" value={link.id} />
-                  <input type="hidden" name="projectId" value={projectId} />
-                  <ActionSubmit variant="outline" className="h-8 px-2 text-sm">
-                    Махни
-                  </ActionSubmit>
-                </ActionForm>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+          {links.length > 5 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              onPress={() => setAllLinks((value) => !value)}
+              className="h-8 justify-self-start px-2 text-sm"
+            >
+              {allLinks ? "Покажи по-малко" : `Покажи всички (${links.length})`}
+            </Button>
+          ) : null}
+        </>
       ) : (
         <p className="border-y py-4 text-sm text-muted-foreground">
           Няма свързани дела. Свържи въззивното дело или частна жалба, които са

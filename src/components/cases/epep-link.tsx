@@ -45,6 +45,7 @@ export function EpepLink({
 }) {
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<EpepFound | null>(null);
+  const [allActs, setAllActs] = useState(false);
 
   if (epep.linked) {
     return (
@@ -65,7 +66,7 @@ export function EpepLink({
         ) : null}
         {epep.acts.length ? (
           <ul className="grid gap-0.5">
-            {epep.acts.map((act) => (
+            {(allActs ? epep.acts : epep.acts.slice(0, 2)).map((act) => (
               <li key={act.id}>
                 <span className="font-mono text-xs text-muted-foreground">
                   {bg(act.signedOn)}
@@ -81,6 +82,19 @@ export function EpepLink({
                 ) : null}
               </li>
             ))}
+            {epep.acts.length > 2 ? (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setAllActs((value) => !value)}
+                  className="text-sm text-muted-foreground underline underline-offset-2"
+                >
+                  {allActs
+                    ? "Скрий по-старите актове"
+                    : `Още ${epep.acts.length - 2} акта`}
+                </button>
+              </li>
+            ) : null}
           </ul>
         ) : null}
         {epep.gid ? (

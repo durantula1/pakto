@@ -65,6 +65,7 @@ export function CaseParties({
   canManage: boolean;
 }) {
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [allParties, setAllParties] = useState(false);
   const names = new Map<string, string>([
     ...parties
       .filter((party) => party.eik)
@@ -92,7 +93,7 @@ export function CaseParties({
             </p>
           </li>
         ) : null}
-        {parties.map((party) =>
+        {(allParties ? parties : parties.slice(0, 5)).map((party) =>
           editing === party.id ? (
             <li key={party.id} className="border-b py-3">
               <PartyForm
@@ -146,6 +147,16 @@ export function CaseParties({
           ),
         )}
       </ul>
+      {parties.length > 5 ? (
+        <Button
+          type="button"
+          variant="ghost"
+          onPress={() => setAllParties((value) => !value)}
+          className="h-8 justify-self-start px-2 text-sm"
+        >
+          {allParties ? "Покажи по-малко" : `Покажи всички (${parties.length})`}
+        </Button>
+      ) : null}
       {!parties.length && !client ? (
         <p className="-mt-3 border-b py-4 text-sm text-muted-foreground">
           Добави насрещната страна. Ако е фирма, с ЕИК ще те известяваме за

@@ -82,6 +82,7 @@ export function CaseFile({
   today: string;
 }) {
   const [adding, setAdding] = useState(false);
+  const [allUpcoming, setAllUpcoming] = useState(false);
   const upcoming = events.filter(
     (event) => event.date >= today && event.status === "scheduled",
   );
@@ -95,222 +96,54 @@ export function CaseFile({
       .join(" · "),
   }));
   return (
-    <div className="grid gap-8">
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">Производства</h2>
-          {canManage ? (
-            <ActionForm
-              action={setCaseKindAction}
-              success="Видът на делото е запазен"
-              className="flex items-center gap-2 text-sm"
-            >
-              <input type="hidden" name="projectId" value={projectId} />
-              <div className="w-48">
-                <FormSelect
-                  name="caseKind"
-                  aria-label="Вид на делото"
-                  defaultValue={caseKind}
-                  submitOnChange
-                  className="h-9"
-                  options={(Object.keys(caseKindLabels) as CaseKind[]).map(
-                    (kind) => ({ value: kind, label: caseKindLabels[kind] }),
-                  )}
-                />
-              </div>
-            </ActionForm>
-          ) : (
-            <span className="text-sm text-muted-foreground">
-              {caseKindLabels[caseKind]}
-            </span>
-          )}
-        </div>
-        {proceedings.length ? (
-          <ol className="grid border-t border-ink">
-            {proceedings.map((item, index) => (
-              <ProceedingRow
-                key={item.id}
-                item={item}
-                index={index}
-                canManage={canManage}
+    // Large screens: proceedings on the left; deadlines, parties and linked cases in a column on the
+    // right, so all of them are in view without scrolling. Phones: one column, deadlines first.
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+      <aside className="grid min-w-0 gap-8 lg:order-2">
+        <section className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold tracking-tight">
+              Заседания и срокове
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <DeadlineCalculator
+                projectId={projectId}
+                proceedings={labelled}
+                today={today}
+                calendar={calendar}
               />
-            ))}
-          </ol>
-        ) : (
-          <p className="border-y py-4 text-sm text-muted-foreground">
-            Няма производство. Добави го, когато делото е заведено.
-          </p>
-        )}
-        {canManage ? (
-          adding ? (
-            <ActionForm
-              action={addProceedingAction}
-              success="Производството е добавено"
-              onSuccess={() => setAdding(false)}
-              className="grid gap-3 border border-ink p-4 sm:grid-cols-2"
-            >
-              <input type="hidden" name="projectId" value={projectId} />
-              <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
-                Инстанция
-                <FormSelect
-                  name="instance"
-                  aria-label="Инстанция"
-                  defaultValue={
-                    proceedings.length
-                      ? proceedings.at(-1)!.instance === "first"
-                        ? "appeal"
-                        : proceedings.at(-1)!.instance === "appeal"
-                          ? "cassation"
-                          : "enforcement"
-                      : "first"
-                  }
-                  className="h-11"
-                  options={instances.map((item) => ({
-                    value: item,
-                    label: instanceLabels[item],
-                  }))}
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                Съд или орган
-                <Input
-                  name="court"
-                  maxLength={120}
-                  placeholder="СГС"
-                  className="h-11"
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                Номер
-                <Input
-                  name="caseNumber"
-                  maxLength={60}
-                  placeholder="в.гр.д. 512/2027"
-                  className="h-11"
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
-                Състав или съдебен изпълнител
-                <Input
-                  name="panel"
-                  maxLength={120}
-                  placeholder="II-В въззивен състав"
-                  className="h-11"
-                />
-              </label>
-              {proceedings.some((item) => item.status === "pending") ? (
-                <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                  <input
-                    type="checkbox"
-                    name="closePrevious"
-                    defaultChecked
-                    className="size-4 accent-primary"
-                  />{" "}
-                  Отбележи предишното като решено
-                </label>
-              ) : null}
-              <div className="flex gap-2 sm:col-span-2">
-                <ActionSubmit className="h-10">Добави</ActionSubmit>
-                <Button
-                  type="button"
+              <InterestCalculator
+                projectId={projectId}
+                rates={rates}
+                today={today}
+                canSave={canSaveNotes}
+              />
+              {calendar ? (
+                <NewEventButton
+                  options={options}
+                  defaults={{
+                    projectId,
+                    proceedingId: labelled.at(-1)?.id ?? null,
+                    date: today,
+                  }}
+                  label="Ново събитие"
                   variant="outline"
-                  onPress={() => setAdding(false)}
-                  className="h-10"
-                >
-                  Откажи
-                </Button>
-              </div>
-            </ActionForm>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              onPress={() => setAdding(true)}
-              className="justify-self-start"
-            >
-              + Ново производство
-            </Button>
-          )
-        ) : null}
-      </section>
-
-      <CaseParties
-        projectId={projectId}
-        parties={parties.parties}
-        client={parties.client}
-        alerts={parties.alerts}
-        canManage={canManage}
-      />
-
-      <CaseLinks projectId={projectId} links={links} canManage={canManage} />
-
-      <section className="grid gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">
-            Заседания и срокове
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            <DeadlineCalculator
-              projectId={projectId}
-              proceedings={labelled}
-              today={today}
-              calendar={calendar}
-            />
-            <InterestCalculator
-              projectId={projectId}
-              rates={rates}
-              today={today}
-              canSave={canSaveNotes}
-            />
-            {calendar ? (
-              <NewEventButton
-                options={options}
-                defaults={{
-                  projectId,
-                  proceedingId: labelled.at(-1)?.id ?? null,
-                  date: today,
-                }}
-                label="Ново събитие"
-                variant="outline"
-              />
-            ) : null}
+                />
+              ) : null}
+            </div>
           </div>
-        </div>
-        {!calendar ? (
-          <p className="text-sm text-muted-foreground">
-            Включи модул „Календар“ от Настройки → Фирма → Модули, за да водиш
-            заседанията и сроковете тук.
-          </p>
-        ) : null}
-        {upcoming.length ? (
-          <div className="grid border-t border-ink">
-            {upcoming.map((event) => (
-              <div
-                key={event.id}
-                className="grid grid-cols-[6.5rem_1fr] items-start gap-2"
-              >
-                <span className="pt-3 font-mono text-xs text-muted-foreground">
-                  {event.date.split("-").reverse().join(".")}
-                </span>
-                <EventItem event={event} options={options} />
-              </div>
-            ))}
-          </div>
-        ) : calendar ? (
-          <p className="border-y py-4 text-sm text-muted-foreground">
-            Нищо предстоящо.
-          </p>
-        ) : null}
-        {past.length ? (
-          <details className="group">
-            <summary className="cursor-pointer text-sm text-muted-foreground">
-              Минали ({past.length})
-            </summary>
-            <div className="mt-2 grid border-t">
-              {past.map((event) => (
+          {!calendar ? (
+            <p className="text-sm text-muted-foreground">
+              Включи модул „Календар“ от Настройки → Фирма → Модули, за да водиш
+              заседанията и сроковете тук.
+            </p>
+          ) : null}
+          {upcoming.length ? (
+            <div className="grid border-t border-ink">
+              {(allUpcoming ? upcoming : upcoming.slice(0, 5)).map((event) => (
                 <div
                   key={event.id}
-                  className="grid grid-cols-[6.5rem_1fr] items-start gap-2 opacity-80"
+                  className="grid grid-cols-[6.5rem_1fr] items-start gap-2"
                 >
                   <span className="pt-3 font-mono text-xs text-muted-foreground">
                     {event.date.split("-").reverse().join(".")}
@@ -318,10 +151,196 @@ export function CaseFile({
                   <EventItem event={event} options={options} />
                 </div>
               ))}
+              {upcoming.length > 5 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onPress={() => setAllUpcoming((value) => !value)}
+                  className="h-9 justify-self-start px-2 text-sm"
+                >
+                  {allUpcoming
+                    ? "Покажи по-малко"
+                    : `Покажи всички (${upcoming.length})`}
+                </Button>
+              ) : null}
             </div>
-          </details>
-        ) : null}
-      </section>
+          ) : calendar ? (
+            <p className="border-y py-4 text-sm text-muted-foreground">
+              Нищо предстоящо.
+            </p>
+          ) : null}
+          {past.length ? (
+            <details className="group">
+              <summary className="cursor-pointer text-sm text-muted-foreground">
+                Минали ({past.length})
+              </summary>
+              <div className="mt-2 grid border-t">
+                {past.map((event) => (
+                  <div
+                    key={event.id}
+                    className="grid grid-cols-[6.5rem_1fr] items-start gap-2 opacity-80"
+                  >
+                    <span className="pt-3 font-mono text-xs text-muted-foreground">
+                      {event.date.split("-").reverse().join(".")}
+                    </span>
+                    <EventItem event={event} options={options} />
+                  </div>
+                ))}
+              </div>
+            </details>
+          ) : null}
+        </section>
+
+        <CaseParties
+          projectId={projectId}
+          parties={parties.parties}
+          client={parties.client}
+          alerts={parties.alerts}
+          canManage={canManage}
+        />
+
+        <CaseLinks projectId={projectId} links={links} canManage={canManage} />
+      </aside>
+
+      <div className="grid min-w-0 gap-8 lg:order-1">
+        <section className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold tracking-tight">Производства</h2>
+            {canManage ? (
+              <ActionForm
+                action={setCaseKindAction}
+                success="Видът на делото е запазен"
+                className="flex items-center gap-2 text-sm"
+              >
+                <input type="hidden" name="projectId" value={projectId} />
+                <div className="w-48">
+                  <FormSelect
+                    name="caseKind"
+                    aria-label="Вид на делото"
+                    defaultValue={caseKind}
+                    submitOnChange
+                    className="h-9"
+                    options={(Object.keys(caseKindLabels) as CaseKind[]).map(
+                      (kind) => ({ value: kind, label: caseKindLabels[kind] }),
+                    )}
+                  />
+                </div>
+              </ActionForm>
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                {caseKindLabels[caseKind]}
+              </span>
+            )}
+          </div>
+          {proceedings.length ? (
+            <ol className="grid border-t border-ink">
+              {proceedings.map((item, index) => (
+                <ProceedingRow
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  canManage={canManage}
+                />
+              ))}
+            </ol>
+          ) : (
+            <p className="border-y py-4 text-sm text-muted-foreground">
+              Няма производство. Добави го, когато делото е заведено.
+            </p>
+          )}
+          {canManage ? (
+            adding ? (
+              <ActionForm
+                action={addProceedingAction}
+                success="Производството е добавено"
+                onSuccess={() => setAdding(false)}
+                className="grid gap-3 border border-ink p-4 sm:grid-cols-2"
+              >
+                <input type="hidden" name="projectId" value={projectId} />
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+                  Инстанция
+                  <FormSelect
+                    name="instance"
+                    aria-label="Инстанция"
+                    defaultValue={
+                      proceedings.length
+                        ? proceedings.at(-1)!.instance === "first"
+                          ? "appeal"
+                          : proceedings.at(-1)!.instance === "appeal"
+                            ? "cassation"
+                            : "enforcement"
+                        : "first"
+                    }
+                    className="h-11"
+                    options={instances.map((item) => ({
+                      value: item,
+                      label: instanceLabels[item],
+                    }))}
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Съд или орган
+                  <Input
+                    name="court"
+                    maxLength={120}
+                    placeholder="СГС"
+                    className="h-11"
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Номер
+                  <Input
+                    name="caseNumber"
+                    maxLength={60}
+                    placeholder="в.гр.д. 512/2027"
+                    className="h-11"
+                  />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+                  Състав или съдебен изпълнител
+                  <Input
+                    name="panel"
+                    maxLength={120}
+                    placeholder="II-В въззивен състав"
+                    className="h-11"
+                  />
+                </label>
+                {proceedings.some((item) => item.status === "pending") ? (
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      name="closePrevious"
+                      defaultChecked
+                      className="size-4 accent-primary"
+                    />{" "}
+                    Отбележи предишното като решено
+                  </label>
+                ) : null}
+                <div className="flex gap-2 sm:col-span-2">
+                  <ActionSubmit className="h-10">Добави</ActionSubmit>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onPress={() => setAdding(false)}
+                    className="h-10"
+                  >
+                    Откажи
+                  </Button>
+                </div>
+              </ActionForm>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onPress={() => setAdding(true)}
+                className="justify-self-start"
+              >
+                + Ново производство
+              </Button>
+            )
+          ) : null}
+        </section>
+      </div>
     </div>
   );
 }
@@ -336,6 +355,9 @@ function ProceedingRow({
   canManage: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  // A finished proceeding is one line; its ЕПЕП details open on demand.
+  const active = item.status === "pending" || item.status === "suspended";
+  const [open, setOpen] = useState(active);
   if (editing) {
     return (
       <li className="border-b py-3">
@@ -467,7 +489,23 @@ function ProceedingRow({
           </Button>
         ) : null}
       </div>
-      <EpepLink proceedingId={item.id} epep={item.epep} canManage={canManage} />
+      {open || !item.epep.linked ? (
+        <EpepLink
+          proceedingId={item.id}
+          epep={item.epep}
+          canManage={canManage}
+        />
+      ) : null}
+      {!active && item.epep.linked ? (
+        <Button
+          type="button"
+          variant="ghost"
+          onPress={() => setOpen((value) => !value)}
+          className="col-start-2 h-8 justify-self-start px-0 text-sm text-muted-foreground"
+        >
+          {open ? "Скрий подробностите" : "Покажи подробностите"}
+        </Button>
+      ) : null}
     </li>
   );
 }
