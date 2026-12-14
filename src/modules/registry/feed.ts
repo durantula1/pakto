@@ -200,7 +200,14 @@ export function readDeed(deed: Node): DeedResult | null {
         if (insolvencyElements.includes(element) && added) {
           const title = text(entry.Title);
           const act = actText(entry);
-          insolvency.push([title, act].filter(Boolean).join(": "));
+          insolvency.push(
+            [title, act]
+              .filter(Boolean)
+              .join(": ")
+              // The register leaves an empty "Дата: …" in some titles.
+              .replace(/[,;.]?\s*Дата:\s*(?:…|\.{2,})?\s*(?=:|$)/gi, "")
+              .trim(),
+          );
         }
         if (element === "CessationOfTrade" && added)
           liquidation.push("Прекратяване на дружеството");
@@ -253,11 +260,15 @@ export function readDeed(deed: Node): DeedResult | null {
       summary: [...new Set(insolvency)].join(". "),
     });
   }
-  if (liquidation.length) {
+  // An insolvency also ends the company; that is not a separate liquidation.
+  const winding = insolvency.length
+    ? liquidation.filter((line) => line !== "Прекратяване на дружеството")
+    : liquidation;
+  if (winding.length) {
     status ??= "liquidation";
     changes.push({
       kind: "liquidation",
-      summary: [...new Set(liquidation)].join(". "),
+      summary: [...new Set(winding)].join(". "),
     });
   }
   if (managersChanged) {
@@ -332,47 +343,53 @@ async function recordChanges(
     const projectIds = [...new Set(list.map((watcher) => watcher.projectId))];
     const who = list[0]!;
     for (const change of result.changes) {
-      const [created] = await db
-        .insert(registryAlerts)
-        .values({
-          organizationId,
-          eik: result.eik,
-          kind: change.kind,
-          summary: change.summary.slice(0, 1000),
-          registryDate: day,
-          projectIds,
-        })
-        .onConflictDoNothing()
-        .returning({ id: registryAlerts.id });
-      if (!created) continue;
-      alerts++;
-      for (const projectId of projectIds) {
-        const watcher =
-          list.find((item) => item.projectId === projectId) ?? who;
-        await notifyProjectStaff(db, {
-          organizationId,
-          projectId,
-          eventType: "registry_change",
-          title: `${registryAlertLabels[change.kind]}: ${watcher.name}`,
-          body: `${roleWords[watcher.role]} по делото, ЕИК ${result.eik}. ${change.summary}`,
-          href: `/app/projects/${projectId}?tab=case`,
-        });
-        await db.insert(timelineEvents).values({
-          organizationId,
-          projectId,
-          actorType: "system",
-          actorId: null,
-          eventType: "registry_change",
-          visibility: "internal",
-          metadata: {
+      // The alert, its notices and the case history are written together: a failure part-way would
+      // otherwise leave the alert recorded and the next run would skip its notices.
+      const created = await db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(registryAlerts)
+          .values({
+            organizationId,
             eik: result.eik,
             kind: change.kind,
-            name: watcher.name,
-            summary: change.summary,
+            summary: change.summary.slice(0, 1000),
             registryDate: day,
-          },
-        });
-      }
+            projectIds,
+          })
+          .onConflictDoNothing()
+          .returning({ id: registryAlerts.id });
+        if (!row) return false;
+        for (const projectId of projectIds) {
+          const watcher =
+            list.find((item) => item.projectId === projectId) ?? who;
+          const role = roleWords[watcher.role];
+          await notifyProjectStaff(tx, {
+            organizationId,
+            projectId,
+            eventType: "registry_change",
+            title: `${registryAlertLabels[change.kind]}: ${watcher.name}`,
+            body: `${role.charAt(0).toUpperCase()}${role.slice(1)} по делото, ЕИК ${result.eik}. ${change.summary}`,
+            href: `/app/projects/${projectId}?tab=case`,
+          });
+          await tx.insert(timelineEvents).values({
+            organizationId,
+            projectId,
+            actorType: "system",
+            actorId: null,
+            eventType: "registry_change",
+            visibility: "internal",
+            metadata: {
+              eik: result.eik,
+              kind: change.kind,
+              name: watcher.name,
+              summary: change.summary,
+              registryDate: day,
+            },
+          });
+        }
+        return true;
+      });
+      if (created) alerts++;
     }
   }
   return alerts;

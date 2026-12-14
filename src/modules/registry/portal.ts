@@ -110,7 +110,15 @@ export function seatLine(lines: string[]) {
       parts.push(place[1]!.trim());
       continue;
     }
-    parts.push(line.replace(/^бул\.\/ул\.\s*/i, "").trim());
+    parts.push(
+      line
+        .replace(/^бул\.\/ул\.\s*/i, "")
+        .replace(
+          /[,;]?\s*(Телефон|Факс|Адрес на електронна поща|Интернет страница|E-?mail):.*$/i,
+          "",
+        )
+        .trim(),
+    );
   }
   if (foreign) parts.push(foreign);
   return parts.filter(Boolean).join(", ") || null;
@@ -193,7 +201,12 @@ export function parsePortalDeed(eik: string, deed: PortalDeed): CompanyInfo {
 
 async function fromPortal(eik: string): Promise<CompanyInfo | null> {
   const response = await fetch(`${PORTAL}${eik}`, {
-    headers: { Accept: "application/json", "User-Agent": "Pakto" },
+    // Node's default "Accept-Language: *" makes the portal answer 500.
+    headers: {
+      Accept: "application/json",
+      "Accept-Language": "bg",
+      "User-Agent": "Pakto",
+    },
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   });
@@ -283,19 +296,26 @@ export async function lookupCompany(
       };
     }
   }
+  let limited = false;
   try {
     const info = await fromPortal(eik);
     if (info) await remember(info);
     return info;
   } catch (cause) {
+    // The portal allows only a few requests in a short time and answers 429 above that.
+    limited = String(cause).includes("HTTP 429");
     console.error("[registry-portal]", eik, cause);
   }
+  // VIES knows only VAT-registered companies, so its "no" does not mean the company does not exist.
   try {
-    return await fromVies(eik);
+    const info = await fromVies(eik);
+    if (info) return info;
   } catch (cause) {
     console.error("[registry-vies]", eik, cause);
   }
   throw new Error(
-    "Търговският регистър не отговаря в момента. Опитай след малко или попълни ръчно.",
+    limited
+      ? "Търговският регистър приема само няколко справки за кратко време. Опитай пак след половин минута."
+      : "Търговският регистър не отговаря в момента. Опитай след малко или попълни ръчно.",
   );
 }
