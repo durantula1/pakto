@@ -6,9 +6,13 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  Building2,
+  FileText,
   Lightbulb,
   ListChecks,
   MessageCircleQuestion,
+  Percent,
+  Scale,
   Sparkles,
   SlidersHorizontal,
   Stamp,
@@ -85,6 +89,38 @@ const slides = [
     legal: true,
     since: "2026-11-28",
   },
+  {
+    icon: Scale,
+    title: "Досието на един поглед",
+    text: "Производствата са отляво, а заседанията и сроковете, страните и свързаните дела са в колона отдясно, така че остават на видно място. В „Страни“ добавяш насрещната страна и трети лица.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-14",
+  },
+  {
+    icon: Percent,
+    title: "„Изчисли лихва“ и държавна такса",
+    text: "В досието, до „Изчисли срок“, натисни „Изчисли лихва“. Pakto смята законната лихва по полугодия и държавната такса за иска.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-14",
+  },
+  {
+    icon: Building2,
+    title: "Фирми по ЕИК от Търговския регистър",
+    text: "Въведи ЕИК на клиент или страна и „Попълни от регистъра“ нанася името и адреса. За фирмите с ЕИК по делата ти получаваш известие при несъстоятелност, ликвидация или смяна на управителя.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-14",
+  },
+  {
+    icon: FileText,
+    title: "„Създай документ“ от делото",
+    text: "В делото, раздел „Файлове“, натисни „Създай документ“ и избери образец. Получаваш Word файл с клиента, страните, съда и номера на делото, а липсващото остава с точки за попълване.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-14",
+  },
 ];
 
 type Slide = {
@@ -117,8 +153,9 @@ export function WhatsNewDialog({
       .filter(
         (slide) =>
           slide.show(features) &&
-          (features.vertical !== "legal" ||
-            ("legal" in slide && slide.legal)) &&
+          (features.vertical === "legal"
+            ? "legal" in slide
+            : !("legal" in slide && slide.legal === "only")) &&
           (owner || !slide.ownerOnly) &&
           (!seenVersion || slide.since > seenVersion),
       )
