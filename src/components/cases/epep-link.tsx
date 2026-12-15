@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
+import { RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +19,6 @@ import {
   checkEpepFilingAction,
   linkEpepCaseAction,
   syncEpepCaseAction,
-  unlinkEpepCaseAction,
 } from "@/modules/epep/actions";
 
 export type EpepActView = {
@@ -62,17 +63,25 @@ export function EpepLink({
   if (epep.linked) {
     return (
       <div className="col-span-full grid gap-2 pl-10 text-sm">
-        <p className="text-muted-foreground">
-          ЕПЕП{epep.judge ? ` · съдия-докладчик ${epep.judge}` : ""}
-          {epep.syncedAt
-            ? ` · обновено ${epep.syncedAt}`
-            : " · още не е прочетено"}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
+          <span>
+            ЕПЕП{epep.judge ? ` · съдия-докладчик ${epep.judge}` : ""}
+            {epep.syncedAt
+              ? ` · обновено ${epep.syncedAt}`
+              : " · още не е прочетено"}
+          </span>
+          {canManage ? (
+            <ActionForm action={syncEpepCaseAction} success="Обновено от ЕПЕП">
+              <input type="hidden" name="proceedingId" value={proceedingId} />
+              <SyncButton />
+            </ActionForm>
+          ) : null}
+        </div>
         {epep.error ? (
           <p className="text-late">
             {epep.error}
             {epep.failures >= 6
-              ? " Автоматичното четене е спряно, натисни „Обнови“."
+              ? " Автоматичното четене е спряно. Прочети го ръчно с бутона ↻."
               : ""}
           </p>
         ) : null}
@@ -118,25 +127,6 @@ export function EpepLink({
           >
             Отвори делото в ЕПЕП ↗
           </a>
-        ) : null}
-        {canManage ? (
-          <div className="flex flex-wrap gap-2">
-            <ActionForm action={syncEpepCaseAction} success="Обновено от ЕПЕП">
-              <input type="hidden" name="proceedingId" value={proceedingId} />
-              <ActionSubmit variant="outline" className="h-8 px-2 text-sm">
-                Обнови
-              </ActionSubmit>
-            </ActionForm>
-            <ActionForm
-              action={unlinkEpepCaseAction}
-              success="Връзката с ЕПЕП е премахната"
-            >
-              <input type="hidden" name="proceedingId" value={proceedingId} />
-              <ActionSubmit variant="outline" className="h-8 px-2 text-sm">
-                Премахни връзката
-              </ActionSubmit>
-            </ActionForm>
-          </div>
         ) : null}
       </div>
     );
@@ -252,5 +242,22 @@ export function EpepLink({
         />
       )}
     </div>
+  );
+}
+
+/** Reads the case from ЕПЕП again now; a small icon next to "обновено", since the cron does it daily. */
+function SyncButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button
+      type="submit"
+      variant="ghost"
+      size="icon-sm"
+      isDisabled={pending}
+      aria-label="Обнови от ЕПЕП сега"
+      className="text-muted-foreground hover:text-foreground"
+    >
+      <RefreshCw className={pending ? "size-4 animate-spin" : "size-4"} />
+    </Button>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Percent } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,6 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet";
 import {
   BGN_PER_EUR,
@@ -44,16 +42,19 @@ function parseAmount(value: string) {
  */
 export function InterestCalculator({
   projectId,
+  open,
+  onOpenChange: setOpen,
   rates,
   today,
   canSave,
 }: {
   projectId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   rates: LegalRate[];
   today: string;
   canSave: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [principalText, setPrincipalText] = useState("");
   const [currency, setCurrency] = useState<"EUR" | "BGN">("EUR");
   const [from, setFrom] = useState("");
@@ -121,181 +122,174 @@ export function InterestCalculator({
   }
 
   return (
-    <SheetTrigger isOpen={open} onOpenChange={setOpen}>
-      <Button type="button" variant="outline" className="min-h-10 gap-2 px-4">
-        <Percent className="size-4" /> Изчисли лихва
-      </Button>
-      <SheetContent
-        side="right"
-        className="w-full overflow-y-auto sm:max-w-md data-[side=right]:sm:max-w-md"
-      >
-        <SheetHeader className="px-6 pt-6">
-          <SheetTitle className="text-lg font-semibold">
-            Изчисли лихва и такса
-          </SheetTitle>
-          <SheetDescription>
-            Законна лихва по чл. 86 ЗЗД за всеки ден от началната до крайната
-            дата, включително. Всяко полугодие е със своя процент.
-          </SheetDescription>
-        </SheetHeader>
-        <div className="grid gap-4 px-6 pb-8 text-sm">
-          <div className="grid grid-cols-[1fr_6rem] gap-3">
-            <label className="grid gap-1.5 font-medium">
-              Главница
-              <Input
-                inputMode="decimal"
-                value={principalText}
-                onChange={(event) => setPrincipalText(event.target.value)}
-                placeholder="10 000,00"
-                className="h-11 font-mono"
-              />
-            </label>
-            <label className="grid gap-1.5 font-medium">
-              Валута
-              <FormSelect
-                aria-label="Валута"
-                value={currency}
-                onChange={(value) => setCurrency(value as "EUR" | "BGN")}
-                className="h-11"
-                options={[
-                  { value: "EUR", label: "€" },
-                  { value: "BGN", label: "лв." },
-                ]}
-              />
-            </label>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1.5 font-medium">
-              Лихва от
-              <Input
-                type="date"
-                min="2005-01-01"
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
-                className="h-11"
-              />
-            </label>
-            <label className="grid gap-1.5 font-medium">
-              До (включително)
-              <Input
-                type="date"
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
-                className="h-11"
-              />
-            </label>
-          </div>
-          <p className="-mt-2 text-xs text-muted-foreground">
-            Началото обикновено е денят след падежа.
-          </p>
+    <SheetContent
+      isOpen={open}
+      onOpenChange={setOpen}
+      side="right"
+      className="w-full overflow-y-auto sm:max-w-md data-[side=right]:sm:max-w-md"
+    >
+      <SheetHeader className="px-6 pt-6">
+        <SheetTitle className="text-lg font-semibold">
+          Изчисли лихва и такса
+        </SheetTitle>
+        <SheetDescription>
+          Законна лихва по чл. 86 ЗЗД за всеки ден от началната до крайната
+          дата, включително. Всяко полугодие е със своя процент.
+        </SheetDescription>
+      </SheetHeader>
+      <div className="grid gap-4 px-6 pb-8 text-sm">
+        <div className="grid grid-cols-[1fr_6rem] gap-3">
           <label className="grid gap-1.5 font-medium">
-            Държавна такса за
+            Главница
+            <Input
+              inputMode="decimal"
+              value={principalText}
+              onChange={(event) => setPrincipalText(event.target.value)}
+              placeholder="10 000,00"
+              className="h-11 font-mono"
+            />
+          </label>
+          <label className="grid gap-1.5 font-medium">
+            Валута
             <FormSelect
-              aria-label="Държавна такса за"
-              value={feeKind}
-              onChange={(value) => setFeeKind(value as FeeKind | "none")}
+              aria-label="Валута"
+              value={currency}
+              onChange={(value) => setCurrency(value as "EUR" | "BGN")}
               className="h-11"
               options={[
-                ...feeOptions.map(({ value, label }) => ({ value, label })),
-                { value: "none", label: "Без такса" },
+                { value: "EUR", label: "€" },
+                { value: "BGN", label: "лв." },
               ]}
             />
           </label>
-          {feeKind !== "none" ? (
-            <Checkbox isSelected={electronic} onChange={setElectronic}>
-              Подава се през ЕПЕП (такса −15 %, чл. 73, ал. 4 ГПК)
-            </Checkbox>
-          ) : null}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="grid gap-1.5 font-medium">
+            Лихва от
+            <Input
+              type="date"
+              min="2005-01-01"
+              value={from}
+              onChange={(event) => setFrom(event.target.value)}
+              className="h-11"
+            />
+          </label>
+          <label className="grid gap-1.5 font-medium">
+            До (включително)
+            <Input
+              type="date"
+              value={to}
+              onChange={(event) => setTo(event.target.value)}
+              className="h-11"
+            />
+          </label>
+        </div>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          Началото обикновено е денят след падежа.
+        </p>
+        <label className="grid gap-1.5 font-medium">
+          Държавна такса за
+          <FormSelect
+            aria-label="Държавна такса за"
+            value={feeKind}
+            onChange={(value) => setFeeKind(value as FeeKind | "none")}
+            className="h-11"
+            options={[
+              ...feeOptions.map(({ value, label }) => ({ value, label })),
+              { value: "none", label: "Без такса" },
+            ]}
+          />
+        </label>
+        {feeKind !== "none" ? (
+          <Checkbox isSelected={electronic} onChange={setElectronic}>
+            Подава се през ЕПЕП (такса −15 %, чл. 73, ал. 4 ГПК)
+          </Checkbox>
+        ) : null}
 
-          {computed && "error" in computed ? (
-            <p className="border border-late p-3 text-late">{computed.error}</p>
-          ) : null}
-          {result && claimEur !== null ? (
-            <div className="grid border border-ink">
-              <div className="grid gap-1 p-4">
-                <span className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
-                  Лихва · {result.days} дни
-                </span>
-                <b className="font-mono text-2xl tracking-tight">
-                  {formatAmount(result.interest)} {symbol}
-                </b>
-                <button
-                  type="button"
-                  onClick={() => setShowSegments(!showSegments)}
-                  className="justify-self-start text-xs text-blue underline-offset-2 hover:underline"
-                >
-                  {showSegments ? "Скрий по полугодия" : "По полугодия"}
-                </button>
-                {showSegments ? (
-                  <ul className="mt-1 grid gap-1 font-mono text-xs">
-                    {result.segments.map((item) => (
-                      <li
-                        key={item.from}
-                        className="flex justify-between gap-3"
-                      >
-                        <span>
-                          {shortDate(item.from)}–{shortDate(item.to)} ·{" "}
-                          {item.days} д. · {percent(item.rate)}
-                        </span>
-                        <span>{formatAmount(item.interest)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-              <div className="grid gap-1 border-t border-ink p-4">
-                <span className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
-                  Главница и лихва
-                </span>
-                <b className="font-mono text-lg">
-                  {formatAmount(roundCents(principal + result.interest))}{" "}
-                  {symbol}
-                </b>
-                {currency === "BGN" ? (
-                  <span className="text-xs text-muted-foreground">
-                    = {formatAmount(claimEur)} € по курс {BGN_PER_EUR}
-                  </span>
-                ) : null}
-              </div>
-              {fee ? (
-                <div className="grid gap-1 border-t border-ink p-4">
-                  <span className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
-                    Държавна такса
-                  </span>
-                  <b className="font-mono text-lg">{formatAmount(fee.now)} €</b>
-                  {fee.later !== null ? (
-                    <span className="text-xs">
-                      и {formatAmount(fee.later)} € след допускане до касация
-                    </span>
-                  ) : null}
-                  <span className="text-xs text-muted-foreground">
-                    {fee.basis}.
-                  </span>
-                </div>
+        {computed && "error" in computed ? (
+          <p className="border border-late p-3 text-late">{computed.error}</p>
+        ) : null}
+        {result && claimEur !== null ? (
+          <div className="grid border border-ink">
+            <div className="grid gap-1 p-4">
+              <span className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
+                Лихва · {result.days} дни
+              </span>
+              <b className="font-mono text-2xl tracking-tight">
+                {formatAmount(result.interest)} {symbol}
+              </b>
+              <button
+                type="button"
+                onClick={() => setShowSegments(!showSegments)}
+                className="justify-self-start text-xs text-blue underline-offset-2 hover:underline"
+              >
+                {showSegments ? "Скрий по полугодия" : "По полугодия"}
+              </button>
+              {showSegments ? (
+                <ul className="mt-1 grid gap-1 font-mono text-xs">
+                  {result.segments.map((item) => (
+                    <li key={item.from} className="flex justify-between gap-3">
+                      <span>
+                        {shortDate(item.from)}–{shortDate(item.to)} ·{" "}
+                        {item.days} д. · {percent(item.rate)}
+                      </span>
+                      <span>{formatAmount(item.interest)}</span>
+                    </li>
+                  ))}
+                </ul>
               ) : null}
             </div>
-          ) : null}
-          {latest ? (
-            <p className="text-xs text-muted-foreground">
-              Процентът от {shortDate(latest.from)} е{" "}
-              {percent(latest.base + latest.margin)} (
-              {latest.source === "ecb" ? "лихвата на ЕЦБ" : "ОЛП на БНБ"}{" "}
-              {percent(latest.base)} + {latest.margin} пункта). Сумите са
-              ориентировъчни, проверете преди подаване.
-            </p>
-          ) : null}
-          {canSave ? (
-            <Button
-              type="button"
-              isDisabled={!result || saving}
-              onPress={save}
-              className="h-11"
-            >
-              {saving ? "Моля, изчакай…" : "Запази в бележките на делото"}
-            </Button>
-          ) : null}
-        </div>
-      </SheetContent>
-    </SheetTrigger>
+            <div className="grid gap-1 border-t border-ink p-4">
+              <span className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
+                Главница и лихва
+              </span>
+              <b className="font-mono text-lg">
+                {formatAmount(roundCents(principal + result.interest))} {symbol}
+              </b>
+              {currency === "BGN" ? (
+                <span className="text-xs text-muted-foreground">
+                  = {formatAmount(claimEur)} € по курс {BGN_PER_EUR}
+                </span>
+              ) : null}
+            </div>
+            {fee ? (
+              <div className="grid gap-1 border-t border-ink p-4">
+                <span className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
+                  Държавна такса
+                </span>
+                <b className="font-mono text-lg">{formatAmount(fee.now)} €</b>
+                {fee.later !== null ? (
+                  <span className="text-xs">
+                    и {formatAmount(fee.later)} € след допускане до касация
+                  </span>
+                ) : null}
+                <span className="text-xs text-muted-foreground">
+                  {fee.basis}.
+                </span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {latest ? (
+          <p className="text-xs text-muted-foreground">
+            Процентът от {shortDate(latest.from)} е{" "}
+            {percent(latest.base + latest.margin)} (
+            {latest.source === "ecb" ? "лихвата на ЕЦБ" : "ОЛП на БНБ"}{" "}
+            {percent(latest.base)} + {latest.margin} пункта). Сумите са
+            ориентировъчни, проверете преди подаване.
+          </p>
+        ) : null}
+        {canSave ? (
+          <Button
+            type="button"
+            isDisabled={!result || saving}
+            onPress={save}
+            className="h-11"
+          >
+            {saving ? "Моля, изчакай…" : "Запази в бележките на делото"}
+          </Button>
+        ) : null}
+      </div>
+    </SheetContent>
   );
 }

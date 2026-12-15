@@ -10,6 +10,7 @@ import {
   Circle,
   EllipsisVertical,
   Pencil,
+  Percent,
   RotateCcw,
 } from "lucide-react";
 
@@ -30,6 +31,8 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import { useVertical } from "@/components/workspace/terms-provider";
+import { InterestCalculator } from "@/components/cases/interest-calculator";
+import type { LegalRate } from "@/lib/legal-interest";
 import {
   moveProjectAction,
   updateProjectDetailsAction,
@@ -132,6 +135,7 @@ export function ProjectMenu({
   canManage,
   isOwner,
   openItems,
+  interest,
 }: {
   project: {
     id: string;
@@ -144,8 +148,10 @@ export function ProjectMenu({
   isOwner: boolean;
   /** What is still open, listed before completing ("2 етапа не са завършени"), each linking to where it is handled. */
   openItems: { label: string; href: string }[];
+  /** Law firms: the interest and state-fee calculator lives here, out of the case's way. */
+  interest?: { rates: LegalRate[]; today: string; canSave: boolean };
 }) {
-  const [open, setOpen] = useState<"edit" | Move | null>(null);
+  const [open, setOpen] = useState<"edit" | "interest" | Move | null>(null);
   const legal = useVertical() === "legal";
   const moves = legal ? legalMoves : generalMoves;
   const available: Move[] =
@@ -167,9 +173,13 @@ export function ProjectMenu({
           icon: moves[move].icon,
         }))
       : []),
+    ...(interest
+      ? [{ id: "interest", label: "Изчисли лихва и такса", icon: Percent }]
+      : []),
   ];
   if (!items.length) return null;
-  const move = open && open !== "edit" ? moves[open] : null;
+  const move =
+    open && open !== "edit" && open !== "interest" ? moves[open] : null;
   const close = () => setOpen(null);
   return (
     <>
@@ -187,7 +197,7 @@ export function ProjectMenu({
         </Button>
         <DropdownMenu
           placement="bottom end"
-          onAction={(key) => setOpen(key as "edit" | Move)}
+          onAction={(key) => setOpen(key as "edit" | "interest" | Move)}
           className="min-w-56"
         >
           {items.map((item) => (
@@ -202,6 +212,17 @@ export function ProjectMenu({
           ))}
         </DropdownMenu>
       </DropdownMenuTrigger>
+
+      {interest ? (
+        <InterestCalculator
+          projectId={project.id}
+          rates={interest.rates}
+          today={interest.today}
+          canSave={interest.canSave}
+          open={open === "interest"}
+          onOpenChange={(value) => setOpen(value ? "interest" : null)}
+        />
+      ) : null}
 
       <Dialog
         isOpen={open === "edit"}

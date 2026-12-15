@@ -130,6 +130,39 @@ export function NewEventButton({
   );
 }
 
+/** The "Ново събитие" sheet opened from somewhere else, such as a menu item. */
+export function NewEventSheet({
+  options,
+  defaults,
+  open,
+  onOpenChange,
+}: {
+  options: EventFormOptions;
+  defaults?: EventFormValues;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <SheetContent
+      isOpen={open}
+      onOpenChange={onOpenChange}
+      side="right"
+      className={sheetClassName}
+    >
+      <SheetHeader className="px-6 pt-6">
+        <SheetTitle className="text-lg font-semibold">Ново събитие</SheetTitle>
+      </SheetHeader>
+      <div className="px-6 pb-8">
+        <EventForm
+          options={options}
+          values={defaults}
+          onDone={() => onOpenChange(false)}
+        />
+      </div>
+    </SheetContent>
+  );
+}
+
 /** A row in a list or a chip in the month grid; opens the event's sheet. */
 export function EventItem({
   event,

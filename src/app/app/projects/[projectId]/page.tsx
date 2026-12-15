@@ -477,6 +477,15 @@ export default async function ProjectPage({
               canManage={canSend}
               isOwner={isOwner}
               openItems={openItems}
+              interest={
+                legal
+                  ? {
+                      rates: legalRates,
+                      today,
+                      canSave: can(member, "notes.view"),
+                    }
+                  : undefined
+              }
             />
           </div>
         }
@@ -690,8 +699,6 @@ export default async function ProjectPage({
               parties={
                 casePartyData ?? { parties: [], client: null, alerts: [] }
               }
-              rates={legalRates}
-              canSaveNotes={can(member, "notes.view")}
               events={caseEvents.map(toEventView)}
               options={eventOptions}
               canManage={canSend && project.status !== "archived"}

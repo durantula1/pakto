@@ -52,6 +52,9 @@
   --color-warn-tint: var(--warn-tint);
   --color-late: var(--late);
   --color-late-tint: var(--late-tint);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn-ink: var(--warn-ink);
+  --color-late-ink: var(--late-ink);
   --color-line: var(--line);
   --color-hairline: var(--hairline);
   --radius-xs: calc(var(--radius) * 0.3);
@@ -90,12 +93,16 @@
   --blue: #1d36ff;
   --blue-tint: #eef0ff;
   /* Status: approved (green), change requested (amber-brown), late or declined (red). */
-  --ok: #0e8a4a;
+  --ok: #0b7a42;
   --ok-tint: #e3f1e8;
   --warn: #a45a00;
   --warn-tint: #f6ecdc;
   --late: #c2371f;
   --late-tint: #f9e3df;
+  /* Darker status text for small labels on a tint (status tags): at least 5.5:1. */
+  --ok-ink: #0a6b39;
+  --warn-ink: #8a4b00;
+  --late-ink: #a32c17;
   /* Hairline inside a block (rows of a table); --line is the ink rule around blocks. */
   --line: #0b0b0b;
   --hairline: #e3e2dc;
