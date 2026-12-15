@@ -41,6 +41,7 @@ import { FeeConfirmation } from "@/components/portal/fee-confirmation";
 import { listProjectEvents } from "@/modules/calendar/queries";
 import { getCaseFile } from "@/modules/cases/queries";
 import { listProjectDocuments } from "@/modules/documents/queries";
+import { listDocumentRequests } from "@/modules/document-requests/queries";
 
 const dateFormat = dateOnly;
 
@@ -64,7 +65,7 @@ export default async function PortalProjectPage({
   // A law firm's client sees fees to confirm, never the offer builder's documents.
   const offersOn =
     data.session.offersEnabled && data.session.organizationVertical !== "legal";
-  const [navigation, choices, caseEvents, caseFile, caseDocuments] =
+  const [navigation, choices, caseEvents, caseFile, caseDocuments, requests] =
     await Promise.all([
       clientNavigation(data.session),
       // Questions are answered only through the full portal; a view-only one shows none.
@@ -84,7 +85,14 @@ export default async function PortalProjectPage({
         ? listProjectDocuments(
             data.session.organizationId,
             data.session.projectId,
-            { clientOnly: true },
+            { clientOnly: true, contactId: data.session.contactId },
+          )
+        : Promise.resolve([]),
+      legal
+        ? listDocumentRequests(
+            data.session.organizationId,
+            data.session.projectId,
+            { forClient: true },
           )
         : Promise.resolve([]),
     ]);
@@ -401,6 +409,7 @@ export default async function PortalProjectPage({
           events={caseEvents}
           caseFile={caseFile}
           documents={caseDocuments}
+          requests={requests}
           canUpload={
             data.session.portalMode === "full" &&
             data.project.status !== "archived" &&

@@ -14,6 +14,10 @@ import { listEvents } from "@/modules/calendar/queries";
 import { eventKindLabel, eventKindTone } from "@/modules/calendar/labels";
 import { toEventView } from "@/modules/calendar/view";
 import { getDashboardStats } from "@/modules/dashboard/queries";
+import {
+  getCaseAttention,
+  type AttentionItem,
+} from "@/modules/cases/attention";
 
 const euro = new Intl.NumberFormat("bg-BG", {
   style: "currency",
@@ -39,7 +43,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
   const calendar = context.features.calendar;
   // Fees are shown only to members who may see them (an assistant has neither right).
   const showFees = context.features.finance && can(context, "finance.view");
-  const [counts, upcoming, past, fees] = await Promise.all([
+  const [counts, upcoming, past, fees, attention] = await Promise.all([
     getDashboardStats(context),
     calendar
       ? listEvents(context, {
@@ -50,12 +54,18 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
     calendar
       ? listEvents(
           context,
-          { from: sofiaToUtc(addDays(today, -60)), to: sofiaToUtc(today) },
+          // Every deadline that passed without being marked, however old: none may slip off this screen.
+          { from: sofiaToUtc("2000-01-01"), to: sofiaToUtc(today) },
           { kind: "deadline" },
         )
       : Promise.resolve([]),
     showFees ? listFees(context) : Promise.resolve([]),
+    getCaseAttention(context, today),
   ]);
+  const needsLook =
+    attention.epepProblems.length +
+    attention.toReview.length +
+    attention.failedReminders.length;
   const events = upcoming
     .filter((event) => event.status === "scheduled")
     .map(toEventView);
@@ -85,7 +95,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
   const eventHref = (event: { id: string; date: string }) =>
     `/app/calendar?date=${event.date}&event=${event.id}`;
 
-  if (!counts.activeProjects && !events.length) {
+  if (!counts.activeProjects && !events.length && !overdue.length) {
     return (
       <EmptyState
         title="Още няма дела"
@@ -113,8 +123,99 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
     );
   }
 
+  const attentionBlocks: {
+    title: string;
+    tone?: "late" | "warn";
+    items: (AttentionItem & { late?: boolean })[];
+  }[] = [
+    {
+      title: "Изтекли срокове, които не са отметнати",
+      tone: "late" as const,
+      items: overdue.map((event) => ({
+        id: event.id,
+        title: event.title,
+        detail: [
+          `${event.date.split("-").reverse().join(".")}`,
+          event.projectName,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        href: eventHref(event),
+        late: true,
+      })),
+    },
+    {
+      title: "Напомняния, които не успяхме да изпратим",
+      tone: "late" as const,
+      items: attention.failedReminders,
+    },
+    {
+      title: "Проблем с четенето от ЕПЕП",
+      tone: "warn" as const,
+      items: attention.epepProblems,
+    },
+    {
+      title: "Документи от клиента за преглед",
+      items: attention.toReview,
+    },
+    {
+      title: "Чакаме документи от клиента",
+      items: attention.waitingClient,
+    },
+    {
+      title: "Очакват образуване в съда",
+      items: attention.filings,
+    },
+  ].filter((block) => block.items.length);
+
   return (
     <>
+      {attentionBlocks.length ? (
+        <section className="flex flex-col gap-3" aria-label="Изисква внимание">
+          {/* The page title already says "Какво изисква внимание". */}
+          <h2 className="sr-only">
+            {overdue.length || needsLook ? "Изисква внимание" : "Чака друг"}
+          </h2>
+          <div className="border border-ink bg-card">
+            {attentionBlocks.map((block) => (
+              <DayBlock
+                key={block.title}
+                title={`${block.title} (${block.items.length})`}
+                tone={block.tone}
+              >
+                {block.items.slice(0, 5).map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={item.href}
+                      className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 hover:bg-muted"
+                    >
+                      <span
+                        className={cn(
+                          "font-medium",
+                          item.late ? "text-late" : null,
+                        )}
+                      >
+                        {item.title}
+                      </span>
+                      {item.detail ? (
+                        <span className="min-w-0 text-sm text-muted-foreground">
+                          {item.detail}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+                {block.items.length > 5 ? (
+                  <li className="px-4 pb-2.5 text-sm text-muted-foreground">
+                    и още {block.items.length - 5}
+                  </li>
+                ) : null}
+              </DayBlock>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {calendar ? (
           <StatCard
@@ -180,23 +281,8 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
               Календар →
             </Link>
           </div>
-          {overdue.length || events.length ? (
+          {events.length ? (
             <div className="border border-ink bg-card">
-              {overdue.length ? (
-                <DayBlock
-                  title="Изтекли срокове, които не са отметнати"
-                  tone="late"
-                >
-                  {overdue.map((event) => (
-                    <EventRow
-                      key={event.id}
-                      event={event}
-                      href={eventHref(event)}
-                      when={`${event.date.slice(8)}.${event.date.slice(5, 7)}`}
-                    />
-                  ))}
-                </DayBlock>
-              ) : null}
               {[...byDay].map(([date, items]) => (
                 <DayBlock key={date} title={dayName(date)}>
                   {items.map((event) => (
@@ -233,7 +319,7 @@ function DayBlock({
   children,
 }: {
   title: string;
-  tone?: "late";
+  tone?: "late" | "warn";
   children: React.ReactNode;
 }) {
   return (
@@ -241,7 +327,11 @@ function DayBlock({
       <p
         className={cn(
           "px-4 pt-3 pb-1 font-mono text-2xs tracking-[0.06em] uppercase first-letter:uppercase",
-          tone === "late" ? "text-late" : "text-muted-foreground",
+          tone === "late"
+            ? "text-late"
+            : tone === "warn"
+              ? "text-warn"
+              : "text-muted-foreground",
         )}
       >
         {title}

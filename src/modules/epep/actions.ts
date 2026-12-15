@@ -6,14 +6,7 @@ import { z } from "zod";
 import "@/lib/zod-messages";
 
 import { getDatabase } from "@/db";
-import {
-  caseProceedings,
-  epepActs,
-  epepCaseKinds,
-  epepCourts,
-  epepHearings,
-  projects,
-} from "@/db/schema";
+import { caseProceedings, epepActs, epepHearings } from "@/db/schema";
 import { attempt, type ActionResult } from "@/lib/action-result";
 import {
   requirePermission,
@@ -21,7 +14,16 @@ import {
 } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { EpepError } from "@/modules/epep/client";
-import { findCase, getLookupLists, syncProceeding } from "@/modules/epep/sync";
+import {
+  attachEpepCase,
+  checkFiling,
+  findByIncoming,
+  findCase,
+  getLookupLists,
+  kindIdByName,
+  noFiling,
+  syncProceeding,
+} from "@/modules/epep/sync";
 
 const searchSchema = z.object({
   courtId: z.coerce.number().int().positive("Избери съд."),
@@ -134,56 +136,16 @@ export async function linkEpepCaseAction(
 ): Promise<ActionResult> {
   return attempt(async () => {
     const data = linkSchema.parse(Object.fromEntries(formData));
-    const { context, proceeding, db } = await ownProceeding(data.proceedingId);
-    const [court] = await db
-      .select()
-      .from(epepCourts)
-      .where(eq(epepCourts.id, data.courtId))
-      .limit(1);
-    const [kind] = await db
-      .select()
-      .from(epepCaseKinds)
-      .where(eq(epepCaseKinds.id, data.caseKindId))
-      .limit(1);
-    if (!court || !kind) throw new Error("Избери съд и вид дело от списъка.");
-    await db.transaction(async (tx) => {
-      await tx
-        .update(caseProceedings)
-        .set({
-          court: court.name.slice(0, 120),
-          caseNumber: `${kind.name} № ${data.regNumber}/${data.regYear}`.slice(
-            0,
-            60,
-          ),
-          epepCourtId: data.courtId,
-          epepCaseKindId: data.caseKindId,
-          epepRegNumber: data.regNumber,
-          epepRegYear: data.regYear,
-          epepGid: null,
-          epepJudge: null,
-          epepLinkedBy: context.userId,
-          epepSyncedAt: null,
-          epepSyncError: null,
-          epepFailCount: 0,
-          updatedAt: new Date(),
-        })
-        .where(eq(caseProceedings.id, proceeding.id));
-      // Another case replaces the old one: its copied hearings and acts go (calendar events stay as they are).
-      await tx
-        .delete(epepHearings)
-        .where(eq(epepHearings.proceedingId, proceeding.id));
-      await tx.delete(epepActs).where(eq(epepActs.proceedingId, proceeding.id));
-      await tx
-        .update(projects)
-        .set({ siteAddress: court.name, updatedAt: new Date() })
-        .where(
-          and(
-            eq(projects.id, proceeding.projectId),
-            eq(projects.organizationId, context.organizationId),
-          ),
-        );
+    const { context, proceeding } = await ownProceeding(data.proceedingId);
+    const synced = await attachEpepCase({
+      organizationId: context.organizationId,
+      proceedingId: proceeding.id,
+      courtId: data.courtId,
+      caseKindId: data.caseKindId,
+      regNumber: data.regNumber,
+      regYear: data.regYear,
+      linkedBy: context.userId,
     });
-    const synced = await syncProceeding(proceeding.id);
     if (!synced.ok)
       throw new Error(`Свързахме делото, но четенето не успя: ${synced.error}`);
     revalidatePath(`/app/projects/${proceeding.projectId}`);
@@ -240,4 +202,115 @@ export async function unlinkEpepCaseAction(
     });
     revalidatePath(`/app/projects/${proceeding.projectId}`);
   }, "Не беше премахнато.");
+}
+
+const filingSchema = z.object({
+  proceedingId: z.uuid(),
+  courtId: z.coerce.number().int().positive("Избери съд."),
+  caseKindId: z
+    .union([z.literal(""), z.coerce.number().int().positive()])
+    .optional()
+    .transform((value) => (value ? Number(value) : null)),
+  docNumber: z.coerce
+    .number()
+    .int()
+    .min(1, "Въведи входящия номер.")
+    .max(99_999_999),
+  docYear: z.coerce
+    .number()
+    .int()
+    .min(2000, "Въведи година, например 2026.")
+    .max(2100),
+});
+
+/**
+ * "Още няма номер": the lawyer gives the incoming number of the filed claim. When ЕПЕП already shows the
+ * case, it comes back for confirmation like a normal search; otherwise Pakto asks again twice a day.
+ */
+export async function watchEpepFilingAction(
+  formData: FormData,
+): Promise<
+  ActionResult & { preview?: EpepPreview; watching?: boolean; kindId?: number }
+> {
+  let preview: EpepPreview | undefined;
+  let watching = false;
+  let kindId: number | undefined;
+  const result = await attempt(async () => {
+    const data = filingSchema.parse(Object.fromEntries(formData));
+    const { context, proceeding, db } = await ownProceeding(data.proceedingId);
+    const found = await findByIncoming(data);
+    if (found.length === 1) {
+      const item = found[0]!;
+      kindId =
+        data.caseKindId ?? (await kindIdByName(item.caseKindName)) ?? undefined;
+      preview = {
+        gid: item.gid,
+        court: item.courtName,
+        kind: item.caseKindName,
+        number: `${item.regNumber}/${item.regYear}`,
+        judge: item.judgeReporter ?? null,
+        panel:
+          [item.departmentName, item.panelName].filter(Boolean).join(", ") ||
+          null,
+        formed: item.formationDate?.slice(0, 10) ?? null,
+        restricted: Boolean(item.restrictedAccess),
+      };
+      return;
+    }
+    await db
+      .update(caseProceedings)
+      .set({
+        epepFilingCourtId: data.courtId,
+        epepFilingKindId: data.caseKindId,
+        epepFilingNumber: data.docNumber,
+        epepFilingYear: data.docYear,
+        epepFilingSince: new Date(),
+        epepFilingCheckedAt: new Date(),
+        epepFilingNote:
+          found.length > 1
+            ? `Намерихме ${found.length} дела с този входящ номер. Свържи правилното по номер на дело.`
+            : null,
+        epepLinkedBy: context.userId,
+        updatedAt: new Date(),
+      })
+      .where(eq(caseProceedings.id, proceeding.id));
+    watching = true;
+    revalidatePath(`/app/projects/${proceeding.projectId}`);
+    revalidatePath("/app");
+  }, "Проверката в ЕПЕП не успя.");
+  return result.error ? result : { preview, watching, kindId };
+}
+
+/** "Провери сега" for a filed claim. */
+export async function checkEpepFilingAction(
+  formData: FormData,
+): Promise<ActionResult & { formed?: boolean }> {
+  let formed = false;
+  const result = await attempt(async () => {
+    const proceedingId = z.uuid().parse(formData.get("proceedingId"));
+    const { proceeding } = await ownProceeding(proceedingId);
+    const checked = await checkFiling(proceeding.id);
+    if (!checked.ok) throw new Error(checked.error);
+    formed = checked.formed;
+    revalidatePath(`/app/projects/${proceeding.projectId}`);
+    revalidatePath("/app");
+  }, "Проверката в ЕПЕП не успя.");
+  if (result.error) return result;
+  return { formed };
+}
+
+/** Stops waiting for the case of a filed claim. */
+export async function cancelEpepFilingAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const proceedingId = z.uuid().parse(formData.get("proceedingId"));
+    const { proceeding, db } = await ownProceeding(proceedingId);
+    await db
+      .update(caseProceedings)
+      .set({ ...noFiling, updatedAt: new Date() })
+      .where(eq(caseProceedings.id, proceeding.id));
+    revalidatePath(`/app/projects/${proceeding.projectId}`);
+    revalidatePath("/app");
+  }, "Не беше спряно.");
 }

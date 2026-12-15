@@ -81,9 +81,14 @@ type DueReminder = {
   vertical: "general" | "legal";
 };
 
+/** A failed reminder is tried again on the next runs, this many times in all, then marked failed. */
+const MAX_ATTEMPTS = 5;
+
 /**
  * Run every minute by the calendar cron. Each reminder is claimed (sent_at set) before it is emailed,
- * so two overlapping runs never send it twice; the email itself is retried by the outbox.
+ * so two overlapping runs never send it twice; the email itself is retried by the outbox. Every
+ * claimed reminder ends with an outcome: sent, skipped (with the reason) or, after MAX_ATTEMPTS
+ * failed tries, failed. A failed try releases the claim so the next run tries again.
  */
 export async function runCalendarReminders(now = new Date()) {
   const db = getDatabase();
@@ -92,6 +97,7 @@ export async function runCalendarReminders(now = new Date()) {
       id: calendarReminders.id,
       recipient: calendarReminders.recipient,
       offsetMinutes: calendarReminders.offsetMinutes,
+      attempts: calendarReminders.attempts,
       eventId: calendarEvents.id,
       title: calendarEvents.title,
       kind: calendarEvents.kind,
@@ -125,10 +131,11 @@ export async function runCalendarReminders(now = new Date()) {
 
   let sent = 0;
   let dropped = 0;
-  for (const reminder of due as DueReminder[]) {
+  let failed = 0;
+  for (const reminder of due as (DueReminder & { attempts: number })[]) {
     const [claimed] = await db
       .update(calendarReminders)
-      .set({ sentAt: now })
+      .set({ sentAt: now, attempts: sql`${calendarReminders.attempts} + 1` })
       .where(
         and(
           eq(calendarReminders.id, reminder.id),
@@ -138,25 +145,54 @@ export async function runCalendarReminders(now = new Date()) {
       .returning({
         id: calendarReminders.id,
         sendAt: calendarReminders.sendAt,
+        attempts: calendarReminders.attempts,
       });
     if (!claimed) continue;
-    if (
-      now.getTime() - claimed.sendAt.getTime() > STALE_MS ||
+    // A deadline that has not passed yet is still worth a late reminder; other events are not.
+    const late = now.getTime() - claimed.sendAt.getTime() > STALE_MS;
+    const skip =
       reminder.startsAt < now
-    ) {
+        ? "event_started"
+        : late && reminder.kind !== "deadline"
+          ? "late"
+          : null;
+    if (skip) {
       dropped++;
+      await db
+        .update(calendarReminders)
+        .set({ outcome: "skipped", outcomeNote: skip })
+        .where(eq(calendarReminders.id, claimed.id));
       continue;
     }
     try {
-      sent += await sendReminder(reminder);
+      const count = await sendReminder(reminder);
+      sent += count;
+      await db
+        .update(calendarReminders)
+        .set(
+          count
+            ? { outcome: "sent", outcomeNote: null }
+            : { outcome: "skipped", outcomeNote: "no_recipients" },
+        )
+        .where(eq(calendarReminders.id, claimed.id));
     } catch (cause) {
       console.error("[calendar-reminder]", reminder.id, cause);
+      failed++;
+      const last = claimed.attempts >= MAX_ATTEMPTS;
+      await db
+        .update(calendarReminders)
+        .set(
+          last
+            ? { outcome: "failed", outcomeNote: String(cause).slice(0, 300) }
+            : { sentAt: null },
+        )
+        .where(eq(calendarReminders.id, claimed.id));
     }
   }
   // Reminders of events that were cancelled, done or postponed are closed without sending.
   await db
     .update(calendarReminders)
-    .set({ sentAt: now })
+    .set({ sentAt: now, outcome: "skipped", outcomeNote: "event_closed" })
     .where(
       and(
         isNull(calendarReminders.sentAt),
@@ -164,7 +200,7 @@ export async function runCalendarReminders(now = new Date()) {
         sql`exists (select 1 from ${calendarEvents} e where e.id = ${calendarReminders.eventId} and e.status <> 'scheduled')`,
       ),
     );
-  return { due: due.length, sent, dropped };
+  return { due: due.length, sent, dropped, failed };
 }
 
 async function staffRecipients(reminder: DueReminder) {

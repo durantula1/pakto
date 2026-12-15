@@ -1900,10 +1900,64 @@ export const caseProceedings = appSchema.table(
     epepSyncedAt: timestamp("epep_synced_at", { withTimezone: true }),
     epepSyncError: text("epep_sync_error"),
     epepFailCount: integer("epep_fail_count").notNull().default(0),
+    /** A filed claim without a case number yet: ЕПЕП is asked by the incoming number until the case is formed. */
+    epepFilingCourtId: integer("epep_filing_court_id"),
+    epepFilingKindId: integer("epep_filing_kind_id"),
+    epepFilingNumber: integer("epep_filing_number"),
+    epepFilingYear: integer("epep_filing_year"),
+    epepFilingSince: timestamp("epep_filing_since", { withTimezone: true }),
+    epepFilingCheckedAt: timestamp("epep_filing_checked_at", {
+      withTimezone: true,
+    }),
+    epepFilingNote: text("epep_filing_note"),
     ...timestamps,
   },
   (table) => [
     index("case_proceedings_project_idx").on(table.projectId, table.position),
+  ],
+);
+
+export type DocumentRequestStatus =
+  "open" | "received" | "accepted" | "cancelled";
+
+/** "Поискай документ": what the firm needs from the client; the client uploads it in the portal. */
+export const documentRequests = appSchema.table(
+  "document_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    note: text("note"),
+    dueOn: date("due_on"),
+    status: text("status")
+      .$type<DocumentRequestStatus>()
+      .notNull()
+      .default("open"),
+    returnReason: text("return_reason"),
+    documentId: uuid("document_id").references(() => projectDocuments.id, {
+      onDelete: "set null",
+    }),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    receivedAt: timestamp("received_at", { withTimezone: true }),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("document_requests_project_idx").on(table.projectId, table.createdAt),
+    index("document_requests_open_idx")
+      .on(table.organizationId, table.status)
+      .where(sql`${table.status} in ('open', 'received')`),
   ],
 );
 
@@ -2190,6 +2244,10 @@ export const calendarReminders = appSchema.table(
     recipient: text("recipient").$type<ReminderRecipient>().notNull(),
     sendAt: timestamp("send_at", { withTimezone: true }).notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** How the reminder ended once claimed: sent, skipped (outcome_note says why) or failed. */
+    outcome: text("outcome").$type<"sent" | "skipped" | "failed">(),
+    outcomeNote: text("outcome_note"),
+    attempts: integer("attempts").notNull().default(0),
   },
   (table) => [
     unique("calendar_reminders_event_id_offset_minutes_recipient_key").on(

@@ -95,6 +95,7 @@ export const legalEventLabels: Record<string, string> = {
   proceeding_added: "Добавено производство",
   document_uploaded: "Качен документ",
   client_document_uploaded: "Клиентът изпрати документ",
+  document_requested: "Поискан документ от клиента",
   payment_received: "Записано плащане по хонорар",
   registry_change: "Промяна в Търговския регистър",
 };

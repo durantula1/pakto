@@ -1,0 +1,204 @@
+import "server-only";
+
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
+
+import { getDatabase } from "@/db";
+import {
+  calendarEvents,
+  calendarReminders,
+  caseProceedings,
+  documentRequests,
+  projectMembers,
+  projects,
+} from "@/db/schema";
+import { seesAllProjects } from "@/lib/authz/project-access";
+import type { TenantContext } from "@/lib/authz/tenant-context";
+
+const MAX_EPEP_FAILURES = 6;
+
+export type AttentionItem = {
+  id: string;
+  title: string;
+  detail: string | null;
+  href: string;
+};
+
+export type CaseAttention = {
+  /** ЕПЕП reading of a pending case that fails or stopped after six failures. */
+  epepProblems: AttentionItem[];
+  /** The client sent a requested document; the lawyer has not looked at it yet. */
+  toReview: AttentionItem[];
+  /** Requested documents the client has not sent; overdue ones first. */
+  waitingClient: (AttentionItem & { late: boolean })[];
+  /** Filed claims whose case is not formed yet. */
+  filings: AttentionItem[];
+  /** Reminders of the last 7 days that could not be sent. */
+  failedReminders: AttentionItem[];
+};
+
+/**
+ * What a law firm must not miss on its first screen, besides overdue deadlines: problems with the
+ * court data, documents to check, and what the client still owes. Only the cases the member can see.
+ */
+export async function getCaseAttention(
+  context: TenantContext,
+  today: string,
+): Promise<CaseAttention> {
+  const db = getDatabase();
+  const visible = (projectId: typeof projects.id) =>
+    and(
+      eq(projects.organizationId, context.organizationId),
+      isNull(projects.archivedAt),
+      seesAllProjects(context)
+        ? undefined
+        : exists(
+            db
+              .select({ id: projectMembers.projectId })
+              .from(projectMembers)
+              .where(
+                and(
+                  eq(projectMembers.projectId, projectId),
+                  eq(projectMembers.userId, context.userId),
+                ),
+              ),
+          ),
+    );
+  const proceedingLabel = sql<string>`concat_ws(' · ', ${caseProceedings.caseNumber}, ${caseProceedings.court})`;
+  const [epep, requests, filings, reminders] = await Promise.all([
+    db
+      .select({
+        id: caseProceedings.id,
+        projectId: projects.id,
+        projectName: projects.name,
+        label: proceedingLabel,
+        error: caseProceedings.epepSyncError,
+        failures: caseProceedings.epepFailCount,
+      })
+      .from(caseProceedings)
+      .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
+      .where(
+        and(
+          visible(projects.id),
+          eq(projects.status, "active"),
+          isNotNull(caseProceedings.epepCourtId),
+          inArray(caseProceedings.status, ["pending", "suspended"]),
+          isNotNull(caseProceedings.epepSyncError),
+        ),
+      )
+      .orderBy(desc(caseProceedings.epepFailCount))
+      .limit(20),
+    db
+      .select({
+        id: documentRequests.id,
+        projectId: projects.id,
+        projectName: projects.name,
+        title: documentRequests.title,
+        status: documentRequests.status,
+        dueOn: documentRequests.dueOn,
+      })
+      .from(documentRequests)
+      .innerJoin(projects, eq(projects.id, documentRequests.projectId))
+      .where(
+        and(
+          visible(projects.id),
+          inArray(documentRequests.status, ["open", "received"]),
+        ),
+      )
+      .orderBy(asc(documentRequests.dueOn), asc(documentRequests.createdAt))
+      .limit(100),
+    db
+      .select({
+        id: caseProceedings.id,
+        projectId: projects.id,
+        projectName: projects.name,
+        number: caseProceedings.epepFilingNumber,
+        year: caseProceedings.epepFilingYear,
+        note: caseProceedings.epepFilingNote,
+      })
+      .from(caseProceedings)
+      .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
+      .where(
+        and(
+          visible(projects.id),
+          isNotNull(caseProceedings.epepFilingNumber),
+          isNull(caseProceedings.epepCourtId),
+        ),
+      )
+      .orderBy(asc(caseProceedings.epepFilingSince))
+      .limit(20),
+    db
+      .select({
+        id: calendarReminders.id,
+        eventId: calendarEvents.id,
+        title: calendarEvents.title,
+        startsAt: calendarEvents.startsAt,
+        projectName: projects.name,
+      })
+      .from(calendarReminders)
+      .innerJoin(
+        calendarEvents,
+        eq(calendarEvents.id, calendarReminders.eventId),
+      )
+      .leftJoin(projects, eq(projects.id, calendarEvents.projectId))
+      .where(
+        and(
+          eq(calendarReminders.organizationId, context.organizationId),
+          eq(calendarReminders.outcome, "failed"),
+          gte(calendarReminders.sendAt, sql`now() - interval '7 days'`),
+          or(isNull(calendarEvents.projectId), visible(projects.id)),
+        ),
+      )
+      .limit(10),
+  ]);
+  const caseHref = (projectId: string) => `/app/projects/${projectId}?tab=case`;
+  return {
+    epepProblems: epep.map((row) => ({
+      id: row.id,
+      title: row.projectName,
+      detail: `${row.label ? `${row.label}: ` : ""}${row.failures >= MAX_EPEP_FAILURES ? "автоматичното четене е спряно" : (row.error ?? "")}`,
+      href: caseHref(row.projectId),
+    })),
+    toReview: requests
+      .filter((row) => row.status === "received")
+      .map((row) => ({
+        id: row.id,
+        title: row.title,
+        detail: row.projectName,
+        href: caseHref(row.projectId),
+      })),
+    waitingClient: requests
+      .filter((row) => row.status === "open")
+      .map((row) => ({
+        id: row.id,
+        title: row.title,
+        detail: `${row.projectName}${row.dueOn ? ` · до ${row.dueOn.split("-").reverse().join(".")}` : ""}`,
+        href: caseHref(row.projectId),
+        late: Boolean(row.dueOn && row.dueOn < today),
+      }))
+      .sort((a, b) => Number(b.late) - Number(a.late)),
+    filings: filings.map((row) => ({
+      id: row.id,
+      title: row.projectName,
+      detail: `вх. № ${row.number}/${row.year}${row.note ? ` · ${row.note}` : ""}`,
+      href: caseHref(row.projectId),
+    })),
+    failedReminders: reminders.map((row) => ({
+      id: row.id,
+      title: row.title,
+      detail: row.projectName,
+      href: `/app/calendar?event=${row.eventId}`,
+    })),
+  };
+}

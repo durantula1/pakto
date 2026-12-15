@@ -10,7 +10,11 @@ import {
   type EpepFound,
 } from "@/components/cases/epep-finder";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { useRouter } from "next/navigation";
+
 import {
+  cancelEpepFilingAction,
+  checkEpepFilingAction,
   linkEpepCaseAction,
   syncEpepCaseAction,
   unlinkEpepCaseAction,
@@ -30,6 +34,13 @@ export type EpepView = {
   syncedAt: string | null;
   error: string | null;
   failures: number;
+  /** A filed claim waiting for its case number. */
+  filing: {
+    number: string;
+    court: string | null;
+    checkedAt: string | null;
+    note: string | null;
+  } | null;
   acts: EpepActView[];
 };
 
@@ -46,6 +57,7 @@ export function EpepLink({
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<EpepFound | null>(null);
   const [allActs, setAllActs] = useState(false);
+  const router = useRouter();
 
   if (epep.linked) {
     return (
@@ -129,6 +141,54 @@ export function EpepLink({
       </div>
     );
   }
+  if (epep.filing && !open) {
+    return (
+      <div className="col-span-full grid gap-2 pl-10 text-sm">
+        <p>
+          <span className="font-medium text-blue">Очаква образуване</span> · вх.
+          № {epep.filing.number}
+          {epep.filing.court ? ` · ${epep.filing.court}` : ""}
+        </p>
+        <p className="text-muted-foreground">
+          Проверяваме в ЕПЕП два пъти на ден
+          {epep.filing.checkedAt ? `, последно ${epep.filing.checkedAt}` : ""}.
+        </p>
+        {epep.filing.note ? (
+          <p className="text-warn">{epep.filing.note}</p>
+        ) : null}
+        {canManage ? (
+          <div className="flex flex-wrap gap-2">
+            <ActionForm
+              action={checkEpepFilingAction}
+              success="Проверено в ЕПЕП"
+            >
+              <input type="hidden" name="proceedingId" value={proceedingId} />
+              <ActionSubmit variant="outline" className="h-8 px-2 text-sm">
+                Провери сега
+              </ActionSubmit>
+            </ActionForm>
+            <Button
+              type="button"
+              variant="outline"
+              onPress={() => setOpen(true)}
+              className="h-8 px-2 text-sm"
+            >
+              Има номер на дело
+            </Button>
+            <ActionForm
+              action={cancelEpepFilingAction}
+              success="Следенето е спряно"
+            >
+              <input type="hidden" name="proceedingId" value={proceedingId} />
+              <ActionSubmit variant="outline" className="h-8 px-2 text-sm">
+                Спри следенето
+              </ActionSubmit>
+            </ActionForm>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   if (!canManage) return null;
   if (!open) {
     return (
@@ -185,6 +245,10 @@ export function EpepLink({
           proceedingId={proceedingId}
           onFound={setFound}
           onCancel={() => setOpen(false)}
+          onWatching={() => {
+            setOpen(false);
+            router.refresh();
+          }}
         />
       )}
     </div>

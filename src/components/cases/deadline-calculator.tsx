@@ -47,8 +47,9 @@ export function DeadlineCalculator({
   calendar: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [templateId, setTemplateId] = useState(deadlineTemplates[0]!.id);
-  const [from, setFrom] = useState(today);
+  // Both are chosen by the lawyer: a preset basis or date would put a wrong deadline in the calendar.
+  const [templateId, setTemplateId] = useState("");
+  const [from, setFrom] = useState("");
   const [amount, setAmount] = useState(7);
   const [unit, setUnit] = useState<DeadlineUnit>("days");
   const [proceedingId, setProceedingId] = useState(
@@ -59,15 +60,22 @@ export function DeadlineCalculator({
   const template = deadlineTemplates.find((item) => item.id === templateId);
   const result = useMemo(
     () =>
-      from
+      from && templateId
         ? computeDeadline(
             from,
             template?.amount ?? amount,
             template?.unit ?? unit,
           )
         : null,
-    [from, template, amount, unit],
+    [from, templateId, template, amount, unit],
   );
+  const daysLeft = result
+    ? Math.round(
+        (Date.parse(`${result.due}T00:00:00Z`) -
+          Date.parse(`${today}T00:00:00Z`)) /
+          86_400_000,
+      )
+    : null;
   const title = template?.label ?? "Срок";
 
   function add() {
@@ -121,6 +129,7 @@ export function DeadlineCalculator({
               aria-label="Какъв срок"
               value={templateId}
               onChange={setTemplateId}
+              placeholder="Избери основание"
               className="h-11"
               options={[
                 ...deadlineTemplates.map((item) => ({
@@ -131,7 +140,7 @@ export function DeadlineCalculator({
               ]}
             />
           </label>
-          {!template ? (
+          {templateId === "custom" ? (
             <div className="grid grid-cols-2 gap-3">
               <label className="grid gap-1.5 font-medium">
                 Колко
@@ -161,14 +170,15 @@ export function DeadlineCalculator({
                 />
               </label>
             </div>
-          ) : (
+          ) : template ? (
             <p className="text-muted-foreground">{template.basis}</p>
-          )}
+          ) : null}
           <label className="grid gap-1.5 font-medium">
             Връчено на
             <Input
               type="date"
               value={from}
+              max={today}
               onChange={(event) => setFrom(event.target.value)}
               className="h-11"
             />
@@ -203,6 +213,21 @@ export function DeadlineCalculator({
                   Пренесено на следващия работен ден.
                 </span>
               ) : null}
+              {daysLeft !== null && daysLeft < 0 ? (
+                <span className="font-medium text-late">
+                  Срокът вече е изтекъл.
+                </span>
+              ) : daysLeft !== null && daysLeft <= 1 ? (
+                <span className="font-medium text-late">
+                  Изтича {daysLeft === 0 ? "днес" : "утре"}. Напомнянето ще
+                  тръгне веднага след запазване.
+                </span>
+              ) : daysLeft !== null && daysLeft < 7 ? (
+                <span className="text-muted-foreground">
+                  До срока има по-малко от седмица: напомнянето отпреди седмица
+                  тръгва веднага, другото е ден преди срока.
+                </span>
+              ) : null}
               <span className="text-xs text-muted-foreground">
                 Провери за отработни съботи и извънредни почивни дни, обявени от
                 Министерския съвет.
@@ -212,7 +237,7 @@ export function DeadlineCalculator({
           {calendar ? (
             <Button
               type="button"
-              isDisabled={!result || saving}
+              isDisabled={!result || saving || (daysLeft ?? 0) < 0}
               onPress={add}
               className="h-11"
             >

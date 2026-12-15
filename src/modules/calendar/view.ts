@@ -55,7 +55,8 @@ export function toEventView(event: CalendarEvent): EventView {
     reminders: event.reminders.map((item) => ({
       minutes: item.minutes,
       recipient: item.recipient,
-      sent: Boolean(item.sentAt),
+      // Older reminders have no outcome: a set sent_at meant sent.
+      state: item.outcome ?? (item.sentAt ? "sent" : "pending"),
     })),
   };
 }

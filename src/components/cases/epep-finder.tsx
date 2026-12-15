@@ -9,6 +9,7 @@ import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import {
   loadEpepListsAction,
   previewEpepCaseAction,
+  watchEpepFilingAction,
   type EpepPreview,
 } from "@/modules/epep/actions";
 
@@ -63,19 +64,23 @@ export function EpepFoundCard({ found }: { found: EpepFound }) {
 
 /**
  * Court, kind, number and year of a case; "Намери делото" looks it up in ЕПЕП and hands the result to `onFound`.
- * Courts and kinds are typed into (the lists are long). Nothing is saved here.
+ * Courts and kinds are typed into (the lists are long). Nothing is saved here, except in the
+ * "Още няма номер" mode (`onWatching`), which saves the incoming number of a filed claim and waits for its case.
  */
 export function EpepFinder({
   proceedingId,
   onFound,
   onCancel,
+  onWatching,
   submitLabel = "Намери делото",
 }: {
   proceedingId?: string;
   onFound: (found: EpepFound) => void;
   onCancel?: () => void;
+  onWatching?: () => void;
   submitLabel?: string;
 }) {
+  const [filing, setFiling] = useState(false);
   const [lists, setLists] = useState<Lists | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState<EpepQuery>({
@@ -106,11 +111,29 @@ export function EpepFinder({
   return (
     <ActionForm
       action={async (data) => {
-        const result = await previewEpepCaseAction(data);
+        const result = filing
+          ? await watchEpepFilingAction(data)
+          : await previewEpepCaseAction(data);
+        if ("watching" in result && result.watching) {
+          onWatching?.();
+          return result;
+        }
         if (result.preview) {
+          const [regNumber = "", regYear = ""] =
+            result.preview.number.split("/");
           onFound({
             preview: result.preview,
-            query: form,
+            query: filing
+              ? {
+                  ...form,
+                  regNumber,
+                  regYear,
+                  caseKindId:
+                    "kindId" in result && result.kindId
+                      ? String(result.kindId)
+                      : form.caseKindId,
+                }
+              : form,
             courtName:
               lists.courts.find((court) => String(court.id) === form.courtId)
                 ?.name ?? "",
@@ -121,12 +144,43 @@ export function EpepFinder({
         }
         return result;
       }}
-      success="Делото е намерено"
+      success={
+        filing ? "Ще следим кога ще бъде образувано" : "Делото е намерено"
+      }
       redirects
       className="grid gap-3 sm:grid-cols-2"
     >
       {proceedingId ? (
         <input type="hidden" name="proceedingId" value={proceedingId} />
+      ) : null}
+      {onWatching ? (
+        <div
+          className="flex gap-0 sm:col-span-2"
+          role="group"
+          aria-label="Как да търсим"
+        >
+          {[
+            { value: false, label: "Има номер на дело" },
+            { value: true, label: "Още няма номер" },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              aria-pressed={filing === option.value}
+              onClick={() => setFiling(option.value)}
+              className={`h-9 border border-ink px-3 text-sm first:border-r-0 ${filing === option.value ? "bg-ink text-paper" : "bg-transparent"}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {filing ? (
+        <p className="text-sm text-muted-foreground sm:col-span-2">
+          Въведи входящия номер на исковата молба или жалбата от съда. Ще
+          проверяваме в ЕПЕП два пъти на ден и ще свържем делото, щом бъде
+          образувано.
+        </p>
       ) : null}
       <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
         Съд
@@ -143,7 +197,15 @@ export function EpepFinder({
         />
       </label>
       <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
-        Вид дело
+        <span>
+          Вид дело
+          {filing ? (
+            <span className="font-normal text-muted-foreground">
+              {" "}
+              · по желание, съдът го определя
+            </span>
+          ) : null}
+        </span>
         <SearchSelect
           name="caseKindId"
           aria-label="Вид дело"
@@ -159,12 +221,12 @@ export function EpepFinder({
         />
       </label>
       <label className="grid gap-1.5 text-sm font-medium">
-        Номер на делото
+        {filing ? "Входящ номер" : "Номер на делото"}
         <Input
-          name="regNumber"
+          name={filing ? "docNumber" : "regNumber"}
           inputMode="numeric"
           pattern="[0-9]*"
-          maxLength={7}
+          maxLength={filing ? 8 : 7}
           value={form.regNumber}
           onChange={(event) =>
             setForm((state) => ({
@@ -172,14 +234,14 @@ export function EpepFinder({
               regNumber: event.target.value.replace(/\D/g, ""),
             }))
           }
-          placeholder="512"
+          placeholder={filing ? "24518" : "512"}
           className="h-11"
         />
       </label>
       <label className="grid gap-1.5 text-sm font-medium">
-        Година
+        {filing ? "Година на подаване" : "Година"}
         <Input
-          name="regYear"
+          name={filing ? "docYear" : "regYear"}
           inputMode="numeric"
           pattern="[0-9]*"
           maxLength={4}
@@ -194,7 +256,9 @@ export function EpepFinder({
         />
       </label>
       <div className="flex gap-2 sm:col-span-2">
-        <ActionSubmit className="h-10">{submitLabel}</ActionSubmit>
+        <ActionSubmit className="h-10">
+          {filing ? "Следи за образуване" : submitLabel}
+        </ActionSubmit>
         {onCancel ? (
           <Button
             type="button"

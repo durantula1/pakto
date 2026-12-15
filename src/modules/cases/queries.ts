@@ -3,7 +3,12 @@ import "server-only";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
-import { caseDetails, caseProceedings, epepActs } from "@/db/schema";
+import {
+  caseDetails,
+  caseProceedings,
+  epepActs,
+  epepCourts,
+} from "@/db/schema";
 
 export async function getCaseFile(organizationId: string, projectId: string) {
   const db = getDatabase();
@@ -34,8 +39,17 @@ export async function getCaseFile(organizationId: string, projectId: string) {
         epepSyncedAt: caseProceedings.epepSyncedAt,
         epepSyncError: caseProceedings.epepSyncError,
         epepFailCount: caseProceedings.epepFailCount,
+        filingNumber: caseProceedings.epepFilingNumber,
+        filingYear: caseProceedings.epepFilingYear,
+        filingCheckedAt: caseProceedings.epepFilingCheckedAt,
+        filingNote: caseProceedings.epepFilingNote,
+        filingCourt: epepCourts.name,
       })
       .from(caseProceedings)
+      .leftJoin(
+        epepCourts,
+        eq(epepCourts.id, caseProceedings.epepFilingCourtId),
+      )
       .where(
         and(
           eq(caseProceedings.projectId, projectId),

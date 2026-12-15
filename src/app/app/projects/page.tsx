@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { ListFilters } from "@/components/workspace/list-filters";
@@ -48,7 +49,15 @@ export default async function ProjectsPage({
           can(context, "projects.create") ? (
             <div className="flex flex-wrap gap-2">
               {context.features.vertical === "legal" ? (
-                <NewProjectSheet label="Импорт от ЕПЕП" />
+                <>
+                  <Link
+                    href="/app/projects/import"
+                    className="inline-flex min-h-10 items-center border border-ink px-4 text-sm font-medium hover:bg-muted"
+                  >
+                    Внеси от Excel
+                  </Link>
+                  <NewProjectSheet label="Импорт от ЕПЕП" />
+                </>
               ) : null}
               <NewProjectSheet defaultOpen={params.new === "1"} />
             </div>
@@ -66,7 +75,7 @@ export default async function ProjectsPage({
         ]}
         placeholder={
           context.features.vertical === "legal"
-            ? "Дело, съд или клиент"
+            ? "Дело, номер, съд, страна, ЕИК или клиент"
             : "Проект, адрес или клиент"
         }
       />

@@ -53,6 +53,7 @@ export type CalendarEvent = {
     minutes: number;
     recipient: ReminderRecipient;
     sentAt: Date | null;
+    outcome: "sent" | "skipped" | "failed" | null;
   }[];
 };
 
@@ -102,6 +103,7 @@ async function withReminders(
       minutes: calendarReminders.offsetMinutes,
       recipient: calendarReminders.recipient,
       sentAt: calendarReminders.sentAt,
+      outcome: calendarReminders.outcome,
     })
     .from(calendarReminders)
     .where(
@@ -117,10 +119,11 @@ async function withReminders(
       [proceedingNumber, proceedingCourt].filter(Boolean).join(" · ") || null,
     reminders: reminders
       .filter((reminder) => reminder.eventId === row.id)
-      .map(({ minutes, recipient, sentAt }) => ({
+      .map(({ minutes, recipient, sentAt, outcome }) => ({
         minutes,
         recipient,
         sentAt,
+        outcome,
       })),
   }));
 }

@@ -15,6 +15,10 @@ import {
 import { DeadlineCalculator } from "@/components/cases/deadline-calculator";
 import { CaseLinks, type CaseLinkItem } from "@/components/cases/case-links";
 import { CaseParties } from "@/components/cases/case-parties";
+import {
+  DocumentRequests,
+  type DocumentRequestItem,
+} from "@/components/cases/document-requests";
 import { InterestCalculator } from "@/components/cases/interest-calculator";
 import type { LegalRate } from "@/lib/legal-interest";
 import type { CasePartiesData } from "@/modules/cases/party-queries";
@@ -60,6 +64,8 @@ export function CaseFile({
   proceedings,
   links,
   parties,
+  requests,
+  hasClient,
   rates,
   canSaveNotes,
   events,
@@ -73,6 +79,8 @@ export function CaseFile({
   proceedings: ProceedingView[];
   links: CaseLinkItem[];
   parties: CasePartiesData;
+  requests: DocumentRequestItem[];
+  hasClient: boolean;
   rates: LegalRate[];
   canSaveNotes: boolean;
   events: EventView[];
@@ -191,6 +199,14 @@ export function CaseFile({
           ) : null}
         </section>
 
+        <DocumentRequests
+          projectId={projectId}
+          requests={requests}
+          canManage={canManage}
+          hasClient={hasClient}
+          today={today}
+        />
+
         <CaseParties
           projectId={projectId}
           parties={parties.parties}
@@ -306,14 +322,32 @@ export function CaseFile({
                   />
                 </label>
                 {proceedings.some((item) => item.status === "pending") ? (
-                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                    <input
-                      type="checkbox"
-                      name="closePrevious"
-                      defaultChecked
-                      className="size-4 accent-primary"
-                    />{" "}
-                    Отбележи предишното като решено
+                  <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+                    Кое производство е решено
+                    <FormSelect
+                      name="closeProceedingId"
+                      aria-label="Кое производство е решено"
+                      defaultValue={
+                        proceedings.findLast(
+                          (item) => item.status === "pending",
+                        )?.id ?? ""
+                      }
+                      className="h-11"
+                      options={[
+                        ...labelled
+                          .filter((item) =>
+                            proceedings.some(
+                              (row) =>
+                                row.id === item.id && row.status === "pending",
+                            ),
+                          )
+                          .map((item) => ({
+                            value: item.id,
+                            label: item.label,
+                          })),
+                        { value: "", label: "Никое, всички продължават" },
+                      ]}
+                    />
                   </label>
                 ) : null}
                 <div className="flex gap-2 sm:col-span-2">

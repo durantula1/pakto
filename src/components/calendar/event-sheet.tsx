@@ -60,7 +60,11 @@ export type EventView = {
   proceedingId: string | null;
   proceedingLabel: string | null;
   postponedToId: string | null;
-  reminders: { minutes: number; recipient: ReminderRecipient; sent: boolean }[];
+  reminders: {
+    minutes: number;
+    recipient: ReminderRecipient;
+    state: "pending" | "sent" | "skipped" | "failed";
+  }[];
 };
 
 const sheetClassName =
@@ -392,7 +396,19 @@ function EventDetails({
                       >
                         {reminderLabel(item.minutes)} ·{" "}
                         {reminderRecipientLabels[item.recipient].toLowerCase()}
-                        {item.sent ? " ✓" : ""}
+                        {item.state === "sent" ? " ✓" : null}
+                        {item.state === "skipped" ? (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            · пропуснато
+                          </span>
+                        ) : null}
+                        {item.state === "failed" ? (
+                          <span className="font-medium text-late">
+                            {" "}
+                            · не е изпратено
+                          </span>
+                        ) : null}
                       </span>
                     ))
                   : "Няма"}

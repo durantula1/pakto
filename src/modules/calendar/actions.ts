@@ -90,18 +90,27 @@ function reminderRows(input: {
     input.minutes.map((minutes) => ({ minutes, recipient: staff }));
   if (input.remindClient) rows.push({ minutes: 1440, recipient: "client" });
   const now = Date.now();
-  return (
-    rows
-      .map((row) => ({
-        eventId: input.eventId,
-        organizationId: input.organizationId,
-        offsetMinutes: row.minutes,
-        recipient: row.recipient,
-        sendAt: new Date(input.startsAt.getTime() - row.minutes * 60_000),
-      }))
-      // A reminder whose moment has already passed would arrive late; it is not created.
-      .filter((row) => row.sendAt.getTime() > now)
-  );
+  const all = rows.map((row) => ({
+    eventId: input.eventId,
+    organizationId: input.organizationId,
+    offsetMinutes: row.minutes,
+    recipient: row.recipient,
+    sendAt: new Date(input.startsAt.getTime() - row.minutes * 60_000),
+  }));
+  const upcoming = all.filter((row) => row.sendAt.getTime() > now);
+  if (input.startsAt.getTime() <= now) return upcoming;
+  // Reminders whose moment has passed (a deadline entered late) are not lost: for each staff
+  // recipient the closest of them goes out right away, the others are not created.
+  const late = all
+    .filter((row) => row.sendAt.getTime() <= now && row.recipient !== "client")
+    .sort((a, b) => a.offsetMinutes - b.offsetMinutes);
+  const sentNow = new Set<string>();
+  for (const row of late) {
+    if (sentNow.has(row.recipient)) continue;
+    sentNow.add(row.recipient);
+    upcoming.push({ ...row, sendAt: new Date(now) });
+  }
+  return upcoming;
 }
 
 async function checkProject(
@@ -204,21 +213,19 @@ export async function saveEventAction(
           .returning({ id: calendarEvents.id });
         eventId = row!.id;
         if (projectId) {
-          await tx
-            .insert(timelineEvents)
-            .values({
-              organizationId: context.organizationId,
-              projectId,
-              actorType: "staff",
-              actorId: context.userId,
-              eventType: "calendar_event_created",
-              visibility: "internal",
-              metadata: {
-                title: data.title,
-                kind: data.kind,
-                startsAt: startsAt.toISOString(),
-              },
-            });
+          await tx.insert(timelineEvents).values({
+            organizationId: context.organizationId,
+            projectId,
+            actorType: "staff",
+            actorId: context.userId,
+            eventType: "calendar_event_created",
+            visibility: "internal",
+            metadata: {
+              title: data.title,
+              kind: data.kind,
+              startsAt: startsAt.toISOString(),
+            },
+          });
         }
       }
       const rows = reminderRows({
@@ -370,21 +377,19 @@ export async function postponeEventAction(
       if (rows.length)
         await tx.insert(calendarReminders).values(rows).onConflictDoNothing();
       if (event.projectId) {
-        await tx
-          .insert(timelineEvents)
-          .values({
-            organizationId: context.organizationId,
-            projectId: event.projectId,
-            actorType: "staff",
-            actorId: context.userId,
-            eventType: "calendar_event_postponed",
-            visibility: event.clientVisible ? "client" : "internal",
-            metadata: {
-              title: event.title,
-              from: event.startsAt.toISOString(),
-              to: startsAt.toISOString(),
-            },
-          });
+        await tx.insert(timelineEvents).values({
+          organizationId: context.organizationId,
+          projectId: event.projectId,
+          actorType: "staff",
+          actorId: context.userId,
+          eventType: "calendar_event_postponed",
+          visibility: event.clientVisible ? "client" : "internal",
+          metadata: {
+            title: event.title,
+            from: event.startsAt.toISOString(),
+            to: startsAt.toISOString(),
+          },
+        });
       }
       return next!.id;
     });
@@ -430,13 +435,11 @@ export async function createFeedAction(): Promise<FeedState> {
             isNull(calendarFeeds.revokedAt),
           ),
         );
-      await tx
-        .insert(calendarFeeds)
-        .values({
-          organizationId: context.organizationId,
-          userId: context.userId,
-          tokenHash,
-        });
+      await tx.insert(calendarFeeds).values({
+        organizationId: context.organizationId,
+        userId: context.userId,
+        tokenHash,
+      });
     });
     revalidatePath("/app/calendar");
     return { url: appUrl(`/api/calendar/${token}`).toString() };

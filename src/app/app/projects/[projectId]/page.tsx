@@ -86,6 +86,10 @@ import { termsFor } from "@/lib/terms";
 import { CaseFees } from "@/components/cases/case-fees";
 import { CaseFile } from "@/components/cases/case-file";
 import { DocumentStore } from "@/components/documents/document-store";
+import {
+  hasClientLink,
+  listDocumentRequests,
+} from "@/modules/document-requests/queries";
 import { getCaseFile } from "@/modules/cases/queries";
 import { getCaseLinks } from "@/modules/cases/link-queries";
 import { listProjectEvents } from "@/modules/calendar/queries";
@@ -198,6 +202,8 @@ export default async function ProjectPage({
     caseLinkList,
     casePartyData,
     legalRates,
+    documentRequestList,
+    clientLinked,
   ] = legal
     ? await Promise.all([
         getCaseFile(context.organizationId, projectId),
@@ -210,8 +216,10 @@ export default async function ProjectPage({
         getCaseLinks(context, projectId),
         getCaseParties(context.organizationId, projectId),
         listLegalRates(),
+        listDocumentRequests(context.organizationId, projectId),
+        hasClientLink(projectId),
       ])
-    : [null, [], null, [], 0, [], null, []];
+    : [null, [], null, [], 0, [], null, [], [], false];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
@@ -653,6 +661,16 @@ export default async function ProjectPage({
                     : null,
                   error: item.epepSyncError,
                   failures: item.epepFailCount,
+                  filing: item.filingNumber
+                    ? {
+                        number: `${item.filingNumber}/${item.filingYear}`,
+                        court: item.filingCourt,
+                        checkedAt: item.filingCheckedAt
+                          ? dateWithTime.format(item.filingCheckedAt)
+                          : null,
+                        note: item.filingNote,
+                      }
+                    : null,
                   acts: item.acts.map(
                     ({ id, kind, number, signedOn, inPowerOn }) => ({
                       id,
@@ -665,6 +683,10 @@ export default async function ProjectPage({
                 },
               }))}
               links={caseLinkList}
+              requests={documentRequestList.filter(
+                (item) => item.status !== "cancelled",
+              )}
+              hasClient={clientLinked}
               parties={
                 casePartyData ?? { parties: [], client: null, alerts: [] }
               }

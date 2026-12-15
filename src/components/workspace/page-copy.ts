@@ -70,7 +70,13 @@ export const workspacePageCopy: Record<
   },
   adminOutreach: {
     title: "Кампания",
-    description: "Писмата до адвокатите: пускане, дневен лимит и кой е отговорил.",
+    description:
+      "Писмата до адвокатите: пускане, дневен лимит и кой е отговорил.",
+  },
+  importCases: {
+    title: "Внеси дела от таблица",
+    description:
+      "Качи Excel или CSV с текущите си дела. Преди да внесем каквото и да е, ще видиш всеки ред. На клиентите не се изпраща нищо.",
   },
   newChange: {
     title: "Нова промяна",
@@ -98,6 +104,7 @@ export type WorkspacePage =
   | "newProject"
   | "newOffer"
   | "newChange"
+  | "importCases"
   | "requests"
   | "adminRequests"
   | "adminOutreach";

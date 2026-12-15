@@ -157,6 +157,51 @@ export async function searchCases(query: EpepSearch): Promise<EpepCase[]> {
   );
 }
 
+export type EpepFilingSearch = {
+  courtId: number;
+  /** Optional: the court decides the kind when it forms the case. */
+  caseKindId: number | null;
+  docNumber: number;
+  docYear: number;
+};
+
+/**
+ * Cases formed from the document with this incoming number (входящ номер) in this court, the way the
+ * public guide describes it: number and year of the document, no case number. Usually one, none until
+ * the case is formed.
+ */
+export async function searchByIncoming(
+  query: EpepFilingSearch,
+): Promise<EpepCase[]> {
+  const result = await post(
+    "/Case/LoadData",
+    {
+      CourtId: String(query.courtId),
+      CaseKindId: query.caseKindId ? String(query.caseKindId) : "-1",
+      DocNumber: String(query.docNumber),
+      RegNumber: "",
+      RegYear: String(query.docYear),
+      PrevNumber: "",
+      PrevYear: "-1",
+      ActKindId: "-1",
+      ActNumber: "",
+      ActYear: "-1",
+      AssignedDocCourtId: "-1",
+      AssignedDocNumber: "",
+      AssignedDocYear: "-1",
+      CheckMeInSides: false,
+    },
+    1,
+    pageOf(caseRow),
+  );
+  return result.data.filter(
+    (item) =>
+      item.courtId === query.courtId &&
+      (item.incommingNumber == null ||
+        item.incommingNumber === query.docNumber),
+  );
+}
+
 const hearingRow = z.object({
   gid: z.string(),
   date: z.string(),

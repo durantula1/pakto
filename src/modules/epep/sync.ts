@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
@@ -20,8 +30,10 @@ import {
   listActs,
   listHearings,
   readLookupLists,
+  searchByIncoming,
   searchCases,
   type EpepCase,
+  type EpepFilingSearch,
   type EpepHearing,
   type EpepSearch,
 } from "@/modules/epep/client";
@@ -411,6 +423,189 @@ export async function syncProceeding(proceedingId: string) {
 }
 
 /**
+ * Links a proceeding to a case in ЕПЕП: court and number are filled in, earlier copied hearings and acts
+ * of another case go (calendar events stay), and a pending "очаква образуване" is cleared.
+ */
+export async function attachEpepCase(input: {
+  organizationId: string;
+  proceedingId: string;
+  courtId: number;
+  caseKindId: number;
+  regNumber: number;
+  regYear: number;
+  linkedBy: string | null;
+}) {
+  const db = getDatabase();
+  const [court] = await db
+    .select()
+    .from(epepCourts)
+    .where(eq(epepCourts.id, input.courtId))
+    .limit(1);
+  const [kind] = await db
+    .select()
+    .from(epepCaseKinds)
+    .where(eq(epepCaseKinds.id, input.caseKindId))
+    .limit(1);
+  if (!court || !kind) throw new EpepError("Избери съд и вид дело от списъка.");
+  const [proceeding] = await db
+    .select({ id: caseProceedings.id, projectId: caseProceedings.projectId })
+    .from(caseProceedings)
+    .where(
+      and(
+        eq(caseProceedings.id, input.proceedingId),
+        eq(caseProceedings.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+  if (!proceeding) throw new EpepError("Производството не е намерено.");
+  await db.transaction(async (tx) => {
+    await tx
+      .update(caseProceedings)
+      .set({
+        court: court.name.slice(0, 120),
+        caseNumber: `${kind.name} № ${input.regNumber}/${input.regYear}`.slice(
+          0,
+          60,
+        ),
+        epepCourtId: input.courtId,
+        epepCaseKindId: input.caseKindId,
+        epepRegNumber: input.regNumber,
+        epepRegYear: input.regYear,
+        epepGid: null,
+        epepJudge: null,
+        epepLinkedBy: input.linkedBy,
+        epepSyncedAt: null,
+        epepSyncError: null,
+        epepFailCount: 0,
+        ...noFiling,
+        updatedAt: new Date(),
+      })
+      .where(eq(caseProceedings.id, proceeding.id));
+    await tx
+      .delete(epepHearings)
+      .where(eq(epepHearings.proceedingId, proceeding.id));
+    await tx.delete(epepActs).where(eq(epepActs.proceedingId, proceeding.id));
+    await tx
+      .update(projects)
+      .set({ siteAddress: court.name, updatedAt: new Date() })
+      .where(
+        and(
+          eq(projects.id, proceeding.projectId),
+          eq(projects.organizationId, input.organizationId),
+        ),
+      );
+  });
+  return syncProceeding(proceeding.id);
+}
+
+/** Clears a pending "очаква образуване". */
+export const noFiling = {
+  epepFilingCourtId: null,
+  epepFilingKindId: null,
+  epepFilingNumber: null,
+  epepFilingYear: null,
+  epepFilingSince: null,
+  epepFilingCheckedAt: null,
+  epepFilingNote: null,
+};
+
+/** ЕПЕП's number of a case kind, from the cached list (the lookup answers with the name only). */
+export async function kindIdByName(name: string) {
+  const { kinds } = await getLookupLists();
+  return kinds.find((kind) => kind.name === name)?.id ?? null;
+}
+
+/** Cases formed from a filed document, looked up by its incoming number. */
+export function findByIncoming(query: EpepFilingSearch) {
+  return searchByIncoming(query);
+}
+
+/**
+ * One filed claim waiting for its case: with exactly one case formed from it, the proceeding is linked
+ * and the team is told; with several, the lawyer picks one; with none, it waits for the next check.
+ */
+export async function checkFiling(proceedingId: string) {
+  const db = getDatabase();
+  const [proceeding] = await db
+    .select()
+    .from(caseProceedings)
+    .where(eq(caseProceedings.id, proceedingId))
+    .limit(1);
+  if (
+    !proceeding?.epepFilingCourtId ||
+    !proceeding.epepFilingNumber ||
+    !proceeding.epepFilingYear
+  )
+    return { ok: false as const, error: "Няма входящ номер за проверка." };
+  const checked = (note: string | null) =>
+    db
+      .update(caseProceedings)
+      .set({ epepFilingCheckedAt: new Date(), epepFilingNote: note })
+      .where(eq(caseProceedings.id, proceeding.id));
+  try {
+    const found = await searchByIncoming({
+      courtId: proceeding.epepFilingCourtId,
+      caseKindId: proceeding.epepFilingKindId ?? null,
+      docNumber: proceeding.epepFilingNumber,
+      docYear: proceeding.epepFilingYear,
+    });
+    if (!found.length) {
+      await checked(null);
+      return { ok: true as const, formed: false as const };
+    }
+    if (found.length > 1) {
+      await checked(
+        `Намерихме ${found.length} дела с този входящ номер: ${found.map((item) => `${item.caseKindName} № ${item.regNumber}/${item.regYear}`).join("; ")}. Свържи правилното ръчно.`.slice(
+          0,
+          500,
+        ),
+      );
+      return { ok: true as const, formed: false as const };
+    }
+    const formed = found[0]!;
+    const caseKindId =
+      proceeding.epepFilingKindId ?? (await kindIdByName(formed.caseKindName));
+    if (!caseKindId) {
+      await checked(
+        `Делото е образувано (${formed.caseKindName} № ${formed.regNumber}/${formed.regYear}), но не разпознахме вида. Свържи го по номер.`,
+      );
+      return { ok: true as const, formed: false as const };
+    }
+    const synced = await attachEpepCase({
+      organizationId: proceeding.organizationId,
+      proceedingId: proceeding.id,
+      courtId: formed.courtId,
+      caseKindId,
+      regNumber: formed.regNumber,
+      regYear: formed.regYear,
+      linkedBy: proceeding.epepLinkedBy,
+    });
+    const [project] = await db
+      .select({ name: projects.name })
+      .from(projects)
+      .where(eq(projects.id, proceeding.projectId))
+      .limit(1);
+    await notifyProjectStaff(db, {
+      organizationId: proceeding.organizationId,
+      projectId: proceeding.projectId,
+      eventType: "epep_formed",
+      title: `Образувано: ${formed.caseKindName} № ${formed.regNumber}/${formed.regYear}`,
+      body: `${project?.name ?? ""}: ${formed.courtName}, по вх. № ${proceeding.epepFilingNumber}/${proceeding.epepFilingYear}.${formed.judgeReporter ? ` Съдия-докладчик ${formed.judgeReporter}.` : ""}`,
+      href: `/app/projects/${proceeding.projectId}?tab=case`,
+    });
+    return { ok: true as const, formed: true as const, synced: synced.ok };
+  } catch (cause) {
+    const message =
+      cause instanceof EpepError
+        ? cause.message
+        : "Неочаквана грешка при проверката в ЕПЕП.";
+    if (!(cause instanceof EpepError)) console.error("[epep] filing", cause);
+    await checked(`Последната проверка не успя: ${message}`);
+    return { ok: false as const, error: message };
+  }
+}
+
+/**
  * The daily run: every pending linked proceeding not read in the last 11 hours, oldest first. One that failed
  * six times in a row waits for a manual "Обнови".
  */
@@ -442,5 +637,29 @@ export async function runEpepSync(limit = 60) {
     if (result.ok) ok++;
     else failed++;
   }
-  return { due: due.length, ok, failed };
+  // Filed claims waiting for their case number, each asked again after 11 hours.
+  const filings = await db
+    .select({ id: caseProceedings.id })
+    .from(caseProceedings)
+    .where(
+      and(
+        isNotNull(caseProceedings.epepFilingNumber),
+        isNull(caseProceedings.epepCourtId),
+        or(
+          isNull(caseProceedings.epepFilingCheckedAt),
+          lt(
+            caseProceedings.epepFilingCheckedAt,
+            new Date(Date.now() - SYNC_EVERY_MS),
+          ),
+        ),
+      ),
+    )
+    .orderBy(sql`${caseProceedings.epepFilingCheckedAt} asc nulls first`)
+    .limit(Math.max(10, Math.floor(limit / 3)));
+  let formed = 0;
+  for (const { id } of filings) {
+    const result = await checkFiling(id);
+    if (result.ok && result.formed) formed++;
+  }
+  return { due: due.length, ok, failed, filings: filings.length, formed };
 }
