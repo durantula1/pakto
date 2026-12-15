@@ -14,7 +14,7 @@ import { lookupCompany } from "@/modules/registry/portal";
 
 /**
  * Called when an ЕИК is saved on a client or a party: reads the company once, so the case shows its state
- * (in liquidation, in insolvency) right away. Later changes come from the daily register file.
+ * (in liquidation, in insolvency) right away. Later changes come from the daily re-read in monitor.ts.
  */
 export async function watchCompany(eik: string) {
   try {

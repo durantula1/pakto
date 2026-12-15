@@ -7,7 +7,7 @@ import { getServerEnvironment } from "@/lib/env/server";
 import { sofiaTodayIso } from "@/lib/sofia-today";
 import { currentRateKnown, refreshEcbRates } from "@/modules/interest/rates";
 import { platformAdminEmails } from "@/modules/platform-admin/access";
-import { lastFeedDay, runRegistryFeed } from "@/modules/registry/feed";
+import { runRegistryWatch } from "@/modules/registry/monitor";
 
 export const runtime = "nodejs";
 export const maxDuration = 600;
@@ -23,15 +23,9 @@ function authorized(request: Request) {
   );
 }
 
-const daysBetween = (from: string, to: string) =>
-  Math.round(
-    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-      86_400_000,
-  );
-
 /**
  * Daily at 06:40 Sofia time (deploy/cron/loop.sh): the ECB rate for a new half-year of legal interest, and the
- * Commercial Register's daily files from data.egov.bg for the companies in the law firms' cases. When a source
+ * companies in the law firms' cases, re-read from the Commercial Register's portal. When a source
  * fails or goes quiet, the platform admins get one email that day.
  */
 export async function GET(request: Request) {
@@ -51,22 +45,33 @@ export async function GET(request: Request) {
       "Няма лихвен процент за текущото полугодие: калкулаторът за лихва не смята за днешни дати.",
     );
 
-  const feed = await runRegistryFeed().catch((cause: unknown) => {
+  let registryProblem = false;
+  const registry = await runRegistryWatch().catch((cause: unknown) => {
+    registryProblem = true;
     problems.push(
-      `Търговски регистър (data.egov.bg): ${cause instanceof Error ? cause.message : String(cause)}`,
+      `Търговски регистър: ${cause instanceof Error ? cause.message : String(cause)}`,
     );
     return null;
   });
-  const last = await lastFeedDay();
-  // The register publishes a working day's file one to three days later; a week of silence means it stopped.
-  if (last && daysBetween(last.day, today) > 7)
+  // Every read failed: the portal is down or refuses the server.
+  if (registry && registry.failed && !registry.checked) {
+    registryProblem = true;
     problems.push(
-      `Последният прочетен ден от Търговския регистър е ${last.day.split("-").reverse().join(".")}.`,
+      `Търговски регистър (portal.registryagency.bg): нито една от ${registry.watched} фирми не се прочете. ${registry.errors[0] ?? ""}`.trim(),
     );
+  }
+  const ratesProblem = problems.length > (registryProblem ? 1 : 0);
+  const affected = [
+    registryProblem ? "известията за фирмите по делата" : null,
+    ratesProblem ? "калкулаторът за лихва" : null,
+  ]
+    .filter(Boolean)
+    .join(" и ");
+  const consequence = `Докато не се оправи, може да не са актуални: ${affected}.`;
 
   const admins = platformAdminEmails();
   if (problems.length && admins.length) {
-    const text = `Ежедневната проверка на правните данни в Pakto срещна проблем:\n\n${problems.map((item) => `• ${item}`).join("\n")}\n\nИзвестията за фирми и калкулаторът за лихва може да не са актуални, докато не се оправи.`;
+    const text = `Ежедневната проверка на правните данни в Pakto срещна проблем:\n\n${problems.map((item) => `• ${item}`).join("\n")}\n\n${consequence}`;
     for (const to of admins)
       await sendEmail({
         kind: "reminder",
@@ -74,12 +79,12 @@ export async function GET(request: Request) {
         to,
         subject: "Pakto: проблем с данните от регистъра или ЕЦБ",
         text,
-        html: `<p>Ежедневната проверка на правните данни в Pakto срещна проблем:</p><ul>${problems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul><p>Известията за фирми и калкулаторът за лихва може да не са актуални, докато не се оправи.</p>`,
+        html: `<p>Ежедневната проверка на правните данни в Pakto срещна проблем:</p><ul>${problems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul><p>${escapeHtml(consequence)}</p>`,
       }).catch((cause) => console.error("[legal-data] alarm", cause));
   }
 
   return NextResponse.json(
-    { rates, feed, problems },
+    { rates, registry, problems },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
