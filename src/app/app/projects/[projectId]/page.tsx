@@ -787,7 +787,7 @@ export default async function ProjectPage({
               />
             </TabsContent>
             <TabsContent id="parties" className={caseTabMotion}>
-              <div className="grid max-w-4xl gap-10">
+              <div className="grid gap-10">
                 <CaseParties
                   projectId={projectId}
                   parties={caseParties.parties}

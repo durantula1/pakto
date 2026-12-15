@@ -81,7 +81,7 @@ export function KindTag({
   return (
     <span
       className={cn(
-        "inline-flex h-5 shrink-0 items-center border px-1.5 font-mono text-3xs tracking-[0.06em] uppercase",
+        "inline-flex h-6 shrink-0 items-center border px-2 font-mono text-[0.72rem] tracking-[0.04em] uppercase",
         eventKindTone[kind],
         className,
       )}

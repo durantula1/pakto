@@ -75,7 +75,19 @@ export function CaseParties({
 
   return (
     <section className="grid gap-3">
-      <h2 className="text-xl font-bold tracking-tight">Страни</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight">Страни</h2>
+        {canManage && editing !== "new" ? (
+          <Button
+            type="button"
+            variant="outline"
+            onPress={() => setEditing("new")}
+            className="min-h-10 px-4"
+          >
+            + Добави страна
+          </Button>
+        ) : null}
+      </div>
       <ul className="grid border-t border-ink">
         {client ? (
           <li className="grid gap-0.5 border-b py-3">
@@ -186,19 +198,8 @@ export function CaseParties({
         </div>
       ) : null}
 
-      {canManage ? (
-        editing === "new" ? (
-          <PartyForm projectId={projectId} onDone={() => setEditing(null)} />
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            onPress={() => setEditing("new")}
-            className="justify-self-start"
-          >
-            + Добави страна
-          </Button>
-        )
+      {canManage && editing === "new" ? (
+        <PartyForm projectId={projectId} onDone={() => setEditing(null)} />
       ) : null}
     </section>
   );

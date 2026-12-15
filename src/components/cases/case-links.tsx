@@ -73,7 +73,19 @@ export function CaseLinks({
 
   return (
     <section className="grid gap-3">
-      <h2 className="text-xl font-bold tracking-tight">Свързани дела</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight">Свързани дела</h2>
+        {canManage && !adding ? (
+          <Button
+            type="button"
+            variant="outline"
+            onPress={open}
+            className="min-h-10 px-4"
+          >
+            + Свържи дело
+          </Button>
+        ) : null}
+      </div>
       {links.length ? (
         <>
           <ul className="grid border-t border-ink">
@@ -138,7 +150,7 @@ export function CaseLinks({
           ) : null}
         </>
       ) : (
-        <p className="border-y py-4 text-sm text-muted-foreground">
+        <p className="border-y border-t-ink py-4 text-sm text-muted-foreground">
           Няма свързани дела. Свържи въззивното дело или частна жалба, които са
           заведени с отделен номер.
         </p>
@@ -205,16 +217,7 @@ export function CaseLinks({
               </Button>
             </div>
           </ActionForm>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            onPress={open}
-            className="justify-self-start"
-          >
-            + Свържи дело
-          </Button>
-        )
+        ) : null
       ) : null}
     </section>
   );

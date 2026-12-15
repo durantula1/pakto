@@ -265,7 +265,7 @@ function OverviewBlock({
   return (
     <section className="grid min-w-0 content-start gap-2">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+        <h2 className="text-xl font-bold tracking-tight">{title}</h2>
         {action}
       </div>
       <div className="grid border-y border-ink">{children}</div>
@@ -313,7 +313,7 @@ export function CaseDeadlines({
     </div>
   );
   return (
-    <div className="grid max-w-4xl gap-8">
+    <div className="grid gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold tracking-tight">
           Предстоящи{" "}
@@ -378,10 +378,12 @@ export function CaseProceedings({
 }) {
   const [adding, setAdding] = useState(false);
   return (
-    <div className="grid max-w-4xl gap-10">
+    <div className="grid gap-10">
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">Производства</h2>
+          <h2 className="mr-auto text-xl font-bold tracking-tight">
+            Производства
+          </h2>
           {canManage ? (
             <ActionForm
               action={setCaseKindAction}
@@ -411,6 +413,16 @@ export function CaseProceedings({
               Вид дело: {caseKindLabels[caseKind]}
             </span>
           )}
+          {canManage && !adding ? (
+            <Button
+              type="button"
+              variant="outline"
+              onPress={() => setAdding(true)}
+              className="min-h-10 px-4"
+            >
+              + Добави производство
+            </Button>
+          ) : null}
         </div>
         {proceedings.length ? (
           <ol className="grid border-t border-ink">
@@ -525,16 +537,7 @@ export function CaseProceedings({
                 </Button>
               </div>
             </ActionForm>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              onPress={() => setAdding(true)}
-              className="h-9 justify-self-start px-0 text-sm underline underline-offset-4 hover:bg-transparent"
-            >
-              + Добави производство (въззивно, касационно, изпълнително)
-            </Button>
-          )
+          ) : null
         ) : null}
       </section>
       <CaseLinks projectId={projectId} links={links} canManage={canManage} />

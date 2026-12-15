@@ -27,8 +27,8 @@ export function eventKindLabel(kind: CalendarEventKind, legal: boolean) {
 /** Tag classes in the "Ясно" palette: a deadline is the one thing in red. */
 export const eventKindTone: Record<CalendarEventKind, string> = {
   hearing: "bg-ink text-paper border-ink",
-  deadline: "border-late text-late",
-  meeting: "border-blue text-blue",
+  deadline: "border-late bg-late-tint text-late-ink",
+  meeting: "border-blue bg-blue-tint text-blue",
   task: "border-ink text-ink",
   other: "border-border text-muted-foreground",
 };
