@@ -77,7 +77,7 @@ export function FormSelect({
         selectedKey={current || null}
         placeholder={placeholder}
         isDisabled={isDisabled}
-        className="w-full"
+        className="w-full min-w-0"
         onSelectionChange={(key) => {
           if (resetting.current) return;
           const next = key == null ? "" : String(key);
@@ -87,7 +87,7 @@ export function FormSelect({
         }}
       >
         <SelectTrigger id={id} className={cn("h-10 w-full", className)}>
-          <SelectValue />
+          <SelectValue className="min-w-0" />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>

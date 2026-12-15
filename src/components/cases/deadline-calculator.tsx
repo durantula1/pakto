@@ -123,14 +123,14 @@ export function DeadlineCalculator({
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-4 px-6 pb-8 text-sm">
-          <label className="grid gap-1.5 font-medium">
+          <label className="grid min-w-0 gap-1.5 font-medium">
             Какъв срок
             <FormSelect
               aria-label="Какъв срок"
               value={templateId}
               onChange={setTemplateId}
               placeholder="Избери основание"
-              className="h-11"
+              className="h-auto min-h-11 py-2 whitespace-normal *:data-[slot=select-value]:line-clamp-3"
               options={[
                 ...deadlineTemplates.map((item) => ({
                   value: item.id,
@@ -142,7 +142,7 @@ export function DeadlineCalculator({
           </label>
           {templateId === "custom" ? (
             <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1.5 font-medium">
+              <label className="grid min-w-0 gap-1.5 font-medium">
                 Колко
                 <Input
                   type="number"
@@ -155,7 +155,7 @@ export function DeadlineCalculator({
                   className="h-11"
                 />
               </label>
-              <label className="grid gap-1.5 font-medium">
+              <label className="grid min-w-0 gap-1.5 font-medium">
                 В
                 <FormSelect
                   aria-label="Мерна единица"
@@ -173,7 +173,7 @@ export function DeadlineCalculator({
           ) : template ? (
             <p className="text-muted-foreground">{template.basis}</p>
           ) : null}
-          <label className="grid gap-1.5 font-medium">
+          <label className="grid min-w-0 gap-1.5 font-medium">
             Връчено на
             <Input
               type="date"
@@ -184,13 +184,13 @@ export function DeadlineCalculator({
             />
           </label>
           {proceedings.length ? (
-            <label className="grid gap-1.5 font-medium">
+            <label className="grid min-w-0 gap-1.5 font-medium">
               Производство
               <FormSelect
                 aria-label="Производство"
                 value={proceedingId}
                 onChange={setProceedingId}
-                className="h-11"
+                className="h-auto min-h-11 py-2 whitespace-normal *:data-[slot=select-value]:line-clamp-3"
                 options={proceedings.map((item) => ({
                   value: item.id,
                   label: item.label,
