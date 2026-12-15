@@ -30,7 +30,6 @@ import { CaseLinks, type CaseLinkItem } from "@/components/cases/case-links";
 import type { DocumentRequestItem } from "@/components/cases/document-requests";
 import { DetailTabLink } from "@/components/workspace/detail-tabs";
 import { cn } from "@/lib/utils";
-import type { CasePartiesData } from "@/modules/cases/party-queries";
 import { EpepLink, type EpepView } from "@/components/cases/epep-link";
 import { unlinkEpepCaseAction } from "@/modules/epep/actions";
 import type {
@@ -89,16 +88,15 @@ function splitEvents(events: EventView[], today: string) {
 }
 
 /**
- * "Преглед": what a lawyer needs at a glance (the next hearing and deadline, the proceeding that is
- * running, what the client still owes), each block linking to its own tab.
+ * "Преглед": the next hearing and deadline in large type, then one list by date: what is coming
+ * (hearings, deadlines, documents the client still owes) and what has happened (acts from ЕПЕП,
+ * past hearings). Nothing empty is shown.
  */
 export function CaseOverview({
   projectId,
   proceedings,
   events,
   requests,
-  parties,
-  links,
   options,
   canManage,
   calendar,
@@ -108,174 +106,166 @@ export function CaseOverview({
   proceedings: ProceedingView[];
   events: EventView[];
   requests: DocumentRequestItem[];
-  parties: CasePartiesData;
-  links: CaseLinkItem[];
   options: EventFormOptions;
   canManage: boolean;
   calendar: boolean;
   today: string;
 }) {
-  const { upcoming } = splitEvents(events, today);
-  const current =
-    [...proceedings]
-      .reverse()
-      .find(
-        (item) => item.status === "pending" || item.status === "suspended",
-      ) ?? proceedings.at(-1);
-  const waiting = requests.filter((item) => item.status === "open");
-  const toReview = requests.filter((item) => item.status === "received");
-  return (
-    <div className="grid gap-6">
-      <NextUp upcoming={upcoming} today={today} />
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-        <OverviewBlock
-          title="Срокове и заседания"
-          tab="deadlines"
-          more={upcoming.length > 3 ? `Всички ${upcoming.length}` : "Отвори"}
-          action={
-            canManage ? (
-              <AddToCalendarMenu
-                projectId={projectId}
-                proceedings={labelProceedings(proceedings)}
-                options={options}
-                calendar={calendar}
-                today={today}
-              />
-            ) : null
-          }
-        >
-          {upcoming.length ? (
-            upcoming.slice(0, 3).map((event) => (
-              <div
-                key={event.id}
-                className="grid grid-cols-[6.5rem_1fr] items-start gap-2"
-              >
-                <span className="pt-3 font-mono text-xs text-muted-foreground">
-                  {event.date.split("-").reverse().join(".")}
-                </span>
-                <EventItem event={event} options={options} />
-              </div>
-            ))
-          ) : (
-            <p className="py-4 text-sm text-muted-foreground">
-              Нищо предстоящо.
-            </p>
+  const { upcoming, past } = splitEvents(events, today);
+  type Row =
+    | { type: "event"; date: string; event: EventView }
+    | { type: "request"; date: string; request: DocumentRequestItem }
+    | {
+        type: "act";
+        date: string;
+        act: ProceedingView["epep"]["acts"][number];
+        proceeding: string;
+      };
+  const ahead: Row[] = [
+    ...upcoming.map((event) => ({
+      type: "event" as const,
+      date: event.date,
+      event,
+    })),
+    ...requests
+      .filter((item) => item.status === "open" || item.status === "received")
+      .map((request) => ({
+        type: "request" as const,
+        date: request.dueOn ?? "9999-12-31",
+        request,
+      })),
+  ].sort((x, y) => x.date.localeCompare(y.date));
+  const behind: Row[] = [
+    ...past
+      .slice(0, 5)
+      .map((event) => ({ type: "event" as const, date: event.date, event })),
+    ...proceedings.flatMap((item) =>
+      item.epep.acts
+        .filter((act) => act.signedOn)
+        .map((act) => ({
+          type: "act" as const,
+          date: act.signedOn!,
+          act,
+          proceeding: instanceShort[item.instance],
+        })),
+    ),
+  ]
+    .sort((x, y) => y.date.localeCompare(x.date))
+    .slice(0, 6);
+  const date = (value: string) =>
+    value === "9999-12-31" ? "без срок" : value.split("-").reverse().join(".");
+  const row = (item: Row, faded = false) => {
+    if (item.type === "event")
+      return (
+        <div
+          key={`e${item.event.id}`}
+          className={cn(
+            "grid grid-cols-[6.5rem_1fr] items-start gap-2",
+            faded && "opacity-80",
           )}
-        </OverviewBlock>
-
-        <OverviewBlock
-          title="Производство"
-          tab="proceedings"
-          more={
-            proceedings.length > 1 ? `Всички ${proceedings.length}` : "Отвори"
-          }
         >
-          {current ? (
-            <div className="grid gap-2 py-3 text-sm">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-semibold">
-                  {instanceLabels[current.instance]}
-                  {current.court ? ` · ${current.court}` : ""}
-                </p>
-                <Badge variant={proceedingBadge[current.status]}>
-                  {proceedingStatusLabels[current.status]}
-                </Badge>
-              </div>
-              <p className="text-muted-foreground">
-                {[current.caseNumber, current.panel]
-                  .filter(Boolean)
-                  .join(" · ") || "Без номер"}
-              </p>
-              {current.epep.acts.slice(0, 2).map((act) => (
-                <p key={act.id}>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {act.signedOn?.split("-").reverse().join(".")}
-                  </span>{" "}
-                  {[act.kind, act.number ? `№ ${act.number}` : null]
-                    .filter(Boolean)
-                    .join(" ")}
-                </p>
-              ))}
-            </div>
-          ) : (
-            <p className="py-4 text-sm text-muted-foreground">
-              Няма производство. Добави го, когато делото е заведено.
-            </p>
-          )}
-        </OverviewBlock>
-
-        <OverviewBlock title="От клиента" tab="files" more="Отвори документите">
-          <p className="py-4 text-sm">
-            {toReview.length
-              ? `${toReview.length} за преглед`
-              : waiting.length
-                ? `Чакаш ${waiting.length} ${waiting.length === 1 ? "документ" : "документа"}`
-                : "Не чакаш документи от клиента."}
-            {toReview.length && waiting.length
-              ? ` · чакаш още ${waiting.length}`
-              : ""}
-          </p>
-        </OverviewBlock>
-
-        <OverviewBlock
-          title="Страни и свързани дела"
-          tab="parties"
-          more="Отвори"
+          <span className="pt-3 font-mono text-xs text-muted-foreground">
+            {date(item.date)}
+          </span>
+          <EventItem event={item.event} options={options} />
+        </div>
+      );
+    if (item.type === "request")
+      return (
+        <div
+          key={`r${item.request.id}`}
+          className="grid grid-cols-[6.5rem_1fr_auto] items-start gap-2 border-b py-3"
         >
-          <p className="py-4 text-sm">
-            {parties.parties.length
-              ? parties.parties
-                  .slice(0, 3)
-                  .map((party) => party.name)
-                  .join(", ") +
-                (parties.parties.length > 3
-                  ? ` и още ${parties.parties.length - 3}`
-                  : "")
-              : "Няма добавена насрещна страна."}
-            {links.length
-              ? ` · ${links.length} ${links.length === 1 ? "свързано дело" : "свързани дела"}`
-              : ""}
-          </p>
-          {parties.alerts.length ? (
-            <p className="pb-3 text-sm text-late">
-              {parties.alerts.length}{" "}
-              {parties.alerts.length === 1 ? "промяна" : "промени"} в Търговския
-              регистър
-            </p>
-          ) : null}
-        </OverviewBlock>
-      </div>
-    </div>
-  );
-}
-
-function OverviewBlock({
-  title,
-  tab,
-  more,
-  action,
-  children,
-}: {
-  title: string;
-  tab: string;
-  more: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="grid min-w-0 content-start gap-2">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-        {action}
-      </div>
-      <div className="grid border-y border-ink">{children}</div>
-      <DetailTabLink
-        tab={tab}
-        className="justify-self-start text-sm font-medium underline underline-offset-4"
+          <span className="pt-0.5 font-mono text-xs text-muted-foreground">
+            {date(item.date)}
+          </span>
+          <DetailTabLink tab="files" className="text-left">
+            <span className="block font-semibold">{item.request.title}</span>
+            <span className="text-sm text-muted-foreground">
+              {item.request.status === "received"
+                ? "Клиентът го качи, прегледай го"
+                : "Чакаш от клиента"}
+            </span>
+          </DetailTabLink>
+          <Badge
+            variant={
+              item.request.status === "received" ? "info-soft" : "warning-soft"
+            }
+          >
+            {item.request.status === "received" ? "За преглед" : "От клиента"}
+          </Badge>
+        </div>
+      );
+    return (
+      <div
+        key={`a${item.act.id}`}
+        className="grid grid-cols-[6.5rem_1fr_auto] items-start gap-2 border-b py-3 opacity-80"
       >
-        {more} →
-      </DetailTabLink>
-    </section>
+        <span className="pt-0.5 font-mono text-xs text-muted-foreground">
+          {date(item.date)}
+        </span>
+        <DetailTabLink tab="proceedings" className="text-left">
+          <span className="block font-semibold">
+            {[item.act.kind, item.act.number ? `№ ${item.act.number}` : null]
+              .filter(Boolean)
+              .join(" ")}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            ЕПЕП · {item.proceeding}
+            {item.act.inPowerOn
+              ? ` · в сила от ${date(item.act.inPowerOn)}`
+              : ""}
+          </span>
+        </DetailTabLink>
+        <Badge variant="neutral-soft">Акт</Badge>
+      </div>
+    );
+  };
+  return (
+    <div className="grid gap-8">
+      <NextUp upcoming={upcoming} today={today} />
+      <section className="grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-bold tracking-tight">
+            Какво се случва по делото
+          </h2>
+          {canManage ? (
+            <AddToCalendarMenu
+              projectId={projectId}
+              proceedings={labelProceedings(proceedings)}
+              options={options}
+              calendar={calendar}
+              today={today}
+            />
+          ) : null}
+        </div>
+        {ahead.length || behind.length ? (
+          <div className="grid border-t border-ink">
+            {ahead.length ? (
+              <>
+                <p className="border-b py-2 font-mono text-xs tracking-wide text-blue uppercase">
+                  Предстои
+                </p>
+                {ahead.map((item) => row(item))}
+              </>
+            ) : null}
+            {behind.length ? (
+              <>
+                <p className="border-b py-2 font-mono text-xs tracking-wide text-muted-foreground uppercase">
+                  Минало
+                </p>
+                {behind.map((item) => row(item, true))}
+              </>
+            ) : null}
+          </div>
+        ) : (
+          <p className="border-y border-t-ink py-4 text-sm text-muted-foreground">
+            Още няма нищо по делото. Добави срок или заседание, или свържи
+            производството с ЕПЕП от таб „Производства“.
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -731,26 +721,41 @@ function NextUp({ upcoming, today }: { upcoming: EventView[]; today: string }) {
   const hearing = upcoming.find((event) => event.kind === "hearing");
   const deadline = upcoming.find((event) => event.kind === "deadline");
   const items = [
-    hearing ? { label: "Заседание", event: hearing } : null,
-    deadline ? { label: "Срок", event: deadline } : null,
+    hearing
+      ? { label: "Следващо заседание", event: hearing, late: false }
+      : null,
+    deadline ? { label: "Следващ срок", event: deadline, late: true } : null,
   ].filter((item) => item !== null);
   if (!items.length) return null;
   return (
     <section
       aria-label="Следващо по делото"
-      className="grid gap-x-8 gap-y-2 border border-ink bg-card px-4 py-3 sm:grid-cols-2"
+      className="grid border border-ink bg-card sm:auto-cols-fr sm:grid-flow-col"
     >
-      {items.map(({ label, event }) => (
-        <p key={label} className="grid min-w-0 gap-0.5">
-          <span className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
-            Следващ{label === "Срок" ? "" : "о"} {label.toLowerCase()} ·{" "}
-            {inDays(event.date, today)}
+      {items.map(({ label, event, late }, index) => (
+        <div
+          key={label}
+          className={cn(
+            "grid min-w-0 gap-1 px-5 py-4",
+            index > 0 && "border-t border-ink sm:border-t-0 sm:border-l",
+          )}
+        >
+          <span
+            className={cn(
+              "font-mono text-xs tracking-wide uppercase",
+              late ? "text-late-ink" : "text-muted-foreground",
+            )}
+          >
+            {label} · {inDays(event.date, today)}
           </span>
-          <span className="truncate font-semibold">
+          <span className="text-2xl font-bold tracking-tight">
             {shortDay.format(new Date(`${event.date}T12:00:00Z`))}
-            {event.time ? `, ${event.time}` : ""} · {event.title}
+            {event.time ? ` · ${event.time}` : ""}
           </span>
-        </p>
+          <span className="truncate text-sm text-muted-foreground">
+            {[event.title, event.proceedingLabel].filter(Boolean).join(" · ")}
+          </span>
+        </div>
       ))}
     </section>
   );

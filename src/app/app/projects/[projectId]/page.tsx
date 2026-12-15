@@ -758,8 +758,6 @@ export default async function ProjectPage({
                 proceedings={caseProceedingViews}
                 events={caseEventViews}
                 requests={caseRequests}
-                parties={caseParties}
-                links={caseLinkList}
                 options={eventOptions}
                 canManage={caseCanManage}
                 calendar={context.features.calendar}
