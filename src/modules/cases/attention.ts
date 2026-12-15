@@ -162,7 +162,8 @@ export async function getCaseAttention(
       )
       .limit(10),
   ]);
-  const caseHref = (projectId: string) => `/app/projects/${projectId}?tab=case`;
+  const caseHref = (projectId: string, tab = "proceedings") =>
+    `/app/projects/${projectId}?tab=${tab}`;
   return {
     epepProblems: epep.map((row) => ({
       id: row.id,
@@ -176,7 +177,7 @@ export async function getCaseAttention(
         id: row.id,
         title: row.title,
         detail: row.projectName,
-        href: caseHref(row.projectId),
+        href: caseHref(row.projectId, "files"),
       })),
     waitingClient: requests
       .filter((row) => row.status === "open")
@@ -184,7 +185,7 @@ export async function getCaseAttention(
         id: row.id,
         title: row.title,
         detail: `${row.projectName}${row.dueOn ? ` · до ${row.dueOn.split("-").reverse().join(".")}` : ""}`,
-        href: caseHref(row.projectId),
+        href: caseHref(row.projectId, "files"),
         late: Boolean(row.dueOn && row.dueOn < today),
       }))
       .sort((a, b) => Number(b.late) - Number(a.late)),

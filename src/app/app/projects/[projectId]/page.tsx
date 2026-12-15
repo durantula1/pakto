@@ -84,7 +84,14 @@ import { documentTemplates } from "@/modules/documents/templates";
 import { dateOnly, dateWithTime } from "@/lib/dates";
 import { termsFor } from "@/lib/terms";
 import { CaseFees } from "@/components/cases/case-fees";
-import { CaseFile } from "@/components/cases/case-file";
+import {
+  CaseDeadlines,
+  CaseOverview,
+  CaseProceedings,
+} from "@/components/cases/case-file";
+import { CaseParties } from "@/components/cases/case-parties";
+import { CaseLinks } from "@/components/cases/case-links";
+import { DocumentRequests } from "@/components/cases/document-requests";
 import { DocumentStore } from "@/components/documents/document-store";
 import {
   hasClientLink,
@@ -112,6 +119,9 @@ const dayFormat = dateOnly;
 const tabs = [
   "overview",
   "case",
+  "deadlines",
+  "proceedings",
+  "parties",
   "files",
   "documents",
   "work",
@@ -227,7 +237,16 @@ export default async function ProjectPage({
   const notesCount = await (notesTotal ?? 0);
   const path = `/app/projects/${projectId}`;
   // A law firm's case has its own tabs: Досие, Файлове, Хонорари, Задачи and Бележки, none of the offer ones.
-  const legalTabs = ["case", "files", "payments", "tasks", "notes"];
+  const legalTabs = [
+    "case",
+    "deadlines",
+    "proceedings",
+    "parties",
+    "files",
+    "payments",
+    "tasks",
+    "notes",
+  ];
   const tab =
     tabs.find((item) => item === query.tab) ?? (legal ? "case" : "overview");
   const active = project.status === "active";
@@ -397,6 +416,57 @@ export default async function ProjectPage({
         legal={legal}
       />
     );
+
+  // A law firm's case: the same views feed the overview and each section tab.
+  const caseProceedingViews = (caseFile?.proceedings ?? []).map((item) => ({
+    ...item,
+    epep: {
+      linked: item.epepLinked,
+      judge: item.epepJudge,
+      gid: item.epepGid,
+      syncedAt: item.epepSyncedAt
+        ? dateWithTime.format(item.epepSyncedAt)
+        : null,
+      error: item.epepSyncError,
+      failures: item.epepFailCount,
+      filing: item.filingNumber
+        ? {
+            number: `${item.filingNumber}/${item.filingYear}`,
+            court: item.filingCourt,
+            checkedAt: item.filingCheckedAt
+              ? dateWithTime.format(item.filingCheckedAt)
+              : null,
+            note: item.filingNote,
+          }
+        : null,
+      acts: item.acts.map(({ id, kind, number, signedOn, inPowerOn }) => ({
+        id,
+        kind,
+        number,
+        signedOn,
+        inPowerOn,
+      })),
+    },
+  }));
+  const caseEventViews = legal ? caseEvents.map(toEventView) : [];
+  const caseUpcoming = caseEventViews.filter(
+    (event) => event.date >= today && event.status === "scheduled",
+  ).length;
+  const caseRequests = legal
+    ? documentRequestList.filter((item) => item.status !== "cancelled")
+    : [];
+  const documentsToReview = caseRequests.filter(
+    (item) => item.status === "received",
+  ).length;
+  const caseParties = casePartyData ?? {
+    parties: [],
+    client: null,
+    alerts: [],
+  };
+  const caseCanManage = canSend && project.status !== "archived";
+  // Each case tab slides in briefly; nothing moves for people who turned motion off.
+  const caseTabMotion =
+    "pt-5 animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none";
 
   return (
     <PageShell>
@@ -598,11 +668,37 @@ export default async function ProjectPage({
       ) : null}
       <DetailTabs key={tab} defaultTab={openTab}>
         <TabsList>
-          {legal ? <TabsTrigger id="case">Досие</TabsTrigger> : null}
+          {legal ? <TabsTrigger id="case">Преглед</TabsTrigger> : null}
+          {legal && caseFile ? (
+            <TabsTrigger id="deadlines">
+              Срокове
+              {caseUpcoming ? <CountPill value={caseUpcoming} /> : null}
+            </TabsTrigger>
+          ) : null}
+          {legal && caseFile ? (
+            <TabsTrigger id="proceedings">
+              Производства
+              {caseFile.proceedings.length ? (
+                <CountPill value={caseFile.proceedings.length} />
+              ) : null}
+            </TabsTrigger>
+          ) : null}
+          {legal && caseFile ? (
+            <TabsTrigger id="parties">
+              Страни
+              {casePartyData?.alerts.length ? (
+                <CountPill value={casePartyData.alerts.length} highlight />
+              ) : casePartyData?.parties.length ? (
+                <CountPill value={casePartyData.parties.length} />
+              ) : null}
+            </TabsTrigger>
+          ) : null}
           {legal ? (
             <TabsTrigger id="files">
-              Файлове
-              {storeDocuments.length ? (
+              Документи
+              {documentsToReview ? (
+                <CountPill value={documentsToReview} highlight />
+              ) : storeDocuments.length ? (
                 <CountPill value={storeDocuments.length} />
               ) : null}
             </TabsTrigger>
@@ -655,60 +751,72 @@ export default async function ProjectPage({
           ) : null}
         </TabsList>
         {legal && caseFile && eventOptions ? (
-          <TabsContent id="case" className="pt-5">
-            <CaseFile
-              projectId={projectId}
-              caseKind={caseFile.caseKind}
-              proceedings={caseFile.proceedings.map((item) => ({
-                ...item,
-                epep: {
-                  linked: item.epepLinked,
-                  judge: item.epepJudge,
-                  gid: item.epepGid,
-                  syncedAt: item.epepSyncedAt
-                    ? dateWithTime.format(item.epepSyncedAt)
-                    : null,
-                  error: item.epepSyncError,
-                  failures: item.epepFailCount,
-                  filing: item.filingNumber
-                    ? {
-                        number: `${item.filingNumber}/${item.filingYear}`,
-                        court: item.filingCourt,
-                        checkedAt: item.filingCheckedAt
-                          ? dateWithTime.format(item.filingCheckedAt)
-                          : null,
-                        note: item.filingNote,
-                      }
-                    : null,
-                  acts: item.acts.map(
-                    ({ id, kind, number, signedOn, inPowerOn }) => ({
-                      id,
-                      kind,
-                      number,
-                      signedOn,
-                      inPowerOn,
-                    }),
-                  ),
-                },
-              }))}
-              links={caseLinkList}
-              requests={documentRequestList.filter(
-                (item) => item.status !== "cancelled",
-              )}
-              hasClient={clientLinked}
-              parties={
-                casePartyData ?? { parties: [], client: null, alerts: [] }
-              }
-              events={caseEvents.map(toEventView)}
-              options={eventOptions}
-              canManage={canSend && project.status !== "archived"}
-              calendar={context.features.calendar}
-              today={today}
-            />
-          </TabsContent>
+          <>
+            <TabsContent id="case" className={caseTabMotion}>
+              <CaseOverview
+                projectId={projectId}
+                proceedings={caseProceedingViews}
+                events={caseEventViews}
+                requests={caseRequests}
+                parties={caseParties}
+                links={caseLinkList}
+                options={eventOptions}
+                canManage={caseCanManage}
+                calendar={context.features.calendar}
+                today={today}
+              />
+            </TabsContent>
+            <TabsContent id="deadlines" className={caseTabMotion}>
+              <CaseDeadlines
+                projectId={projectId}
+                proceedings={caseProceedingViews}
+                events={caseEventViews}
+                options={eventOptions}
+                canManage={caseCanManage}
+                calendar={context.features.calendar}
+                today={today}
+              />
+            </TabsContent>
+            <TabsContent id="proceedings" className={caseTabMotion}>
+              <CaseProceedings
+                projectId={projectId}
+                caseKind={caseFile.caseKind}
+                proceedings={caseProceedingViews}
+                links={caseLinkList}
+                canManage={caseCanManage}
+              />
+            </TabsContent>
+            <TabsContent id="parties" className={caseTabMotion}>
+              <div className="grid max-w-4xl gap-10">
+                <CaseParties
+                  projectId={projectId}
+                  parties={caseParties.parties}
+                  client={caseParties.client}
+                  alerts={caseParties.alerts}
+                  canManage={caseCanManage}
+                />
+                <CaseLinks
+                  projectId={projectId}
+                  links={caseLinkList}
+                  canManage={caseCanManage}
+                />
+              </div>
+            </TabsContent>
+          </>
         ) : null}
         {legal ? (
-          <TabsContent id="files" className="pt-5">
+          <TabsContent id="files" className={cn(caseTabMotion, "grid gap-10")}>
+            {caseFile ? (
+              <div>
+                <DocumentRequests
+                  projectId={projectId}
+                  requests={caseRequests}
+                  canManage={caseCanManage}
+                  hasClient={clientLinked}
+                  today={today}
+                />
+              </div>
+            ) : null}
             <DocumentStore
               projectId={projectId}
               documents={storeDocuments.map((item) => ({

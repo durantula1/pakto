@@ -126,7 +126,7 @@ async function tell(
     eventType,
     title,
     body: `${projectName}: ${body}`,
-    href: `/app/projects/${proceeding.projectId}?tab=case`,
+    href: `/app/projects/${proceeding.projectId}?tab=proceedings`,
   });
 }
 
@@ -591,7 +591,7 @@ export async function checkFiling(proceedingId: string) {
       eventType: "epep_formed",
       title: `Образувано: ${formed.caseKindName} № ${formed.regNumber}/${formed.regYear}`,
       body: `${project?.name ?? ""}: ${formed.courtName}, по вх. № ${proceeding.epepFilingNumber}/${proceeding.epepFilingYear}.${formed.judgeReporter ? ` Съдия-докладчик ${formed.judgeReporter}.` : ""}`,
-      href: `/app/projects/${proceeding.projectId}?tab=case`,
+      href: `/app/projects/${proceeding.projectId}?tab=proceedings`,
     });
     return { ok: true as const, formed: true as const, synced: synced.ok };
   } catch (cause) {

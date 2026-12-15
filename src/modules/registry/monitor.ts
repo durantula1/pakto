@@ -216,7 +216,7 @@ async function recordChanges(
             eventType: "registry_change",
             title: `${registryAlertLabels[change.kind]}: ${watcher.name}`,
             body: `${role.charAt(0).toUpperCase()}${role.slice(1)} по делото, ЕИК ${result.eik}. ${change.summary}`,
-            href: `/app/projects/${projectId}?tab=case`,
+            href: `/app/projects/${projectId}?tab=parties`,
           });
           await tx.insert(timelineEvents).values({
             organizationId,
