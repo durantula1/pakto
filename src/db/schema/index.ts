@@ -2036,7 +2036,7 @@ export const registryAlerts = appSchema.table(
   ],
 );
 
-/** Daily Commercial Register files already read from data.egov.bg. */
+/** Daily Commercial Register files read from data.egov.bg. No longer written: data.egov.bg refuses the server (see registry/monitor.ts). */
 export const registryFeedDays = appSchema.table("registry_feed_days", {
   day: date("day").primaryKey(),
   resourceUri: text("resource_uri").notNull(),

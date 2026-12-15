@@ -199,7 +199,8 @@ export function parsePortalDeed(eik: string, deed: PortalDeed): CompanyInfo {
   };
 }
 
-async function fromPortal(eik: string): Promise<CompanyInfo | null> {
+/** One company straight from the portal, or null for an unknown ЕИК. Throws "…HTTP 429" when rate-limited. */
+export async function fromPortal(eik: string): Promise<CompanyInfo | null> {
   const response = await fetch(`${PORTAL}${eik}`, {
     // Node's default "Accept-Language: *" makes the portal answer 500.
     headers: {
