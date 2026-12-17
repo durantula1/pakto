@@ -130,7 +130,6 @@ export function DataSecurity() {
               <span className="dsec-dot" />
               Твоята фирма
             </b>
-            <span className="lbl">Само твоят екип</span>
           </div>
         </div>
         <div className="lbl dsec-strip">
