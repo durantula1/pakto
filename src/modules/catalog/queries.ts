@@ -6,10 +6,17 @@ import { getDatabase } from "@/db";
 import { catalogItems, changeOrderLineItems, changeOrderRevisions, changeOrders, offerTemplates } from "@/db/schema";
 import { listRevisionSchedule } from "@/modules/change-orders/queries";
 
-export type CatalogOption = { id: string; name: string; unit: string | null; unitPrice: string; category: string | null };
+export type CatalogOption = { id: string; name: string; unit: string | null; unitPrice: string; category: string | null; code?: string | null; unitCost?: string | null };
 
-export async function listCatalog(organizationId: string): Promise<CatalogOption[]> {
-  return getDatabase().select({ id: catalogItems.id, name: catalogItems.name, unit: catalogItems.unit, unitPrice: catalogItems.unitPrice, category: catalogItems.category })
+/**
+ * Active catalog items. Purchase prices are internal: only with `costs` (the caller checked `seesCosts`),
+ * so they never reach the browser of someone who may not see them.
+ */
+export async function listCatalog(organizationId: string, options: { costs?: boolean } = {}): Promise<CatalogOption[]> {
+  return getDatabase().select({
+    id: catalogItems.id, name: catalogItems.name, unit: catalogItems.unit, unitPrice: catalogItems.unitPrice, category: catalogItems.category, code: catalogItems.code,
+    ...(options.costs ? { unitCost: catalogItems.unitCost } : {}),
+  })
     .from(catalogItems)
     .where(and(eq(catalogItems.organizationId, organizationId), isNull(catalogItems.archivedAt)))
     .orderBy(asc(catalogItems.category), asc(catalogItems.name))

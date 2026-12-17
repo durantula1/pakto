@@ -37,6 +37,7 @@
 - Финанси: `src/app/app/finance/`, `src/modules/finance/queries.ts`, `src/modules/projects/payment-inbox.ts`
 - Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/`
 - Каталог: `src/app/app/catalog/`, `src/modules/catalog/`, `src/components/catalog/`
+- Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; секция на началната `src/components/marketing/profit-section.tsx`
 - Клиенти: `src/app/app/clients/` (вкл. `duplicates`), `src/modules/clients/`, `src/components/clients/`
 - Въпроси/заявки от клиенти: `src/app/app/requests/`, `src/modules/messages/`; бележки `src/modules/notes/`; избори на клиента `src/modules/client-choices/`
 - Известия: `src/app/app/notifications/`, `src/modules/notifications/` (events, staff, client, preferences), `src/components/notifications/`; живо обновяване `src/lib/live/hub.ts` + `src/app/api/live/route.ts`

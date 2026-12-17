@@ -2526,3 +2526,98 @@ html:has(.ys) {
   .ys .adv-client-list { grid-template-columns: 1fr; }
   .ys .adv-client-phone { width: 17rem; }
 }
+
+/* 07: a supplier raises a price, the offers that earn less (profit-section.tsx) */
+.ys .profit {
+  align-items: start;
+}
+.ys .profit-steps {
+  grid-column: 1 / 7;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.ys .profit-steps li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  padding: 1.1rem 0;
+}
+.ys .profit-steps .k {
+  color: var(--g);
+}
+.ys .profit-steps h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.25rem;
+}
+.ys .profit-steps p {
+  color: var(--g);
+  font-size: 0.95rem;
+}
+.ys .profit-demo {
+  grid-column: 8 / 13;
+  background: var(--card);
+  border: 1px solid var(--ink);
+}
+.ys .pd-head,
+.ys .pd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--ink);
+  font-size: 0.95rem;
+}
+.ys .pd-head {
+  border-top: 0;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: -1px;
+}
+.ys .pd-tag {
+  border: 1px solid var(--ok);
+  color: var(--ok);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.72rem;
+}
+.ys .profit-demo .up {
+  color: var(--late);
+  font-weight: 700;
+}
+.ys .pd-total {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 1rem;
+}
+.ys .pd-total .lbl {
+  color: var(--g);
+}
+.ys .pd-total div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-top: 0.2rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.ys .pd-total .mono {
+  font-size: 1.6rem;
+  color: #ff8a75;
+}
+.ys .pd-cta {
+  justify-content: flex-end;
+}
+@media (max-width: 62rem) {
+  .ys .profit-steps,
+  .ys .profit-demo {
+    grid-column: 1 / -1;
+  }
+  .ys .profit-demo {
+    margin-top: 1.5rem;
+  }
+}

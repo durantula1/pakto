@@ -21,6 +21,7 @@ import {
   Sparkles,
   SlidersHorizontal,
   Stamp,
+  TrendingDown,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -37,11 +38,21 @@ type Features = {
   portalMode: "full" | "view_only" | "off";
   tasks: boolean;
   finance: boolean;
+  catalog?: boolean;
+  /** The person sees finances, so purchase prices and profit. */
+  costs?: boolean;
   vertical?: "general" | "legal";
 };
 
 /** Each slide says what is new and where to find it; slides for a module that is off are left out. */
 const slides = [
+  {
+    icon: TrendingDown,
+    title: "Поскъпнал материал? Виж колко по-малко ще спечелиш",
+    text: "В Каталога запиши на каква цена купуваш материалите или натисни „Нови цени от доставчика“ и качи файла му. Ако нещо поскъпне, в „Днес“ и в самата оферта виждаш с колко по-малко ще спечелиш. С „Подготви оферта с новите цени“ пращаш на клиента нова версия. Цените на покупка виждаш само ти и хората с достъп до Финанси.",
+    show: (features: Features) => !!features.catalog && !!features.costs,
+    since: "2026-12-17",
+  },
   {
     icon: CircleCheck,
     title: "„Отбележи като договорено“",

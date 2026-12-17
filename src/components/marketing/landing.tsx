@@ -16,6 +16,7 @@ import { MobileCtaBar } from "./mobile-cta-bar";
 import { ProcessVideo } from "./process-video";
 import { LegalTeaser } from "./legal-bento";
 import { Pricing } from "./pricing";
+import { ProfitSection } from "./profit-section";
 import { SiteFooter, SiteNav } from "./site-chrome";
 
 /*
@@ -107,6 +108,10 @@ const features = [
   [
     "Оферти с версии",
     "Каталог с цени, отстъпки и ДДС. Изпратената версия никога не се променя.",
+  ],
+  [
+    "Поскъпнал материал? Виждаш го в офертите",
+    "Записваш на каква цена купуваш. Когато доставчикът я вдигне, виждаш с колко по-малко ще спечелиш и пращаш нова версия.",
   ],
   [
     "Промени с одобрение",
@@ -525,16 +530,18 @@ export function Landing() {
         <BenefitsTabs />
       </section>
 
+      <ProfitSection num="07 / Печалба" />
+
       <section id="funkcii" className="sec">
         <SectionHead
-          num="07 / Функции"
+          num="08 / Функции"
           title="Всичко от офертата до последното плащане."
           text="Включваш само модулите, които ти трябват: Задачи, Каталог, Финанси, Клиентски портал."
         />
         <div className="rows-list">
           {features.map(([title, text], index) => (
             <div className="br ink rv" key={title}>
-              <span className="k">7.{index + 1}</span>
+              <span className="k">8.{index + 1}</span>
               <h3>{title}</h3>
               <p className="d">{text}</p>
             </div>
@@ -544,7 +551,7 @@ export function Landing() {
 
       <section id="sigurnost" className="sec">
         <SectionHead
-          num="08 / Сигурност"
+          num="09 / Сигурност"
           title="Договореното остава договорено."
           text="Какво пази теб и клиента ти, ако някой по-късно не помни."
         />
@@ -560,12 +567,12 @@ export function Landing() {
 
       <DataSecurity />
 
-      <Pricing num="10 / Цени" />
+      <Pricing num="11 / Цени" />
 
       <section id="vaprosi" className="sec">
         <SectionHead
           className="short"
-          num="11 / Въпроси"
+          num="12 / Въпроси"
           title="Често задавани въпроси."
         />
         <div className="g12">

@@ -16,6 +16,7 @@ import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { vatLabel } from "@/modules/change-orders/labels";
 import { archiveTemplateAction } from "@/modules/catalog/actions";
 import { listCatalog, listTemplates } from "@/modules/catalog/queries";
+import { seesCosts } from "@/modules/catalog/costs";
 import { formatAmount } from "@/lib/money";
 import { dateOnly } from "@/lib/dates";
 
@@ -26,7 +27,8 @@ export const metadata: Metadata = { title: "Каталог" };
 export default async function CatalogPage({ searchParams }: PageProps<"/app/catalog">) {
   const [query, context] = await Promise.all([searchParams, requireTenantContext()]);
   if (!context.features.catalog) notFound();
-  const [member, items, templates] = await Promise.all([getCurrentMember(context), listCatalog(context.organizationId), listTemplates(context.organizationId)]);
+  const showCosts = seesCosts(context);
+  const [member, items, templates] = await Promise.all([getCurrentMember(context), listCatalog(context.organizationId, { costs: showCosts }), listTemplates(context.organizationId)]);
   const canEdit = can(member, "offers.edit");
 
   return (
@@ -38,7 +40,7 @@ export default async function CatalogPage({ searchParams }: PageProps<"/app/cata
           <TabsTrigger id="templates">Шаблони</TabsTrigger>
         </TabsList>
         <TabsContent id="items" className="pt-5">
-          <CatalogManager items={items} canEdit={canEdit} />
+          <CatalogManager items={items} canEdit={canEdit} showCosts={showCosts && canEdit} />
         </TabsContent>
         <TabsContent id="templates" className="pt-5">
           {templates.length ? (

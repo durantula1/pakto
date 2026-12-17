@@ -1510,6 +1510,11 @@ export const catalogItems = appSchema.table(
     unit: text("unit"),
     unitPrice: numeric("unit_price", { precision: 14, scale: 2 }).notNull(),
     category: text("category"),
+    /** What the firm pays for it; internal, never shown to the client. Optional. */
+    unitCost: numeric("unit_cost", { precision: 14, scale: 2 }),
+    costUpdatedAt: timestamp("cost_updated_at", { withTimezone: true }),
+    /** Supplier's code, for matching a supplier price list. Unique per firm among active items. */
+    code: text("code"),
     createdBy: uuid("created_by").notNull(),
     ...timestamps,
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -1519,6 +1524,39 @@ export const catalogItems = appSchema.table(
       table.organizationId,
       sql`lower(${table.name})`,
     ),
+    uniqueIndex("catalog_items_org_code_uidx")
+      .on(table.organizationId, sql`lower(${table.code})`)
+      .where(sql`${table.code} IS NOT NULL AND ${table.archivedAt} IS NULL`),
+  ],
+);
+
+/**
+ * The catalog item an offer line came from and its purchase price when the line was written.
+ * Apart from the line itself, because sent lines are frozen and this link is internal.
+ */
+export const lineItemCosts = appSchema.table(
+  "line_item_costs",
+  {
+    lineItemId: bigint("line_item_id", { mode: "number" })
+      .primaryKey()
+      .references(() => changeOrderLineItems.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    catalogItemId: uuid("catalog_item_id")
+      .notNull()
+      .references(() => catalogItems.id, { onDelete: "cascade" }),
+    /** Null until the catalog item gets a purchase price; then the price at that moment. */
+    unitCost: numeric("unit_cost", { precision: 14, scale: 2 }),
+    /** The purchase price the firm accepted for this offer ("Остави я така"). */
+    acknowledgedCost: numeric("acknowledged_cost", { precision: 14, scale: 2 }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("line_item_costs_item_idx").on(table.catalogItemId),
+    index("line_item_costs_org_idx").on(table.organizationId),
   ],
 );
 

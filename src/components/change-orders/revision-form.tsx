@@ -34,7 +34,7 @@ export type RevisionFormInitial = {
   scheduleImpactDays: number | null; agreedDeadline: string | null;
   clientNote: string | null;
   discountType?: "percent" | "amount" | null; discountValue?: string | null;
-  lineItems: Array<{ description: string; quantity: string; unit: string | null; unitPrice: string }>;
+  lineItems: Array<{ description: string; quantity: string; unit: string | null; unitPrice: string; catalogItemId?: string | null }>;
   schedule?: Array<{ title: string; durationDays: number; lineKey?: string }>;
   paymentTerms?: Array<{ title: string; percent: number; dueTrigger: string; dueOn: string | null; stage: number | null }>;
   /** Approved changes the edited version already absorbs. */
@@ -82,7 +82,7 @@ export function RevisionForm({ initial, revisionNumber, frozen, withdrawsRevisio
   const isOffer = initial.documentKind === "offer";
   const [state, action, pending] = useActionState<QuickChangeState, FormData>(createDocumentRevisionAction, {});
   const [intent, setIntent] = useState<"send" | "save">(canSend ? "send" : "save");
-  const [lines, setLines] = useState<Line[]>(() => initial.lineItems.map((item, index) => ({ key: `line-${index + 1}`, description: item.description, quantity: String(Number(item.quantity)), unit: item.unit ?? "", unitPrice: String(Number(item.unitPrice)) })));
+  const [lines, setLines] = useState<Line[]>(() => initial.lineItems.map((item, index) => ({ key: `line-${index + 1}`, description: item.description, quantity: String(Number(item.quantity)), unit: item.unit ?? "", unitPrice: String(Number(item.unitPrice)), ...(item.catalogItemId ? { catalogItemId: item.catalogItemId } : {}) })));
   const [taxRate, setTaxRate] = useState(String(Number(initial.taxRate)));
   const [discountType, setDiscountType] = useState<"" | DiscountType>(initial.discountType ?? "");
   const [discountValue, setDiscountValue] = useState(initial.discountValue ? String(Number(initial.discountValue)) : "");

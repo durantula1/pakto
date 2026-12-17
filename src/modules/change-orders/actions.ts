@@ -26,6 +26,7 @@ import {
   timelineEvents,
 } from "@/db/schema";
 import { applyApprovedChange, applyApprovedOffer } from "@/modules/change-orders/approval";
+import { linkRevisionLines } from "@/modules/catalog/costs";
 import { agreementMethodLabels } from "@/modules/change-orders/labels";
 import { notifyProjectStaff } from "@/modules/notifications/staff";
 import { requireModule, requireTenantContext, type TenantContext } from "@/lib/authz/tenant-context";
@@ -75,7 +76,36 @@ const offerLineSchema = z.object({
   quantity: z.number().positive().max(999999),
   unit: z.string().trim().max(20).optional(),
   unitPrice: z.number().min(0).max(999999999),
+  /** The catalog item the line was picked from (internal: links the line to its purchase price). */
+  catalogItemId: z.uuid().optional(),
 });
+
+/**
+ * Links the lines of a new offer version to the catalog for the purchase-price warnings. In a savepoint:
+ * a failure here never stops the offer itself from being saved.
+ */
+async function linkLinesToCatalog(tx: Transaction, organizationId: string, revisionId: number, lines: Array<{ catalogItemId?: string }>) {
+  try {
+    await tx.transaction((savepoint) => linkRevisionLines(savepoint, organizationId, revisionId, lines.map((line) => line.catalogItemId)));
+  } catch (cause) {
+    console.error("[catalog-costs] lines not linked", cause);
+  }
+}
+
+/**
+ * A version that was sent or agreed: its lines not linked yet (written before the item was in the catalog)
+ * are linked by name, with today's purchase price as the baseline. Never fails the send.
+ */
+async function linkSentLines(organizationId: string, changeOrderId: string) {
+  try {
+    const db = getDatabase();
+    const [change] = await db.select({ revisionId: changeOrders.currentRevisionId, documentKind: changeOrders.documentKind }).from(changeOrders)
+      .where(and(eq(changeOrders.id, changeOrderId), eq(changeOrders.organizationId, organizationId))).limit(1);
+    if (change?.revisionId && change.documentKind === "offer") await linkRevisionLines(db, organizationId, change.revisionId, []);
+  } catch (cause) {
+    console.error("[catalog-costs] sent lines not linked", cause);
+  }
+}
 
 const offerSchema = z.object({
   projectId: z.uuid(),
@@ -437,6 +467,7 @@ export async function createOfferAction(
         lineTotal: line.lineTotal.toFixed(2),
       })),
     );
+    await linkLinesToCatalog(transaction, context.organizationId, revision.id, data.lines);
     await writeOfferExtras(transaction, revision.id, data.schedule, data.paymentTerms);
     await transaction
       .update(changeOrders)
@@ -577,6 +608,7 @@ export async function createDocumentRevisionAction(_state: QuickChangeState, for
       }).returning({ id: changeOrderRevisions.id });
       if (!revision) throw new Error("Версията не беше създадена.");
       if (document.documentKind === "offer") await tx.insert(changeOrderLineItems).values(priced.map((line, index) => ({ revisionId: revision.id, position: index + 1, description: line.description, quantity: line.quantity.toFixed(3), unit: line.unit || null, unitPrice: line.unitPrice.toFixed(2), lineTotal: line.lineTotal.toFixed(2) })));
+      if (document.documentKind === "offer") await linkLinesToCatalog(tx, context.organizationId, revision.id, data.lines);
       if (document.documentKind === "offer") await writeOfferExtras(tx, revision.id, data.schedule, data.paymentTerms, await absorbableChanges(tx, data.changeOrderId, data.absorbedChanges));
       // The new version starts with the files of the previous one; the stored objects are shared.
       const carried = await tx.select().from(changeAttachments).where(eq(changeAttachments.revisionId, current.id));
@@ -827,6 +859,7 @@ async function sendCurrentRevision(context: TenantContext, changeOrderId: string
     },
   );
 
+  await linkSentLines(context.organizationId, changeOrderId);
   const email = await emailPortalLink({ organizationName: context.organizationName, projectId, ...sent }).catch((cause): SentEmail => {
     console.error("[portal-link-email]", cause);
     return "failed";
@@ -953,7 +986,7 @@ const agreementSchema = z.object({
  * the portal: the offer's stages and payment plan are created, an approved change counts.
  */
 export async function recordAgreementAction(formData: FormData): Promise<ActionResult> {
-  let target: { changeOrderId: string; projectId: string } | null = null;
+  let target: { changeOrderId: string; projectId: string; organizationId: string } | null = null;
   const result = await attempt(async () => {
     const data = agreementSchema.parse(Object.fromEntries(formData));
     if (data.agreedOn > sofiaToday()) throw new Error("Датата на съгласието не може да е в бъдещето.");
@@ -1019,10 +1052,11 @@ export async function recordAgreementAction(formData: FormData): Promise<ActionR
         body: data.note || null, href: `/app/offers/${change.id}`,
       });
     });
-    target = { changeOrderId: data.changeOrderId, projectId: document.projectId };
+    target = { changeOrderId: data.changeOrderId, projectId: document.projectId, organizationId: context.organizationId };
   }, "Съгласието не беше записано. Опитай отново.");
   if (result.error || !target) return result;
-  const { changeOrderId, projectId } = target;
+  const { changeOrderId, projectId, organizationId } = target;
+  await linkSentLines(organizationId, changeOrderId);
   revalidatePath(`/app/offers/${changeOrderId}`);
   revalidatePath(`/app/projects/${projectId}`);
   revalidatePath("/app/offers");
