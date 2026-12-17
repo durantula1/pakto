@@ -21,6 +21,9 @@ html:has(.ys) {
   font-size: 1.05rem;
   line-height: 1.5;
   overflow-x: clip;
+  /* Side gutter: 2rem, growing on wide screens so content stays within 84rem while
+     backgrounds and hairlines still run edge to edge. `%` resolves where the var is used. */
+  --gut: max(2rem, (100% - 84rem) / 2);
 }
 .ys :focus-visible {
   outline: 2px solid var(--blue);
@@ -34,10 +37,10 @@ html:has(.ys) {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1.25rem;
-  padding-inline: 2rem;
+  padding-inline: var(--gut);
 }
 .ys .pad {
-  padding-inline: 2rem;
+  padding-inline: var(--gut);
 }
 .ys .mono {
   font-family: var(--font-mono);
@@ -57,10 +60,9 @@ html:has(.ys) {
   .ys .g12 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
-    padding-inline: 1.1rem;
   }
-  .ys .pad {
-    padding-inline: 1.1rem;
+  .ys {
+    --gut: 1.1rem;
   }
 }
 
@@ -451,7 +453,7 @@ html:has(.ys) {
 .ys .base > b {
   flex: none;
   font-weight: 500;
-  padding: 1rem 1.6rem 1rem 2rem;
+  padding: 1rem 1.6rem 1rem var(--gut);
   border-right: 1px solid #3a3a38;
   color: #bdbcb5;
   text-transform: uppercase;
@@ -516,7 +518,7 @@ html:has(.ys) {
     margin-right: 0.4rem;
   }
   .ys .base > b {
-    padding: 0.9rem 1rem 0.9rem 1.1rem;
+    padding: 0.9rem 1rem 0.9rem var(--gut);
   }
 }
 
@@ -874,6 +876,7 @@ html:has(.ys) {
   display: flex;
   flex: 1;
   will-change: transform;
+  padding-inline: calc(var(--gut) - 2rem);
 }
 .ys .panel {
   flex: 0 0 min(80vw, 68rem);
@@ -1298,7 +1301,7 @@ html:has(.ys) {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1.25rem;
-  padding: 2rem;
+  padding: 2rem var(--gut);
   border-bottom: 1px solid var(--line);
   align-items: baseline;
   transition:
@@ -1351,7 +1354,7 @@ html:has(.ys) {
   color: #b9b8b1;
 }
 .ys .btabs {
-  margin: 0 2rem;
+  margin: 0 var(--gut);
 }
 .ys .bl {
   margin-top: 1.5rem;
@@ -1367,13 +1370,10 @@ html:has(.ys) {
   }
 }
 @media (max-width: 48rem) {
-  .ys .btabs {
-    margin: 0 1.1rem;
-  }
   .ys .br {
     grid-template-columns: 1fr;
     gap: 0.5rem;
-    padding: 1.4rem 1.1rem;
+    padding: 1.4rem var(--gut);
   }
   .ys .br .k,
   .ys .br h3,
@@ -2007,7 +2007,7 @@ html:has(.ys) {
   overflow: hidden;
 }
 .ys .final .in {
-  padding: 5rem 2rem 4rem;
+  padding: 5rem var(--gut) 4rem;
 }
 .ys .final h2 {
   font-size: clamp(4rem, 15vw, 17rem);
@@ -2042,7 +2042,7 @@ html:has(.ys) {
 }
 @media (max-width: 48rem) {
   .ys .final .in {
-    padding: 3.5rem 1.1rem 3rem;
+    padding: 3.5rem var(--gut) 3rem;
   }
 }
 
@@ -2250,7 +2250,7 @@ html:has(.ys) {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   border-top: 1px solid var(--ink);
   border-left: 1px solid var(--ink);
-  margin-inline: 2rem;
+  margin-inline: var(--gut);
 }
 .ys .lb-t {
   border-right: 1px solid var(--ink);
@@ -2327,9 +2327,9 @@ html:has(.ys) {
   .ys .lb-r2 { grid-row: auto; }
 }
 @media (max-width: 48rem) {
-  .ys .lb-grid { grid-template-columns: 1fr; margin-inline: 1.1rem; }
+  .ys .lb-grid { grid-template-columns: 1fr; margin-inline: var(--gut); }
   .ys .lb-t { grid-column: auto !important; min-height: auto; }
-  .ys .lb-ctas { flex-direction: column; padding-inline: 1.1rem; }
+  .ys .lb-ctas { flex-direction: column; padding-inline: var(--gut); }
   .ys .lb-wk { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ys .lb-wk .lb-x { display: none; }
   .ys .lb-wk > div { min-height: 9rem; }
