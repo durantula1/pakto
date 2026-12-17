@@ -962,6 +962,27 @@ html:has(.ys) {
   }
 }
 
+/* Wide screens: a larger product card so the panel is not a small box in empty space */
+@media (min-width: 48.01rem) {
+  .ys .panel {
+    grid-template-columns: 1fr 1.15fr;
+    gap: 3.5rem;
+  }
+  .ys .panel .ui {
+    font-size: 1.02rem;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+  .ys .panel .ui .uh {
+    padding: 0.95rem 1.2rem;
+  }
+  .ys .panel .ui .ur {
+    padding: 0.85rem 1.2rem;
+  }
+  .ys .panel .ui .ur span:last-child {
+    font-size: 0.9rem;
+  }
+}
+
 /* The 40-second video under the process */
 .ys .vid {
   margin-top: 4rem;
