@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { LocaleProvider } from "@/components/locale-provider";
 import { AttributionCapture } from "@/components/marketing/attribution-capture";
 import { CookieConsent } from "@/components/marketing/cookie-consent";
-import { Toaster } from "@/components/ui/sonner";
+import { AppToaster } from "@/components/ui/app-toaster";
 import { attributionBootstrapScript } from "@/lib/analytics/attribution";
 import { googleTagBootstrapScript } from "@/lib/analytics/google-ads";
 import { authHintScript } from "@/lib/auth/session-hint";
@@ -61,9 +61,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {/* Kept out of `metadata`: Next swaps its head tags on every navigation, and a re-added icon link makes the tab icon blink. */}
       <head>
         {/* ICO and 48px PNG for Google's search results and older browsers; the SVG stays the main icon. */}
-        <link rel="icon" href="/favicon.ico?v=yasno" sizes="16x16 32x32 48x48" />
-        <link rel="icon" href="/icon-48.png?v=yasno" sizes="48x48" type="image/png" />
-        <link rel="icon" href="/icon.svg?v=yasno" sizes="any" type="image/svg+xml" />
+        <link
+          rel="icon"
+          href="/favicon.ico?v=yasno"
+          sizes="16x16 32x32 48x48"
+        />
+        <link
+          rel="icon"
+          href="/icon-48.png?v=yasno"
+          sizes="48x48"
+          type="image/png"
+        />
+        <link
+          rel="icon"
+          href="/icon.svg?v=yasno"
+          sizes="any"
+          type="image/svg+xml"
+        />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=yasno" />
         <link rel="manifest" href="/manifest.webmanifest?v=yasno" />
         {/* Before the first paint: marks <html data-auth> so the marketing pages show the right buttons (no flash).
@@ -83,7 +97,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AttributionCapture />
         </Suspense>
         <CookieConsent />
-        <Toaster richColors position="top-right" visibleToasts={3} />
+        <AppToaster />
       </body>
     </html>
   );
