@@ -13,7 +13,8 @@ html:has(.ys) {
 }
 
 .ys {
-  --g: var(--muted-foreground);
+  /* Secondary text on paper: a step darker than the app's muted grey (about 7:1, was 4.7:1). */
+  --g: #52524d;
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
