@@ -108,8 +108,8 @@ export default function LawFirmsPage() {
               <i aria-hidden="true" /> Pakto за адвокатски кантори
             </span>
             <h1>
-              Пропуснат срок не се поправя.{" "}
-              <span className="adv-blue">Pakto Ви напомня преди него.</span>
+              Пропуснат срок не се поправя. Pakto Ви напомня{" "}
+              <span className="adv-blue">преди него.</span>
             </h1>
             <p>
               Заседанията, сроковете и документите на кантората, подредени по
