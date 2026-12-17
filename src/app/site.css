@@ -256,7 +256,7 @@ html:has(.ys) {
   color: var(--blue);
 }
 .ys .h1.live .ln > span {
-  color: var(--border);
+  color: color-mix(in srgb, var(--ink) 28%, var(--paper));
 }
 .ys .h1.live .ln.on > span {
   color: var(--ink);
@@ -297,7 +297,7 @@ html:has(.ys) {
   color: var(--ok);
 }
 .ys .hc {
-  grid-column: 9 / 13;
+  grid-column: 8 / 13;
 }
 .ys .card {
   background: var(--card);
