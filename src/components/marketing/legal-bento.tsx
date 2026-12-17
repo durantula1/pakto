@@ -16,8 +16,8 @@ export function LegalBento() {
           <span className="lb-blue">В едно приложение.</span>
         </h2>
         <p>
-          Календар с напомняния, досие с файлове, хонорари и личен линк за
-          клиента.
+          Календар с напомняния, дела от ЕПЕП, досие с файлове, хонорари и личен
+          линк за клиента.
         </p>
       </div>
       <div className="lb-grid">
@@ -209,6 +209,10 @@ export function LegalBento() {
             <div>
               <span className="lb-lb">Документи за Вас</span>Протокол 26.11.pdf
             </div>
+            <div>
+              <span className="lb-lb">Поискани от кантората</span>Нотариален акт
+              · качете
+            </div>
           </div>
         </div>
         <div className="lb-t lb-white lb-c4">
@@ -231,48 +235,53 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-c4">
           <span className="lb-n">
-            <span>09 · Модули</span>
-            <span>Настройки</span>
+            <span>09 · ЕПЕП</span>
+            <span>публична справка</span>
           </span>
-          <h3>Включвате само това, което ползвате.</h3>
-          <div className="lb-viz lb-tg" aria-hidden="true">
+          <h3>Делото се зарежда от ЕПЕП.</h3>
+          <p>
+            Съд, вид, номер и година, и заседанията и актовете идват сами.
+            Обновяват се два пъти дневно.
+          </p>
+          <div className="lb-viz lb-fold" aria-hidden="true">
             <div>
-              <span>Календар</span>
-              <i className="sw" />
+              <span>Заседание · 14 януари, 10:30</span>
+              <span>ново</span>
             </div>
             <div>
-              <span>Сутрешен имейл</span>
-              <i className="sw" />
+              <span>Акт · Определение</span>
+              <span>вчера</span>
             </div>
             <div>
-              <span>Хонорари</span>
-              <i className="sw" />
-            </div>
-            <div>
-              <span>Клиентски портал</span>
-              <i className="sw off" />
+              <span>Статус: Спряно</span>
+              <span>14.12</span>
             </div>
           </div>
         </div>
 
         <div className="lb-t lb-c8">
           <span className="lb-n">
-            <span>10 · Клиенти</span>
-            <span>досие на клиента</span>
+            <span>10 · Страни</span>
+            <span>по ЕИК</span>
           </span>
-          <h3>Всеки клиент с делата и хонорарите си.</h3>
+          <h3>Насрещната страна е под око.</h3>
+          <p>
+            Въвеждате ЕИК и името се попълва. Ако в Търговския регистър се
+            промени нещо, например образувано производство по несъстоятелност,
+            получавате известие и то влиза в хронологията на делото.
+          </p>
           <div className="lb-viz lb-fold" aria-hidden="true">
             <div>
-              <span>Иван Петров · гр.д. 1482/2026 · СРС</span>
-              <span>заседание 14.01</span>
+              <span>„Алфа Строй“ ООД · ЕИК 123456789</span>
+              <span>следи се</span>
             </div>
             <div>
-              <span>Иван Петров · изп.д. 377/2026 · ЧСИ</span>
-              <span>срок 18.12</span>
+              <span>Промяна в регистъра · управител</span>
+              <span>известие</span>
             </div>
             <div>
-              <span>Хонорари: потвърдени 2 400 €, платени 1 800 €</span>
-              <span>600 € остават</span>
+              <span>Свързани дела: частна жалба към определение</span>
+              <span>2 дела</span>
             </div>
           </div>
         </div>
@@ -282,6 +291,10 @@ export function LegalBento() {
             <span>с почивните дни</span>
           </span>
           <h3>Последният ден, сметнат вместо Вас.</h3>
+          <p>
+            Лихвата и държавната такса също, а шаблоните попълват документа от
+            данните на делото.
+          </p>
           <div className="lb-viz lb-dl" aria-hidden="true">
             <div>
               <span>Връчено</span>
