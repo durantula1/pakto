@@ -13,7 +13,8 @@ html:has(.ys) {
 }
 
 .ys {
-  --g: var(--muted-foreground);
+  /* Secondary text on paper: a step darker than the app's muted grey (about 7:1, was 4.7:1). */
+  --g: #52524d;
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
@@ -21,6 +22,9 @@ html:has(.ys) {
   font-size: 1.05rem;
   line-height: 1.5;
   overflow-x: clip;
+  /* Side gutter: 2rem, growing on wide screens so content stays within 84rem while
+     backgrounds and hairlines still run edge to edge. `%` resolves where the var is used. */
+  --gut: max(2rem, (100% - 84rem) / 2);
 }
 .ys :focus-visible {
   outline: 2px solid var(--blue);
@@ -34,10 +38,10 @@ html:has(.ys) {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1.25rem;
-  padding-inline: 2rem;
+  padding-inline: var(--gut);
 }
 .ys .pad {
-  padding-inline: 2rem;
+  padding-inline: var(--gut);
 }
 .ys .mono {
   font-family: var(--font-mono);
@@ -57,10 +61,9 @@ html:has(.ys) {
   .ys .g12 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
-    padding-inline: 1.1rem;
   }
-  .ys .pad {
-    padding-inline: 1.1rem;
+  .ys {
+    --gut: 1.1rem;
   }
 }
 
@@ -161,12 +164,17 @@ html:has(.ys) {
   gap: 1.2rem;
   font-size: 0.92rem;
 }
+.ys .nav .side .btn {
+  white-space: nowrap;
+}
 @media (max-width: 62rem) {
   .ys .nav .links {
     display: none;
   }
-  .ys .nav .side {
-    grid-column: 3 / -1;
+  .ys .nav .g12 {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
   }
 }
 
@@ -249,7 +257,7 @@ html:has(.ys) {
   color: var(--blue);
 }
 .ys .h1.live .ln > span {
-  color: var(--border);
+  color: color-mix(in srgb, var(--ink) 28%, var(--paper));
 }
 .ys .h1.live .ln.on > span {
   color: var(--ink);
@@ -290,7 +298,7 @@ html:has(.ys) {
   color: var(--ok);
 }
 .ys .hc {
-  grid-column: 9 / 13;
+  grid-column: 8 / 13;
 }
 .ys .card {
   background: var(--card);
@@ -451,7 +459,7 @@ html:has(.ys) {
 .ys .base > b {
   flex: none;
   font-weight: 500;
-  padding: 1rem 1.6rem 1rem 2rem;
+  padding: 1rem 1.6rem 1rem var(--gut);
   border-right: 1px solid #3a3a38;
   color: #bdbcb5;
   text-transform: uppercase;
@@ -509,6 +517,10 @@ html:has(.ys) {
   .ys .lead {
     font-size: 1.05rem;
   }
+  .ys .ctas .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
   .ys .card {
     box-shadow: 6px 6px 0 var(--ink);
   }
@@ -516,7 +528,7 @@ html:has(.ys) {
     margin-right: 0.4rem;
   }
   .ys .base > b {
-    padding: 0.9rem 1rem 0.9rem 1.1rem;
+    padding: 0.9rem 1rem 0.9rem var(--gut);
   }
 }
 
@@ -874,6 +886,7 @@ html:has(.ys) {
   display: flex;
   flex: 1;
   will-change: transform;
+  padding-inline: calc(var(--gut) - 2rem);
 }
 .ys .panel {
   flex: 0 0 min(80vw, 68rem);
@@ -951,6 +964,27 @@ html:has(.ys) {
   }
   .ys .hz .bar {
     display: none;
+  }
+}
+
+/* Wide screens: a larger product card so the panel is not a small box in empty space */
+@media (min-width: 48.01rem) {
+  .ys .panel {
+    grid-template-columns: 1fr 1.15fr;
+    gap: 3.5rem;
+  }
+  .ys .panel .ui {
+    font-size: 1.02rem;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+  .ys .panel .ui .uh {
+    padding: 0.95rem 1.2rem;
+  }
+  .ys .panel .ui .ur {
+    padding: 0.85rem 1.2rem;
+  }
+  .ys .panel .ui .ur span:last-child {
+    font-size: 0.9rem;
   }
 }
 
@@ -1298,7 +1332,7 @@ html:has(.ys) {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1.25rem;
-  padding: 2rem;
+  padding: 2rem var(--gut);
   border-bottom: 1px solid var(--line);
   align-items: baseline;
   transition:
@@ -1323,6 +1357,7 @@ html:has(.ys) {
 }
 .ys .br .d {
   grid-column: 8 / 13;
+  max-width: 32rem;
   color: var(--g);
   transition: color 0.35s;
 }
@@ -1351,7 +1386,7 @@ html:has(.ys) {
   color: #b9b8b1;
 }
 .ys .btabs {
-  margin: 0 2rem;
+  margin: 0 var(--gut);
 }
 .ys .bl {
   margin-top: 1.5rem;
@@ -1367,13 +1402,10 @@ html:has(.ys) {
   }
 }
 @media (max-width: 48rem) {
-  .ys .btabs {
-    margin: 0 1.1rem;
-  }
   .ys .br {
     grid-template-columns: 1fr;
     gap: 0.5rem;
-    padding: 1.4rem 1.1rem;
+    padding: 1.4rem var(--gut);
   }
   .ys .br .k,
   .ys .br h3,
@@ -2007,7 +2039,7 @@ html:has(.ys) {
   overflow: hidden;
 }
 .ys .final .in {
-  padding: 5rem 2rem 4rem;
+  padding: 5rem var(--gut) 4rem;
 }
 .ys .final h2 {
   font-size: clamp(4rem, 15vw, 17rem);
@@ -2042,7 +2074,7 @@ html:has(.ys) {
 }
 @media (max-width: 48rem) {
   .ys .final .in {
-    padding: 3.5rem 1.1rem 3rem;
+    padding: 3.5rem var(--gut) 3rem;
   }
 }
 
@@ -2250,7 +2282,7 @@ html:has(.ys) {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   border-top: 1px solid var(--ink);
   border-left: 1px solid var(--ink);
-  margin-inline: 2rem;
+  margin-inline: var(--gut);
 }
 .ys .lb-t {
   border-right: 1px solid var(--ink);
@@ -2327,9 +2359,9 @@ html:has(.ys) {
   .ys .lb-r2 { grid-row: auto; }
 }
 @media (max-width: 48rem) {
-  .ys .lb-grid { grid-template-columns: 1fr; margin-inline: 1.1rem; }
+  .ys .lb-grid { grid-template-columns: 1fr; margin-inline: var(--gut); }
   .ys .lb-t { grid-column: auto !important; min-height: auto; }
-  .ys .lb-ctas { flex-direction: column; padding-inline: 1.1rem; }
+  .ys .lb-ctas { flex-direction: column; padding-inline: var(--gut); }
   .ys .lb-wk { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ys .lb-wk .lb-x { display: none; }
   .ys .lb-wk > div { min-height: 9rem; }
@@ -2448,13 +2480,13 @@ html:has(.ys) {
 
 /* Home page: the small "Адвокат ли си?" band that leads to /advokati. */
 .ys .lt { padding-top: 5rem; }
-.ys .lt-box { display: flex; align-items: center; justify-content: space-between; gap: 2rem; border: 1px solid var(--ink); background: #fff; padding: 2rem 2.25rem; }
-.ys .lt-box h2 { font-size: clamp(1.8rem, 3.4vw, 3rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin: 0.6rem 0 0.75rem; }
+.ys .lt-box { display: flex; align-items: center; justify-content: space-between; gap: 2rem; border-block: 1px solid var(--ink); padding: 1.5rem 0; }
+.ys .lt-box h2 { font-size: clamp(1.5rem, 2.4vw, 2.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; margin: 0.5rem 0 0.5rem; }
 .ys .lt-box p { color: var(--g); max-width: 40rem; }
 .ys .lt-box .btn { flex-shrink: 0; }
 @media (max-width: 48rem) {
   .ys .lt { padding-top: 3.5rem; }
-  .ys .lt-box { flex-direction: column; align-items: stretch; padding: 1.5rem 1.25rem; }
+  .ys .lt-box { flex-direction: column; align-items: stretch; padding: 1.25rem 0; }
 }
 
 /* /advokati: the closing call to action, a short line and one deadline as it looks in Pakto. */
