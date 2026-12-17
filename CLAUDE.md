@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+Старт: започни от `docs/map.md`, за да намериш файловете. Ако добавиш или преместиш функционалност, обнови `docs/map.md` в същия PR (`node scripts/check-map.mjs` проверява пътищата).
+
 ## Commands
 
 pnpm 11 on Node 24.19+. There is no test suite on purpose (AGENTS.md).

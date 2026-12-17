@@ -1,0 +1,97 @@
+# Карта на кода
+
+Започни оттук: „екран или функция → файлове“. Само пътища и по една фраза, без код. При добавяне или преместване на функционалност обнови този файл в същия PR. Пътищата се проверяват със `node scripts/check-map.mjs`.
+
+Правило за имена: `src/app/…` са само маршрути (тънки); логиката е в `src/modules/<домейн>/` (`queries.ts` четене, `actions.ts` Server Actions), UI в `src/components/<домейн>/`. Делата на адвокатите са „проекти“ (същата таблица и маршрути `/app/projects`).
+
+## Публичен сайт
+
+- `src/app/page.tsx` — начална страница; съдържанието е в `src/components/marketing/landing.tsx` (Server Component), интерактивните части в `landing-islands.tsx`
+- `src/components/marketing/pricing.tsx` — ценоразпис на началната
+- `src/components/marketing/data-security.tsx` — секция „Данни“; `process-video.tsx` — видеата; `ticker.tsx` — лента
+- `src/components/marketing/platform-demos/` — миниатюри на продукта в началната (offer, portal, finance, …)
+- `src/components/marketing/site-chrome.tsx` — хедър/футър на публичните страници; `cookie-consent.tsx`, `mobile-cta-bar.tsx`
+- `src/app/advokati/page.tsx` — страница за адвокати; секции `legal-bento.tsx`, `legal-problems.tsx`, `legal-signup-link.tsx` (в `components/marketing/`)
+- `src/app/faq/page.tsx` — FAQ; текстовете в `src/components/marketing/faq-content.ts`, `faq.tsx`, `faq-item.tsx`
+- `src/app/(legal)/terms|privacy/page.tsx` — условия и поверителност (`legal-document.tsx`)
+- `src/app/contact/page.tsx` — контакт; `src/app/robots.ts`, `sitemap.ts`, `src/lib/seo/site.ts` — SEO
+- `src/app/globals.css`, `site.css` — токени на „Ясно“ и стилове на сайта
+- `src/lib/analytics/`, `src/components/marketing/attribution-capture.tsx` — източник на регистрация, Google Ads
+
+## Вход, регистрация, права
+
+- `src/app/(auth)/sign-in|sign-up|forgot-password|update-password/page.tsx`, `src/modules/auth/actions.ts`
+- `src/lib/auth/server.ts` — Better Auth (персонал); `src/proxy.ts` — проверка на бисквитката за /app
+- `src/lib/authz/tenant-context.ts` — организация/роля на викащия; `permissions.ts` (`can`), `project-access.ts`, `page-access.ts`, `vertical.ts` (фирма vs кантора)
+- `src/app/onboarding/page.tsx`, `src/components/onboarding/` — първоначална настройка (вкл. тип „Адвокатска кантора“); `src/app/welcome/page.tsx` — приветствени слайдове
+- `src/app/join/[token]/page.tsx` — приемане на покана; `src/modules/team/`, `src/app/app/team/`, `src/components/team/` — екип и достъп
+- `src/modules/account/` — изтриване/експорт на акаунт (`purge.ts`); `src/app/api/account/export`, `api/organization/export`
+
+## Приложение /app (персонал)
+
+- Оформление/навигация: `src/app/app/layout.tsx`, `src/components/workspace/` (shell, data-table, филтри, команден панел, `user-menu.tsx`)
+- Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` „Днес“ за адвокати), `src/modules/dashboard/queries.ts`
+- Проекти: `src/app/app/projects/` (списък, `new`, `import`, `[projectId]`), `src/modules/projects/`, `src/components/projects/`
+- Оферти и промени: `src/app/app/offers/` (`new`, `changes/new`, `[changeOrderId]`, `edit`), `src/modules/change-orders/` (pricing, revision-diff, reminders), `src/components/change-orders/`; PDF в `src/modules/pdf/` и `src/app/api/changes/[changeOrderId]/pdf`
+- Етапи: `src/app/app/work/`, `src/modules/work/`, `src/components/work/`; приемане на етап `src/modules/projects/stage-acceptance.ts`
+- Финанси: `src/app/app/finance/`, `src/modules/finance/queries.ts`, `src/modules/projects/payment-inbox.ts`
+- Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/`
+- Каталог: `src/app/app/catalog/`, `src/modules/catalog/`, `src/components/catalog/`
+- Клиенти: `src/app/app/clients/` (вкл. `duplicates`), `src/modules/clients/`, `src/components/clients/`
+- Въпроси/заявки от клиенти: `src/app/app/requests/`, `src/modules/messages/`; бележки `src/modules/notes/`; избори на клиента `src/modules/client-choices/`
+- Известия: `src/app/app/notifications/`, `src/modules/notifications/` (events, staff, client, preferences), `src/components/notifications/`; живо обновяване `src/lib/live/hub.ts` + `src/app/api/live/route.ts`
+- Настройки: `src/app/app/settings/` (organization, notifications, security, privacy), `src/components/settings/`, `src/modules/organizations/` (лого: `/api/logos`)
+- „Как работи“: `src/app/app/guide/page.tsx`, `legal-guide.tsx` (за кантори), `src/components/guide/scenario-player.tsx`
+- „Какво ново“: `src/lib/whats-new.ts` (версия и слайдове), `src/components/workspace/whats-new-dialog.tsx`
+- „Заяви функция“: `src/modules/feature-requests/`, `src/components/feature-requests/`, `src/app/api/feature-requests/`; админ изглед `src/app/app/admin/requests/`
+- Поддръжка/обратна връзка: `src/modules/support/`, `src/components/support/`
+- Качване на файлове: `src/app/api/uploads/route.ts`, `src/lib/storage/`, `api/attachments`, `api/documents`
+
+## Клиентски портал
+
+- `src/app/access/[token]/route.ts` — обмяна на връзка за сесия; `src/modules/change-portal/session.ts`, `src/lib/crypto/portal-token.ts`
+- `src/app/portal/[projectPublicId]/`, `src/app/portal/(client)/` (начало, `questions`, `documents`) — страници; `src/app/portal/dispute/[token]/`
+- `src/modules/change-portal/` — одобрение/промяна/отказ (`actions.ts`), подпис, OTP проверка, пулс; `src/components/portal/`
+- `src/app/api/portal/pulse/route.ts` — live за клиента
+
+## Адвокати (дела)
+
+- Дело = проект; страница `src/app/app/projects/[projectId]/page.tsx` с табове (Преглед, Срокове, Производства, Страни, Документи, Хонорари, Бележки), компоненти в `src/components/cases/` и `components/projects/`
+- `src/modules/cases/` — заявки (`queries.ts`), действия, `search.ts` (търсене), `attention.ts` („Днес“), `import-actions.ts` (Excel), `labels.ts`
+- Свързани дела: `src/modules/cases/link-actions.ts`, `link-queries.ts`, `links.ts`; `src/components/cases/case-links.tsx`
+- Страни и ЕИК мониторинг: `src/modules/cases/party-*.ts`, `src/modules/registry/` (`monitor.ts`, `portal.ts` Търговски регистър, `watch.ts`), `src/lib/eik.ts`, `src/components/cases/case-parties.tsx`
+- ЕПЕП: `src/modules/epep/` (`client.ts` справка, `sync.ts`, `kinds.ts`), `src/components/cases/epep-*.tsx`
+- „Изчисли срок“: `src/lib/legal-deadlines.ts`, `src/components/cases/deadline-calculator.tsx`; лихви `src/lib/legal-interest.ts`, `src/modules/interest/rates.ts`, `interest-calculator.tsx`
+- Документи и шаблони: `src/modules/documents/` (`templates.ts`, `zip.ts`), `src/components/documents/`, `src/components/cases/case-file.tsx`
+- Заявки за документи от клиента: `src/modules/document-requests/`, `src/components/cases/document-requests.tsx`
+- Хонорари: `src/app/app/fees/page.tsx`, `src/modules/cases/fee-actions.ts`, `fee-queries.ts`, `src/components/cases/case-fees.tsx`; потвърждение от клиента `src/components/portal/fee-confirmation.tsx`
+- Календар: `src/app/app/calendar/`, `src/modules/calendar/` (`ics.ts`, `reminders.ts`), `src/components/calendar/`, фийд `src/app/api/calendar/[token]/route.ts`
+- Общи правила и етикети: `src/lib/legal.ts`
+
+## Админ на платформата
+
+- `src/app/app/admin/page.tsx` (+ `admin-content.tsx`), `src/modules/platform-admin/` (достъп по `PLATFORM_ADMIN_EMAILS`), `src/components/admin/`
+- Кампания (outreach): `src/app/app/admin/outreach/page.tsx`, `src/modules/outreach/` (`send.ts`, `mailbox.ts` IMAP за отскоци), `src/components/admin/outreach-panel.tsx`
+
+## Имейли
+
+- `src/lib/email/send.ts` — SMTP + таблица `email_outbox` с повторения; `logo.ts`
+- Шаблоните са в кода на домейна: известия `src/modules/notifications/client.ts|staff.ts`, поканa `src/lib/auth/invite-email.ts`, auth имейли в `src/lib/auth/server.ts`, напомняния `src/modules/change-orders/reminders.ts`, календар `src/modules/calendar/reminders.ts`
+
+## Cron
+
+- `deploy/cron/loop.sh` — разписание; маршрути `src/app/api/cron/*`: `email-outbox`, `outreach`, `calendar` (+`?digest=1`), `purge-accounts`, `legal-data` (регистри, 06:40), `offer-reminders`, `epep`
+- Изискват `Authorization: Bearer $CRON_SECRET`; описани в `docs/deployment-notes.md`
+
+## База данни
+
+- `src/db/schema/index.ts` — единствената Drizzle схема; `src/db/index.ts` — връзка
+- `db/migrations/` — dbmate миграции (`20261005160000_baseline.sql` е основата); не преименувай приложени
+- `scripts/db-pull.sh`, `anonymize.sql`, `prod-query.sh` — копие/заявки към прод
+
+## Deploy и документи
+
+- `.github/workflows/deploy.yml` — само push към main (check, build, deploy); `deploy/deploy.sh`, `deploy/compose.yml`, `deploy/Caddyfile`, `Dockerfile`
+- `docs/deployment-notes.md` (env, cron, buckets, Cloudflare), `architecture-decisions.md`, `state-machines.md`, `implementation-plan.md`, `docs/brand/`
+- `video/` — Remotion за видеата на сайта (`public/video/`)
+- `src/lib/env/server.ts|public.ts` — env променливи; `src/lib/money.ts`, `dates.ts`, `sofia-time.ts` — помощни
