@@ -163,12 +163,17 @@ html:has(.ys) {
   gap: 1.2rem;
   font-size: 0.92rem;
 }
+.ys .nav .side .btn {
+  white-space: nowrap;
+}
 @media (max-width: 62rem) {
   .ys .nav .links {
     display: none;
   }
-  .ys .nav .side {
-    grid-column: 3 / -1;
+  .ys .nav .g12 {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
   }
 }
 
