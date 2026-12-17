@@ -1568,9 +1568,24 @@ html:has(.ys) {
   background: #fff;
 }
 /* The three miniatures line up at the bottom even when the texts differ in length. */
+.ys .wmodes {
+  margin-top: 0;
+  row-gap: 3rem;
+}
 .ys .wmodes .col {
   display: flex;
   flex-direction: column;
+  grid-column: span 6;
+}
+@media (min-width: 100rem) {
+  .ys .wmodes .col {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 48rem) {
+  .ys .wmodes .col {
+    grid-column: 1 / -1;
+  }
 }
 .ys .wmodes .wm {
   margin-top: auto;
@@ -1749,6 +1764,7 @@ html:has(.ys) {
 .ys .wms-months i {
   width: 100%;
   aspect-ratio: 1 / 1.6;
+  max-height: 3.4rem;
   border: 1px solid var(--ink);
 }
 .ys .wms-months .paid i {

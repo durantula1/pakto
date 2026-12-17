@@ -1002,6 +1002,7 @@ export function Landing() {
 
       <section id="po-tvoya-nachin" className="sec">
         <SectionHead
+          className="short"
           num="04 / По твоите правила"
           title="Твоята фирма, твоите правила."
           text="Не всеки проект започва с оферта и не всеки клиент иска линк. Pakto се нагажда към теб."
