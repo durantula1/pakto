@@ -1352,6 +1352,7 @@ html:has(.ys) {
 }
 .ys .br .d {
   grid-column: 8 / 13;
+  max-width: 32rem;
   color: var(--g);
   transition: color 0.35s;
 }
