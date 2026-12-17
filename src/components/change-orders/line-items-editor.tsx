@@ -19,6 +19,8 @@ export type Line = {
   quantity: string;
   unit: string;
   unitPrice: string;
+  /** The catalog item the line was picked from; kept while the line is edited, so its purchase price stays linked. */
+  catalogItemId?: string;
 };
 
 // The first row is rendered on the server too, so its key (used in input names) must be stable.
@@ -46,7 +48,7 @@ export function priceLines(lines: Line[]) {
 export function linesPayload(lines: Line[]) {
   return priceLines(lines)
     .filter((line) => line.description.trim())
-    .map((line) => ({ description: line.description.trim(), quantity: line.quantity, unit: line.unit.trim(), unitPrice: line.unitPrice }));
+    .map((line) => ({ description: line.description.trim(), quantity: line.quantity, unit: line.unit.trim(), unitPrice: line.unitPrice, ...(line.catalogItemId ? { catalogItemId: line.catalogItemId } : {}) }));
 }
 
 const columnsClassName = "xl:grid-cols-[minmax(0,1fr)_6.5rem_4.5rem_9.5rem_5.5rem_4.75rem]";
@@ -77,7 +79,7 @@ export function LineItemsEditor({ lines, setLines, catalog, canSaveCatalog = fal
     setLines((current) => current.filter((line) => line.key !== key));
   }
   function addFromCatalog(item: CatalogPick) {
-    const line = { description: item.name, quantity: "1", unit: item.unit ?? "", unitPrice: String(Number(item.unitPrice)) };
+    const line = { description: item.name, quantity: "1", unit: item.unit ?? "", unitPrice: String(Number(item.unitPrice)), catalogItemId: item.id };
     setLines((current) => {
       const empty = current.findIndex((row) => !row.description.trim() && !Number(row.unitPrice));
       if (empty === -1) return [...current, { ...blankLine(), ...line }];

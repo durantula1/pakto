@@ -11,7 +11,7 @@ import { SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger }
 import { groupByCategory } from "@/modules/catalog/categories";
 import { currencySymbol } from "@/lib/money";
 
-export type CatalogPick = { id: string; name: string; unit: string | null; unitPrice: string; category: string | null };
+export type CatalogPick = { id: string; name: string; unit: string | null; unitPrice: string; category: string | null; code?: string | null; unitCost?: string | null };
 
 const price = new Intl.NumberFormat("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" });
 

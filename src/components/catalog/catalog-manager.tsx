@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Ellipsis, FileUp, PencilLine, Plus, Search, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Ellipsis, FileUp, PencilLine, Plus, Search, Tags, Trash2 } from "lucide-react";
 import { ComboBox, Input as ComboInput, Label, ListBox, ListBoxItem, Popover } from "react-aria-components";
 import { toast } from "sonner";
 
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyResult } from "@/components/workspace/page/empty-result";
-import { archiveCatalogItemAction, importCatalogAction, renameCatalogCategoryAction, saveCatalogItemAction, type CatalogState } from "@/modules/catalog/actions";
+import { applyPriceListAction, archiveCatalogItemAction, importCatalogAction, previewPriceListAction, renameCatalogCategoryAction, saveCatalogItemAction, type CatalogState, type PriceListState } from "@/modules/catalog/actions";
 import { categoryKey, groupByCategory } from "@/modules/catalog/categories";
 import type { CatalogPick } from "@/components/catalog/catalog-picker";
 import { UnitField } from "@/components/catalog/unit-field";
@@ -30,7 +30,8 @@ const TOP_CATEGORIES = 5;
 type Category = { key: string; name: string; count: number };
 type Editing = { item: CatalogPick | null; category?: string };
 
-export function CatalogManager({ items, canEdit, currency = "EUR" }: { items: CatalogPick[]; canEdit: boolean; currency?: string }) {
+/** `showCosts`: the person sees finances, so purchase prices are shown and edited ("Купуваш за"). */
+export function CatalogManager({ items, canEdit, showCosts = false, currency = "EUR" }: { items: CatalogPick[]; canEdit: boolean; showCosts?: boolean; currency?: string }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -39,7 +40,7 @@ export function CatalogManager({ items, canEdit, currency = "EUR" }: { items: Ca
   const activeCategory = categories.some((item) => item.key === category) ? category : null;
   const groups = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("bg-BG");
-    const matching = needle ? items.filter((item) => `${item.name} ${item.category ?? ""}`.toLocaleLowerCase("bg-BG").includes(needle)) : items;
+    const matching = needle ? items.filter((item) => `${item.name} ${item.category ?? ""} ${item.code ?? ""}`.toLocaleLowerCase("bg-BG").includes(needle)) : items;
     return groupByCategory(matching).filter((group) => activeCategory === null || group.key === activeCategory);
   }, [items, query, activeCategory]);
   const named = categories.filter((item) => item.key).map((item) => item.name);
@@ -63,7 +64,8 @@ export function CatalogManager({ items, canEdit, currency = "EUR" }: { items: Ca
         </label>
         {canEdit ? (
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <ImportSheet />
+            {showCosts ? <PriceListSheet currency={currency} /> : null}
+            <ImportSheet showCosts={showCosts} />
             <Button type="button" className="h-11 gap-1.5" onPress={() => setEditing({ item: null })}><Plus className="size-4" /> Добави</Button>
           </div>
         ) : null}
@@ -98,7 +100,7 @@ export function CatalogManager({ items, canEdit, currency = "EUR" }: { items: Ca
                   </h2>
                   <div className="group-last/section:overflow-hidden group-last/section:rounded-b-2xl">
                     <ul className="divide-y">
-                      {group.items.map((item) => <li key={item.id}><CatalogRow item={item} currency={currency} onEdit={canEdit ? () => setEditing({ item }) : undefined} /></li>)}
+                      {group.items.map((item) => <li key={item.id}><CatalogRow item={item} currency={currency} showCosts={showCosts} onEdit={canEdit ? () => setEditing({ item }) : undefined} /></li>)}
                     </ul>
                     {canEdit && group.key ? (
                       <button type="button" onClick={() => setEditing({ item: null, category: group.name })} className="flex min-h-11 w-full items-center gap-2 border-t px-4 text-sm font-medium text-blue transition-colors hover:bg-muted/50">
@@ -113,7 +115,7 @@ export function CatalogManager({ items, canEdit, currency = "EUR" }: { items: Ca
         </>
       )}
 
-      {editing ? <ItemSheet item={editing.item} category={editing.category} categories={named} onClose={() => setEditing(null)} onArchive={archive} currency={currency} /> : null}
+      {editing ? <ItemSheet item={editing.item} category={editing.category} categories={named} onClose={() => setEditing(null)} onArchive={archive} currency={currency} showCosts={showCosts} /> : null}
       {renaming ? <RenameCategoryDialog category={renaming} categories={named} onClose={() => setRenaming(null)} onRenamed={(name) => { if (activeCategory === renaming.key) setCategory(categoryKey(name)); }} /> : null}
     </div>
   );
@@ -244,15 +246,20 @@ function RenameCategoryDialog({ category, categories, onClose, onRenamed }: { ca
 }
 
 /** One price-list row; with `onEdit` the whole row opens the editor. */
-function CatalogRow({ item, currency, onEdit }: { item: CatalogPick; currency: string; onEdit?: () => void }) {
+function CatalogRow({ item, currency, showCosts = false, onEdit }: { item: CatalogPick; currency: string; showCosts?: boolean; onEdit?: () => void }) {
+  const cost = showCosts && item.unitCost !== null && item.unitCost !== undefined ? Number(item.unitCost) : null;
   const content = <>
     <span className="min-w-0">
       <span className="block font-medium break-words">{item.name}</span>
+      {item.code ? <span className="block font-mono text-xs text-muted-foreground">{item.code}</span> : null}
       {item.unit ? <span className="block text-sm text-muted-foreground sm:hidden">{item.unit}</span> : null}
     </span>
     <span className="hidden text-sm text-muted-foreground sm:block">{item.unit ?? "—"}</span>
     <span className="flex items-center gap-2 justify-self-end sm:contents">
-      <span className="text-right font-semibold tabular-nums">{price.format(Number(item.unitPrice))} {currencySymbol(currency)}</span>
+      <span className="text-right tabular-nums">
+        <span className="block font-semibold">{price.format(Number(item.unitPrice))} {currencySymbol(currency)}</span>
+        {cost !== null ? <span className="block text-xs text-muted-foreground">купуваш за {price.format(cost)} {currencySymbol(currency)}</span> : null}
+      </span>
       {onEdit ? <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" /> : null}
     </span>
   </>;
@@ -290,7 +297,7 @@ export function CatalogManagerSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
-function ItemSheet({ item, category, categories, onClose, onArchive, currency }: {
+function ItemSheet({ item, category, categories, onClose, onArchive, currency, showCosts }: {
   item: CatalogPick | null;
   /** Prefilled for a new item added from a category group. */
   category?: string;
@@ -298,6 +305,7 @@ function ItemSheet({ item, category, categories, onClose, onArchive, currency }:
   onClose: () => void;
   onArchive: (item: CatalogPick) => Promise<false | undefined>;
   currency: string;
+  showCosts: boolean;
 }) {
   const [saveState, save, saving] = useActionState<CatalogState, FormData>(async (previous, formData) => {
     const result = await saveCatalogItemAction(previous, formData);
@@ -320,8 +328,18 @@ function ItemSheet({ item, category, categories, onClose, onArchive, currency }:
           <label className="text-sm font-medium">Цена ({currencySymbol(currency)})
             <Input name="unitPrice" required inputMode="decimal" defaultValue={item ? String(Number(item.unitPrice)) : ""} placeholder="0" className="mt-1.5 h-11 text-right text-base tabular-nums sm:text-sm" />
           </label>
+          {showCosts ? (
+            <label className="text-sm font-medium">Купуваш за ({currencySymbol(currency)}) <span className="font-normal text-muted-foreground">(по желание)</span>
+              <Input name="unitCost" inputMode="decimal" defaultValue={item?.unitCost ? String(Number(item.unitCost)) : ""} placeholder="Колко плащаш на доставчика" className="mt-1.5 h-11 text-right text-base tabular-nums sm:text-sm" />
+              <span className="mt-1 block text-xs font-normal text-muted-foreground">Вижда се само от теб и от хората с достъп до Финанси. Ако поскъпне, Pakto ти показва в кои оферти ще спечелиш по-малко.</span>
+            </label>
+          ) : null}
           <UnitField defaultValue={item?.unit ?? ""} />
           <CategoryField defaultValue={item?.category ?? category ?? ""} categories={categories} />
+          <label className="text-sm font-medium">Код при доставчика <span className="font-normal text-muted-foreground">(по желание)</span>
+            <Input name="code" maxLength={60} defaultValue={item?.code ?? ""} placeholder="напр. FTXM35R" className="mt-1.5 h-11 font-mono text-base sm:text-sm" />
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">По него Pakto намира материала, когато качиш новите цени от доставчика.</span>
+          </label>
           <Button type="submit" isDisabled={saving} className="mt-1 h-11">{saving ? "Запазване…" : "Запази"}</Button>
         </form>
         {item ? (
@@ -377,7 +395,7 @@ function CategoryField({ defaultValue, categories }: { defaultValue: string; cat
   );
 }
 
-function ImportSheet() {
+function ImportSheet({ showCosts }: { showCosts: boolean }) {
   const [open, setOpen] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const [state, run, importing] = useActionState<CatalogState, FormData>(async (previous, formData) => {
@@ -392,7 +410,7 @@ function ImportSheet() {
       <SheetContent side="bottom" className="mx-auto w-full max-w-lg rounded-t-2xl">
         <SheetHeader>
           <SheetTitle>Импорт от таблица</SheetTitle>
-          <SheetDescription>По един ред за всяка услуга или материал: <span className="font-mono">име; мярка; цена; категория</span>. Работи и с копиране от Excel. Съществуващо име само обновява цената.</SheetDescription>
+          <SheetDescription>По един ред за всяка услуга или материал: <span className="font-mono">име; мярка; цена; категория{showCosts ? "; код; купуваш за" : "; код"}</span>. Последните колони са по желание. Работи и с копиране от Excel. Съществуващо име само обновява цената.</SheetDescription>
         </SheetHeader>
         <form ref={keepRef} noValidate action={run} className="grid gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Textarea ref={textRef} name="csv" rows={6} placeholder={"Шпакловка стени; м²; 12; Довършителни\nМонтаж на контакт; бр.; 15; Електро"} className="font-mono text-sm" />
@@ -403,6 +421,93 @@ function ImportSheet() {
           {state.error ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
           <Button type="submit" isDisabled={importing} className="h-11">{importing ? "Импортиране…" : "Импортирай"}</Button>
         </form>
+      </SheetContent>
+    </SheetTrigger>
+  );
+}
+
+/**
+ * "Нови цени от доставчика": paste or pick the supplier's list (code or name; purchase price; sale price),
+ * see what it changes, then save. Offers that earn less after it show on "Днес" and on the offer itself.
+ */
+function PriceListSheet({ currency }: { currency: string }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  // The list that was checked; editing it again asks for a new check before saving.
+  const [checked, setChecked] = useState("");
+  const [preview, check, checking] = useActionState<PriceListState, FormData>(previewPriceListAction, {});
+  const [, apply, applying] = useActionState<PriceListState, FormData>(async (previous, formData) => {
+    const result = await applyPriceListAction(previous, formData);
+    if (result.error) toast.error(result.error);
+    else {
+      toast.success(result.applied ? `Новите цени са запазени: ${result.applied}` : "Цените са същите. Нищо не е променено.");
+      setOpen(false);
+      setText("");
+    }
+    return result;
+  }, {});
+  const rows = preview.rows ?? [];
+  const symbol = currencySymbol(currency);
+  const money = (value: number | null) => value === null ? "—" : `${price.format(value)} ${symbol}`;
+  const changed = rows.filter((row) => row.costBefore !== row.costAfter || (row.priceAfter !== null && row.priceAfter !== row.priceBefore));
+  const rose = rows.filter((row) => row.costBefore !== null && row.costAfter > row.costBefore).length;
+  return (
+    <SheetTrigger isOpen={open} onOpenChange={setOpen}>
+      <Button type="button" variant="outline" className="col-span-2 h-11 gap-1.5 bg-card sm:col-auto"><Tags className="size-4" /> Нови цени от доставчика</Button>
+      <SheetContent side="bottom" className="mx-auto flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-2xl">
+        <SheetHeader>
+          <SheetTitle>Нови цени от доставчика</SheetTitle>
+          <SheetDescription>По един ред за всеки материал: <span className="font-mono">код или име; нова цена на покупка; нова продажна цена</span>. Продажната цена е по желание. Работи и с копиране от Excel. Първо виждаш какво ще се промени.</SheetDescription>
+        </SheetHeader>
+        <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <form action={check} onSubmit={() => setChecked(text)} className="grid gap-3">
+            <Textarea name="csv" rows={5} value={text} onChange={(event) => setText(event.target.value)} placeholder={"FTXM35R; 689\nКабел 3×2,5; 1,32; 2,40"} className="font-mono text-sm" />
+            <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground hover:bg-muted">
+              <FileUp className="size-4" /> Или избери CSV файл
+              <input type="file" accept=".csv,.txt,text/csv,text/plain" className="sr-only" onChange={async (event) => { const file = event.target.files?.[0]; if (file) setText(await file.text()); }} />
+            </label>
+            {preview.error ? <p role="alert" className="text-sm text-destructive">{preview.error}</p> : null}
+            <Button type="submit" variant={preview.rows ? "outline" : "default"} isDisabled={checking || !text.trim()} className="h-11">{checking ? "Проверка…" : "Провери"}</Button>
+          </form>
+          {preview.rows ? (
+            <div className="grid gap-3" aria-live="polite">
+              <p className="text-sm">
+                Намерени: <span className="font-semibold">{rows.length}</span>
+                {preview.missing?.length ? <> · не са в каталога: <span className="font-semibold">{preview.missing.length}</span></> : null}
+                {rose ? <> · поскъпват: <span className="font-semibold text-late-ink">{rose}</span></> : null}
+              </p>
+              {changed.length ? (
+                <div className="border">
+                  <div className="hidden grid-cols-[minmax(0,1fr)_11rem_11rem] gap-3 border-b bg-muted/50 px-3 py-2 text-xs text-muted-foreground sm:grid">
+                    <span>Материал</span><span className="text-right">Купуваш за</span><span className="text-right">Продаваш за</span>
+                  </div>
+                  <ul className="divide-y">
+                    {changed.map((row) => {
+                      const up = row.costBefore !== null && row.costAfter > row.costBefore;
+                      return (
+                        <li key={row.id} className="grid gap-1 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_11rem_11rem] sm:gap-3">
+                          <span className="min-w-0 font-medium break-words">{row.name}</span>
+                          <span className={cn("font-mono tabular-nums sm:text-right", up && "text-late-ink")}><span className="text-muted-foreground sm:hidden">купуваш за </span>{money(row.costBefore)} → {money(row.costAfter)}</span>
+                          <span className="font-mono tabular-nums sm:text-right"><span className="text-muted-foreground sm:hidden">продаваш за </span>{row.priceAfter === null || row.priceAfter === row.priceBefore ? money(row.priceBefore) : `${money(row.priceBefore)} → ${money(row.priceAfter)}`}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : <p className="text-sm text-muted-foreground">Цените на намерените материали са същите.</p>}
+              {preview.missing?.length ? (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-muted-foreground">Не са в каталога ({preview.missing.length})</summary>
+                  <p className="mt-1 text-muted-foreground">Добави им код при доставчика в каталога, за да ги намирам следващия път: {preview.missing.slice(0, 30).map((item) => item.key).join(", ")}{preview.missing.length > 30 ? "…" : ""}</p>
+                </details>
+              ) : null}
+              <form action={apply}>
+                <input type="hidden" name="csv" value={text} />
+                <Button type="submit" isDisabled={applying || !changed.length || checked !== text} className="h-11 w-full">{applying ? "Запазване…" : "Запази новите цени"}</Button>
+              </form>
+            </div>
+          ) : null}
+        </div>
       </SheetContent>
     </SheetTrigger>
   );

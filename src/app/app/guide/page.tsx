@@ -16,7 +16,7 @@ import {
   Link2,
   ListChecks,
   MessageCircleQuestion,
-  ToggleRight,
+  ToggleRight, TrendingDown,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -88,6 +88,11 @@ const yourRules = [
     icon: ListChecks,
     title: "Знаеш кой какво прави днес",
     text: "Свързваш задача с етап. Когато задачите са готови, Pakto предлага да затвориш етапа, а „Задачи“ → „Днес“ показва работата за деня.",
+  },
+  {
+    icon: TrendingDown,
+    title: "Поскъпнал материал? Виждаш го в офертите",
+    text: "В „Каталог“ записваш на каква цена купуваш или качваш новите цени от доставчика. Ако нещо поскъпне, в „Днес“ и в офертата виждаш с колко по-малко ще спечелиш и подготвяш нова версия с новите цени.",
   },
   {
     icon: ToggleRight,

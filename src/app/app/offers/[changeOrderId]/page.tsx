@@ -41,6 +41,8 @@ import { OfferChangesTable, offerChangeColumns } from "./offer-changes-table";
 import { loadOfferChangesPage } from "@/modules/change-orders/changes-page-actions";
 import { changesCardTitle, documentAreas, documentLayoutClassName, documentTabLabels } from "./document-skeleton";
 import { orForbidden } from "@/lib/authz/page-access";
+import { OfferCostAlert } from "@/components/catalog/cost-alert";
+import { getOfferCosts, seesCosts } from "@/modules/catalog/costs";
 
 
 export async function generateMetadata({ params }: PageProps<"/app/offers/[changeOrderId]">): Promise<Metadata> {
@@ -154,6 +156,11 @@ export default async function ChangeOrderPage({ params, searchParams }: PageProp
               <TabsTrigger id="history">{documentTabLabels.history}</TabsTrigger>
             </TabsList>
             <TabsContent id="document" className="flex flex-col gap-4 pt-4">
+              {isOffer && seesCosts(context) ? (
+                <Suspense fallback={null}>
+                  <OfferCosts changeOrderId={change.id} editHref={`${path}/edit`} canEdit={can(member, "offers.edit") && projectOpen} />
+                </Suspense>
+              ) : null}
               <DocumentBody document={change} brand={{ name: change.organizationName, logo: change.logo }} />
               {!change.logo && !change.frozenAt && member.role === "owner" ? (
                 <Link href="/app/settings/organization#logo" className="-mt-2 self-start text-sm text-muted-foreground hover:text-foreground hover:underline">Добави лого на фирмата →</Link>
@@ -237,6 +244,13 @@ function MessageThreadSkeleton() {
       <span role="status" className="sr-only">Зареждане…</span>
     </div>
   );
+}
+
+/** The purchase-price warning of an open offer; nothing when no material in it got more expensive. */
+async function OfferCosts({ changeOrderId, editHref, canEdit }: { changeOrderId: string; editHref: string; canEdit: boolean }) {
+  const context = await requireTenantContext();
+  const costs = await getOfferCosts(context, changeOrderId);
+  return costs?.raised.length ? <OfferCostAlert alert={costs} editHref={editHref} canEdit={canEdit} /> : null;
 }
 
 async function OfferChanges({ offerId, path, page }: { offerId: string; path: string; page: number }) {
