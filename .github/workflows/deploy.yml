@@ -58,13 +58,20 @@ jobs:
           key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
       # `next build` loads server modules to collect page data; nothing connects or signs anything at build time.
-      - run: pnpm build
+      # --analyze writes a bundle report from this same compilation (.next/diagnostics/analyze, outside the image).
+      - run: pnpm build --analyze
         env:
           NEXT_PUBLIC_APP_URL: https://pakto.net
           NEXT_TELEMETRY_DISABLED: 1
           DATABASE_URL: postgres://build:build@localhost:5432/build
           BETTER_AUTH_SECRET: build-only-placeholder-not-used-at-runtime-0000
           PORTAL_LINK_SECRET: build-only-placeholder-not-used-at-runtime-0000
+      # The bundle report: download it from the run's Summary page, serve the folder (npx serve) and open analyze.html.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-report
+          path: .next/diagnostics/analyze
+          retention-days: 14
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
