@@ -6,7 +6,14 @@ import { faqQuestions } from "@/components/marketing/faq";
 import { Landing } from "@/components/marketing/landing";
 import { productDefinition, siteUrl } from "@/lib/seo/site";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  // Потвърждение на pakto.net пред OpenAI (бизнес профил); изтича 2026-12-19, може да се махне след потвърждението.
+  other: {
+    "business-profile-verification":
+      "HG7kg2FJxgg0pCtz9a1V2_SARueQq-s7q5LUeR_VBZ8",
+  },
+};
 
 /** Organization, product and the visible FAQ, word for word, for search and AI answer engines. */
 const structuredData = {
@@ -18,7 +25,11 @@ const structuredData = {
       name: "Pakto",
       url: `${siteUrl}/`,
       logo: `${siteUrl}/pakto-mark.svg`,
-      address: { "@type": "PostalAddress", addressLocality: "София", addressCountry: "BG" },
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "София",
+        addressCountry: "BG",
+      },
     },
     {
       "@type": "SoftwareApplication",
@@ -47,7 +58,9 @@ export default function HomePage() {
       <script
         type="application/ld+json"
         // Static, trusted content; `<` is escaped so the JSON cannot close the script tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
       <Landing />
     </>
