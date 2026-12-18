@@ -46,7 +46,7 @@ export function OutreachPanel({
       label: "Върнати",
       value: `${overview.bounced} · ${(overview.bounceShare * 100).toFixed(1)}%`,
       className:
-        overview.bounceShare > 0.08 ? "bg-late-tint text-late" : undefined,
+        overview.bounceShare > 0.1 ? "bg-late-tint text-late" : undefined,
     },
     { label: "Отписани", value: String(overview.unsub) },
     { label: "Днес", value: `${overview.today} / ${campaign.dailyLimit}` },
@@ -71,8 +71,8 @@ export function OutreachPanel({
           <p className="mt-1 text-sm">
             {running
               ? overview.inWindowNow
-                ? `Изпраща се по едно писмо на около минута до ${campaign.dailyLimit} на ден. Остават около ${overview.daysLeft} работни дни.`
-                : `Изчаква: работните дни от ${campaign.windowStartHour}:00 до ${campaign.windowEndHour}:00 (София).`
+                ? `Изпраща се по едно писмо на около минута до ${campaign.dailyLimit} на ден. Остават около ${overview.daysLeft} дни (пон–съб).`
+                : `Изчаква: от понеделник до събота, от ${campaign.windowStartHour}:00 до ${campaign.windowEndHour}:00 (София).`
               : (campaign.stopReason ??
                 "Нищо не се изпраща, докато не я пуснеш.")}
           </p>
@@ -162,7 +162,7 @@ export function OutreachPanel({
             </Field>
           </div>
           <p className="text-xs text-muted-foreground">
-            Часовете са по София, само в работни дни. Лимитът се дели с писмата
+            Часовете са по София, пращане от понеделник до събота. Лимитът се дели с писмата
             на самото приложение (кодове, покани) през същата поща.
           </p>
           <Field>
