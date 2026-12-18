@@ -89,6 +89,7 @@
 - `src/db/schema/index.ts` — единствената Drizzle схема; `src/db/index.ts` — връзка
 - `db/migrations/` — dbmate миграции (`20261005160000_baseline.sql` е основата); не преименувай приложени
 - `scripts/db-pull.sh`, `anonymize.sql`, `prod-query.sh` — копие/заявки към прод
+- `scripts/check.sh` — всички проверки (типове, lint, карта, build); пуска се от `.github/workflows/check.yml` на всеки PR
 
 ## Deploy и документи
 

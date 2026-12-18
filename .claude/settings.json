@@ -1,5 +1,16 @@
 {
   "permissions": {
-    "allow": ["Bash(scripts/prod-query.sh:*)"]
+    "allow": ["Bash(scripts/prod-query.sh:*)"],
+    "deny": [
+      "Read(/.env)",
+      "Read(/.env.local)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git stash drop *)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)"
+    ]
   }
 }
