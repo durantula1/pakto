@@ -33,9 +33,7 @@ export function insideWindow(campaign: Campaign, now = new Date()) {
   const hour = Number(parts.hour);
   const sunday = parts.weekday === "Sun";
   return (
-    !sunday &&
-    hour >= campaign.windowStartHour &&
-    hour < campaign.windowEndHour
+    !sunday && hour >= campaign.windowStartHour && hour < campaign.windowEndHour
   );
 }
 
