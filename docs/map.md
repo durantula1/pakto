@@ -96,4 +96,5 @@
 - `.github/workflows/deploy.yml` — само push към main (check, build, deploy); `deploy/deploy.sh`, `deploy/compose.yml`, `deploy/Caddyfile`, `Dockerfile`
 - `docs/deployment-notes.md` (env, cron, buckets, Cloudflare), `architecture-decisions.md`, `state-machines.md`, `implementation-plan.md`, `docs/brand/`
 - `video/` — Remotion за видеата на сайта (`public/video/`)
+- `public/openai-business-profile-bbf2a15b1ed2e80b19c8c3dc72c9990dedfe8061cf9755602f1c6460d1acf80e.html` — файл за потвърждаване на домейна пред OpenAI (изтича 2026-12-19; може да се махне след потвърждението)
 - `src/lib/env/server.ts|public.ts` — env променливи; `src/lib/money.ts`, `dates.ts`, `sofia-time.ts` — помощни
