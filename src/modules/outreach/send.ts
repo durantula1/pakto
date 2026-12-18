@@ -10,7 +10,7 @@ import { getServerEnvironment } from "@/lib/env/server";
 type Campaign = typeof outreachCampaigns.$inferSelect;
 
 /** Over this share of returned letters (after at least MIN_SENT sent) the campaign stops by itself. */
-const MAX_BOUNCE_SHARE = 0.08;
+const MAX_BOUNCE_SHARE = 0.1;
 const MIN_SENT = 100;
 /** A claimed address still `sending` after this long belongs to a crashed run and goes back to the queue. */
 const CLAIM_MINUTES = 10;
@@ -25,17 +25,15 @@ const sofiaParts = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
-/** Working days, inside the campaign's hours (Europe/Sofia). */
+/** Monday to Saturday, inside the campaign's hours (Europe/Sofia). */
 export function insideWindow(campaign: Campaign, now = new Date()) {
   const parts = Object.fromEntries(
     sofiaParts.formatToParts(now).map((part) => [part.type, part.value]),
   );
   const hour = Number(parts.hour);
-  const weekend = parts.weekday === "Sat" || parts.weekday === "Sun";
+  const sunday = parts.weekday === "Sun";
   return (
-    !weekend &&
-    hour >= campaign.windowStartHour &&
-    hour < campaign.windowEndHour
+    !sunday && hour >= campaign.windowStartHour && hour < campaign.windowEndHour
   );
 }
 
@@ -83,7 +81,7 @@ export async function enforceBounceLimit(campaign: Campaign) {
   if (total >= MIN_SENT && share > MAX_BOUNCE_SHARE) {
     await pauseCampaign(
       campaign.id,
-      `Върнатите писма са ${(share * 100).toFixed(1)}% от изпратените (над 8%). Провери списъка, преди да пуснеш отново.`,
+      `Върнатите писма са ${(share * 100).toFixed(1)}% от изпратените (над 10%). Провери списъка, преди да пуснеш отново.`,
     );
     return true;
   }

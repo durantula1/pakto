@@ -40,7 +40,7 @@ export async function listOutreachCampaigns() {
         total: delivered + stats.pending + stats.skipped,
         bounceShare: delivered ? stats.bounced / delivered : 0,
         inWindowNow: insideWindow(campaign),
-        /** Working days left to send the rest at the daily limit (today's remainder included). */
+        /** Sending days (Mon–Sat) left to send the rest at the daily limit (today's remainder included). */
         daysLeft: Math.ceil(
           (stats.pending + Math.min(today, campaign.dailyLimit)) /
             campaign.dailyLimit,
