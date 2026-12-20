@@ -23,21 +23,17 @@ const nextConfig: NextConfig = {
     },
   },
   outputFileTracingIncludes: {
-    "/api/changes/[changeOrderId]/pdf": ["./src/modules/pdf/fonts/*.ttf"],
-    "/api/organization/demo-offer": ["./src/modules/pdf/fonts/*.ttf"],
+    "/api/changes/[changeOrderId]/pdf": [
+      "./src/modules/pdf/fonts/*.ttf",
+    ],
+    "/api/organization/demo-offer": [
+      "./src/modules/pdf/fonts/*.ttf",
+    ],
   },
   async redirects() {
     return [
-      {
-        source: "/app/changes/new",
-        destination: "/app/offers/changes/new",
-        permanent: true,
-      },
-      {
-        source: "/app/changes/:id",
-        destination: "/app/offers/:id",
-        permanent: true,
-      },
+      { source: "/app/changes/new", destination: "/app/offers/changes/new", permanent: true },
+      { source: "/app/changes/:id", destination: "/app/offers/:id", permanent: true },
       { source: "/app/changes", destination: "/app/offers", permanent: true },
     ];
   },
@@ -58,11 +54,7 @@ const nextConfig: NextConfig = {
         "font-src 'self' data:",
         "media-src 'self'",
         `connect-src 'self'${google("https://www.googletagmanager.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://www.google.com https://www.google.bg")}`,
-        ...(googleAds
-          ? [
-              "frame-src https://www.googletagmanager.com https://td.doubleclick.net https://bid.g.doubleclick.net",
-            ]
-          : []),
+        ...(googleAds ? ["frame-src https://www.googletagmanager.com https://td.doubleclick.net https://bid.g.doubleclick.net"] : []),
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
@@ -75,10 +67,7 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      {
-        key: "Permissions-Policy",
-        value: "camera=(), microphone=(), geolocation=()",
-      },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
     ];
     // Later entries win for the same header, so the portal keeps its stricter values.
     const portalHeaders = [
@@ -90,32 +79,14 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: siteHeaders },
       // Pages only: a policy on a PDF response can stop the browser's own PDF viewer.
-      {
-        source: "/((?!api/).*)",
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: contentSecurityPolicy(true),
-          },
-        ],
-      },
+      { source: "/((?!api/).*)", headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(true) }] },
       // The workspace and the client's portal never load the Google tag, so they keep the policy without Google.
-      ...["/app", "/app/:path*", "/portal/:path*", "/access/:path*"].map(
-        (source) => ({
-          source,
-          headers: [
-            {
-              key: "Content-Security-Policy",
-              value: contentSecurityPolicy(false),
-            },
-          ],
-        }),
-      ),
+      ...["/app", "/app/:path*", "/portal/:path*", "/access/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(false) }],
+      })),
       // Files shown in the case's preview modal are framed by our own pages.
-      {
-        source: "/api/documents/:path*",
-        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
-      },
+      { source: "/api/documents/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       { source: "/portal/:path*", headers: portalHeaders },
       { source: "/access/:path*", headers: portalHeaders },
     ];
