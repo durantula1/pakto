@@ -102,7 +102,7 @@ export function HeroStage({ children }: { children: ReactNode }) {
       <div className="hl">
         <div className="lbl">
           <i />
-          Оферти · Промени · Проекти
+          Проекти · Оферти · Плащания
         </div>
         <h1 className={`h1${live ? " live" : ""}`}>
           {["Оферта.", "Промяна.", "Да."].map((word, index) => (
@@ -375,63 +375,6 @@ export function BeforeAfter() {
   );
 }
 
-/**
- * The sideways process: on wide screens vertical scroll moves the server-rendered panels (`children`)
- * sideways and updates the step counter.
- */
-export function ProcessTrack({ children }: { children: ReactNode }) {
-  const hzRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const stickRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(1);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const hz = hzRef.current;
-      const track = trackRef.current;
-      const stick = stickRef.current;
-      if (!hz || !track || !stick) return;
-      if (innerWidth <= 768) {
-        track.style.transform = "";
-        return;
-      }
-      const total = hz.offsetHeight - stick.offsetHeight;
-      const p = Math.max(
-        0,
-        Math.min(1, -hz.getBoundingClientRect().top / total),
-      );
-      const max = track.scrollWidth - innerWidth;
-      track.style.transform = `translate3d(${-p * max}px,0,0)`;
-      stick.style.setProperty("--p", String(p));
-      setStep(Math.min(4, Math.floor(p * 3.999) + 1));
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    onScroll();
-    return () => {
-      removeEventListener("scroll", onScroll);
-      removeEventListener("resize", onScroll);
-    };
-  }, []);
-
-  return (
-    <div ref={hzRef} className="hz">
-      <div ref={stickRef} className="stick">
-        <div className="hd pad mono">
-          <span>Процес</span>
-          <div className="bar">
-            <i />
-          </div>
-          <span>{step} / 4</span>
-        </div>
-        <div ref={trackRef} className="track">
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 type Board = {
   st: "wait" | "work" | "late" | "done";
   name: string;
@@ -670,102 +613,6 @@ export function ProjectsBoard() {
             </div>
           );
         })}
-      </div>
-    </>
-  );
-}
-
-const benefits = {
-  biz: [
-    [
-      "Пари",
-      "Всяка допълнителна работа се плаща.",
-      "Клиентът одобрява всяка промяна с цена и срок, преди работата по нея да започне. Край на „дребните“ допълнения, които подаряваш.",
-    ],
-    [
-      "Време",
-      "По-малко обаждания и гонене на клиенти.",
-      "Клиентът сам вижда офертата, етапите и плащанията, а плочката и цвета избира в портала, не по телефона. Ти получаваш известие, когато има нужда от теб.",
-    ],
-    [
-      "Спокойствие",
-      "Спорът приключва, преди да е започнал.",
-      "Всяко решение е записано с версия, дата и час. Ако някой не помни, отваряш историята, а не стари чатове.",
-    ],
-    [
-      "Плащания",
-      "Знаеш колко ти дължат и до кога.",
-      "Аванс, междинни и окончателно плащане, обвързани с одобрената сума. Виждаш кое е платено и кое закъснява.",
-    ],
-    [
-      "Имидж",
-      "Изглеждаш като голяма фирма.",
-      "Изчистена оферта с твоето лого и личен портал за всеки клиент. Професионализмът личи още преди първия работен ден.",
-    ],
-    [
-      "Екип",
-      "Всички работят по една версия.",
-      "Монтажът и офисът виждат одобреното, а не „както се бяхме разбрали“. Всеки има своя роля и свои права.",
-    ],
-  ],
-  cli: [
-    [
-      "Яснота",
-      "Вижда точно какво плаща.",
-      "Позиции, количества, срок и плащания на едно място, удобни за четене на телефон.",
-    ],
-    [
-      "Лекота",
-      "Без регистрация и без парола.",
-      "Отваря личния си линк и решава от телефона, когато му е удобно.",
-    ],
-    [
-      "Контрол",
-      "Нищо не се променя без неговото „да“.",
-      "Всяка промяна е с цена и с разликата спрямо предишната версия. Без изненади накрая.",
-    ],
-    [
-      "Доверие",
-      "Може да провери всичко по всяко време.",
-      "Договореното остава в историята на проекта, а след всяко решение клиентът получава копие по имейл.",
-    ],
-  ],
-} as const;
-
-/** "Ползи": the business / client tabs. */
-export function BenefitsTabs() {
-  const [tab, setTab] = useState<"biz" | "cli">("biz");
-
-  return (
-    <>
-      <div className="tg btabs" role="group" aria-label="Ползи">
-        <button
-          type="button"
-          aria-pressed={tab === "biz"}
-          onClick={() => setTab("biz")}
-        >
-          За твоя бизнес
-        </button>
-        <button
-          type="button"
-          aria-pressed={tab === "cli"}
-          onClick={() => setTab("cli")}
-        >
-          За клиентите ти
-        </button>
-      </div>
-      <div className="bl rows-list" key={tab}>
-        {benefits[tab].map(([key, title, text], index) => (
-          <div
-            className="br blue"
-            key={title}
-            style={{ "--i": index } as React.CSSProperties}
-          >
-            <span className="k">{key}</span>
-            <h3>{title}</h3>
-            <p className="d">{text}</p>
-          </div>
-        ))}
       </div>
     </>
   );
