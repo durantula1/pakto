@@ -1,7 +1,6 @@
 import type { PostHog } from "posthog-js";
 
 import {
-  POSTHOG_HOST,
   POSTHOG_KEY,
   isMaskedPath,
   isUntrackedPath,
@@ -65,7 +64,8 @@ function applyIdentity(posthog: PostHog) {
 async function load(): Promise<PostHog | null> {
   const { default: posthog } = await import("posthog-js");
   posthog.init(POSTHOG_KEY, {
-    api_host: POSTHOG_HOST,
+    // Proxied by next.config.ts rewrites to POSTHOG_HOST: blockers drop *.posthog.com.
+    api_host: "/ingest",
     ui_host: "https://eu.posthog.com",
     defaults: "2026-01-30",
     person_profiles: "identified_only",
