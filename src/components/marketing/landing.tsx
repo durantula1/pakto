@@ -323,7 +323,7 @@ export function Landing() {
         <SectionHead
           className="short"
           num="Как го ползваш"
-          title="Клиентът участва, ако искаш."
+          title="Клиентският портал е по избор."
           text="Pakto е мястото за всички твои проекти. Портала за клиента включваш само там, където ти трябва."
         />
         <div className="modes">
