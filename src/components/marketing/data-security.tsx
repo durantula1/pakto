@@ -49,12 +49,12 @@ function fingerprintRidges() {
 
 const ridges = fingerprintRidges();
 
-export function DataSecurity() {
+export function DataSecurity({ num }: { num: string }) {
   return (
     <section id="danni" className="dsec">
       <div className="g12 dsec-in">
         <div className="dsec-copy">
-          <div className="lbl dsec-num">10 / Данни</div>
+          <div className="lbl dsec-num">{num}</div>
           <h2 className="rv">Данните на твоята фирма са само твои.</h2>
           <p className="dsec-lead rv">
             Пазим ги така, както бихме пазили своите. Виждат ги само ти и

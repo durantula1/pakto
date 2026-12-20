@@ -1,6 +1,7 @@
 /**
- * "07 / Печалба" on the homepage: a supplier raises a price and Pakto shows which sent offers now earn
- * less, with one button for a version with the new prices. A static picture (no JS) in the site's style.
+ * "Оферти" on the homepage: offers are an optional module, shown by what makes them worth it. A supplier
+ * raises a price and Pakto shows which sent offers now earn less, with one button for a version with the
+ * new prices. A static picture (no JS) in the site's style.
  */
 const steps = [
   [
@@ -30,16 +31,14 @@ const offers = [
 
 export function ProfitSection({ num }: { num: string }) {
   return (
-    <section id="pechalba" className="sec">
+    <section id="oferti" className="sec">
       <div className="g12 sh">
         <div className="num lbl">{num}</div>
-        <h2 className="rv">
-          Доставчикът вдигна цената? Виждаш веднага колко по-малко ще спечелиш.
-        </h2>
+        <h2 className="rv">Оферти, които пазят печалбата.</h2>
         <p className="rv">
-          Записваш в Каталога на каква цена купуваш всеки материал. Ако
-          доставчикът я вдигне, Pakto ти показва в кои изпратени оферти
-          печалбата ти е намаляла и с колко евро.
+          Ако работиш с оферти: позиции от Каталога, отстъпки и ДДС, версии,
+          които не се променят след изпращане. Когато доставчикът вдигне цена,
+          виждаш в кои изпратени оферти печелиш по-малко и с колко.
         </p>
       </div>
       <div className="g12 profit">

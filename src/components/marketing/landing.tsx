@@ -1,14 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 
-import {
-  BeforeAfter,
-  BenefitsTabs,
-  HeroStage,
-  LandingEffects,
-  ProcessTrack,
-  ProjectsBoard,
-} from "./landing-islands";
+import { HeroDeck, LandingEffects } from "./landing-islands";
 import { DataSecurity } from "./data-security";
 import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
@@ -25,13 +18,17 @@ import { SiteFooter, SiteNav } from "./site-chrome";
  * signed-in and visitor buttons are in the HTML, and `mf-when-in` / `mf-when-out` show one set (see
  * `authHintScript`). The demos below use made-up projects; every claim about the product describes
  * something it does today. No prices while Pakto is in beta.
+ *
+ * The story (20.12.2026): Pakto runs the whole project, and the client confirms every step. Offers are
+ * one way to agree, not the starting point. Section titles stay short (about 40 characters at most);
+ * the explanation goes in the paragraph next to them.
  */
 
 const navLinks = [
-  { href: "#process", label: "Процес" },
-  { href: "#po-tvoya-nachin", label: "Твоите правила" },
-  { href: "#proekti", label: "Проекти" },
-  { href: "#polzi", label: "Ползи" },
+  { href: "#kak-raboti", label: "Как работи" },
+  { href: "#upravlenie", label: "Управление" },
+  { href: "#klientat", label: "Клиентът" },
+  { href: "#oferti", label: "Оферти" },
   { href: "#vaprosi", label: "Въпроси" },
   { href: "/advokati", label: "За адвокати" },
 ];
@@ -48,87 +45,86 @@ const trades = [
   "фотография и видео",
 ];
 
-const phrases = [
-  ["„Нали се разбрахме?“", "→ одобрена v2 · 20.11 14:32"],
-  ["„Не помня такава цена.“", "→ изпратена версия · не може да се промени"],
-  ["„Това не беше в офертата.“", "→ промяна №3 · +540 € · одобрена"],
-  ["„Кога ще е готово?“", "→ етап 2 от 3 · срок 12.12"],
+/** 01: where a project lives today, one place per kind of information. */
+const scattered = [
+  ["Viber", "Уговорки", "„Нали казахме без плочките?“"],
+  ["Тетрадка", "Плащания", "„Платих ли аванса?“"],
+  ["Календар", "Срокове", "„Кога ще е готово?“"],
+  ["Телефон", "Екип", "„Кой отива днес?“"],
+  ["Памет", "Одобрения", "„Не съм казвал така.“"],
 ] as const;
 
-const steps = [
+/** 02: five steps, what the firm does (top lane) and what the client does (bottom lane). */
+const lanes = [
   {
-    title: "Проект",
-    text: "Клиент, етапи, срокове и екип. Всичко по проекта на един екран, от телефона на място или от офиса.",
-    head: ["Кухня, ул. Шипка 9", "активен", "b"],
-    rows: [
-      ["Клиент", "Г. Иванов"],
-      ["Етапи", "3"],
-      ["Срок", "12.12.2026"],
-      ["Екип", "Иван, Петя, Вл."],
-    ],
+    step: "Проект",
+    you: ["Клиент, етапи, срокове, екип", "един екран за всичко"],
+    client: null,
+    note: "получава личен линк, без регистрация",
   },
   {
-    title: "Оферта",
-    text: "Позиции от твоя каталог, количества, отстъпка и ДДС. При изпращане версията се заключва и вече не може да се промени.",
-    head: ["Оферта v1", "заключена", ""],
+    step: "Договорка",
+    you: ["Оферта или „договорено“", "офертата не е задължителна"],
+    client: ["Одобрява", "име и код от имейла"],
+  },
+  {
+    step: "Работа",
+    you: ["Задачи по етапи", "„Днес“ показва на всеки неговите"],
+    client: ["Одобрява промени", "работата започва след „да“"],
+  },
+  {
+    step: "Приемане",
+    you: ["Отбелязваш етапа като готов", "клиентът получава имейл"],
+    client: ["Приема етапа", "вноската става дължима"],
+  },
+  {
+    step: "Плащане",
+    you: ["Потвърждаваш, че парите са дошли", "виждаш какво остава"],
+    client: ["Отбелязва „Платих“", "получава разписка"],
+  },
+] as const;
+
+/** 04: the three things a client confirms, as the client sees them. */
+const confirmations = [
+  {
+    head: "Оферта v2",
     rows: [
       ["Шкафове, 4,2 л.м.", "5 460 €"],
-      ["Плот кварц, 4,2 л.м.", "1 974 €"],
-      ["Монтаж", "720 €"],
-      ["Общо", "8 154 €", "b"],
+      ["Плот гранит", "1 754 €"],
+      ["Общо без ДДС", "8 474 €"],
     ],
+    action: "Одобрявам",
+    done: "Одобрена · 20.11 · 14:32",
+    title: "Договорката",
+    optional: true,
+    text: "С оферта или без. Ако сте се разбрали по телефона, отбелязваш „договорено“ с дата и сума.",
   },
   {
-    title: "Промяна",
-    text: "Клиентът пише какво иска, ти правиш v2. Pakto показва разликите ред по ред, за да няма изненади.",
-    head: ["v1 → v2", "чака клиента", "w"],
+    head: "Промяна № 2",
     rows: [
       ["+ Осветление под шкафовете", "+540 €"],
       ["Плот кварц → гранит", "−220 €"],
-      ["Разлика", "+320 €", "b"],
+      ["Разлика", "+320 €"],
     ],
+    action: "Одобрявам промяната",
+    done: "Одобрена · 09.12 · 20:15",
+    title: "Всяка промяна",
+    optional: false,
+    text: "Клиентът вижда разликата ред по ред. Допълнителната работа започва чак след неговото „да“.",
   },
   {
-    title: "Одобрение",
-    text: "Клиентът изписва името си и въвежда 6-цифрен код от имейла. Ако сте се разбрали на хартия, ти отбелязваш „договорено“. И в двата случая се записва кой, кога и коя версия, а плащанията по етапи се създават автоматично.",
-    head: ["v2 · 8 474 €", "одобрена", "ok"],
+    head: "Етап 2 е готов",
     rows: [
-      ["Одобрил", "Г. Иванов"],
-      ["Кога", "20.11 · 14:32"],
-      ["Аванс 30%", "2 542 €"],
+      ["1. Демонтаж", "приет"],
+      ["2. Шкафове и плот", "чака теб"],
+      ["Вноска за етапа", "2 542 €"],
     ],
+    action: "Приемам етапа",
+    done: "Приет · 18.12 · 17:40",
+    title: "Всеки готов етап",
+    optional: false,
+    text: "Клиентът приема свършената работа и вноската за етапа става дължима веднага, не в края на проекта.",
   },
-] as const;
-
-const features = [
-  [
-    "Проекти и етапи",
-    "Етапи, срокове и закъснения, с оферта или без. Клиентът приема всеки готов етап в портала, а работата се следи отделно от одобрението на офертата.",
-  ],
-  [
-    "Оферти с версии",
-    "Каталог с цени, отстъпки и ДДС. Изпратената версия никога не се променя.",
-  ],
-  [
-    "Поскъпнал материал? Виждаш го в офертите",
-    "Записваш на каква цена купуваш. Когато доставчикът я вдигне, виждаш с колко по-малко ще спечелиш и пращаш нова версия.",
-  ],
-  [
-    "Промени с одобрение",
-    "Допълнителната работа започва чак след „да“ от клиента. Разликите са видими ред по ред.",
-  ],
-  [
-    "Плащания по етапи",
-    "Аванс, междинни и окончателно плащане или месечен абонамент. Вноската за етап става дължима, щом клиентът го приеме. Клиентът отбелязва „Платих“, ти потвърждаваш.",
-  ],
-  [
-    "Екип, роли и задачи",
-    "Задачи по етапи и изглед „Днес“ за целия екип. Собственик, координатор и специалист с отделни права за финансите, плащанията и изпращането към клиента.",
-  ],
-  [
-    "PDF и история",
-    "PDF с твоето лого и пълна история на решенията по проекта.",
-  ],
 ] as const;
 
 /** The three ways of working a company picks at sign-up, then what is new for each. */
@@ -354,24 +350,41 @@ export function Landing() {
       <SiteNav links={navLinks} />
 
       <header className="hero">
-        <HeroStage>
-          <p className="lead">
-            Pakto води проекта от първата оферта до последното плащане. Клиентът
-            одобрява офертата, всяка промяна и всеки готов етап от телефона си,
-            без регистрация.
-          </p>
-          <div className="ctas" id="hero-cta">
-            <StartButtons />
-            <a className="btn" href="#process">
-              Как работи
-            </a>
+        <div className="g12 hgrid">
+          <div className="hl">
+            <div className="lbl">
+              <i />
+              Проекти · Етапи · Плащания
+            </div>
+            <h1 className="h1">
+              <span className="ln">
+                <span>Водиш проекта.</span>
+              </span>
+              <span className="ln">
+                <span className="da">Клиентът потвърждава.</span>
+              </span>
+            </h1>
+            <p className="lead">
+              Етапите, сроковете, задачите и плащанията на всеки проект са на
+              едно място. Клиентът получава личен линк и от телефона си одобрява
+              договорката, всяка промяна и всеки завършен етап.
+            </p>
+            <div className="ctas" id="hero-cta">
+              <StartButtons />
+              <a className="btn" href="#kak-raboti">
+                Как работи
+              </a>
+            </div>
+            <div className="proof mono">
+              <span>Безплатно, докато сме в бета</span>
+              <span>Без банкова карта</span>
+              <span>Без регистрация за клиента</span>
+            </div>
           </div>
-          <div className="proof mono">
-            <span>Безплатно, докато сме в бета</span>
-            <span>Без банкова карта</span>
-            <span>Без регистрация за клиента</span>
+          <div className="hc">
+            <HeroDeck />
           </div>
-        </HeroStage>
+        </div>
         <div className="base mono">
           <b>Подходящ за</b>
           <div className="mq" aria-hidden="true">
@@ -386,83 +399,262 @@ export function Landing() {
         <SectionHead
           className="first"
           num="01 / Проблемът"
-          title="Устните уговорки ти струват пари."
-          text="Всяко „нали се разбрахме“ в Pakto става запис с цена, срок и дата."
+          title="Един проект, пет места."
+          text="Уговорките са във Viber, плащанията в тетрадка, сроковете в главата ти. Когато нещо се обърка, всеки помни различно."
         />
-        <div className="g12 strike">
-          {phrases.map(([quote, record]) => (
-            <div className="phr" key={quote}>
-              <span className="t">
-                <span>{quote}</span>
-              </span>
-              <span className="r">{record}</span>
-            </div>
-          ))}
+        <div className="pad">
+          <div className="scat">
+            {scattered.map(([where, what, quote], index) => (
+              <div
+                className="rv"
+                key={where}
+                style={{ transitionDelay: `${index * 80}ms` }}
+              >
+                <span className="lbl">{where}</span>
+                <h3>{what}</h3>
+                <p>{quote}</p>
+              </div>
+            ))}
+          </div>
+          <div className="scat-to lbl rv">В Pakto</div>
+          <div className="scat-one rv">
+            <b>Кухня, ул. Шипка 9</b>
+            <span>Договорено 8 474 €</span>
+            <span>Платено 2 542 €</span>
+            <span>Етап 2 от 3 · срок 23.12</span>
+            <span className="stamp">Всяко решение е потвърдено</span>
+          </div>
         </div>
       </section>
 
-      <section id="red" className="sec tight">
+      <section id="kak-raboti" className="sec">
         <SectionHead
-          num="02 / Преди и след"
-          title="Край на ровенето във Viber."
-          text="Уговорки, снимки и цени са разпилени по чатове, SMS и бележки. Превключи, за да видиш същия проект в Pakto."
+          className="short"
+          num="02 / Как работи"
+          title="От разговора до плащането."
+          text="Горе е какво правиш ти и екипът, долу какво прави клиентът. Синьото е мястото, където клиентът потвърждава."
         />
-        <div className="g12">
-          <BeforeAfter />
-          <div className="ba-cap">
-            <div>
-              <b>Без Pakto</b>Всеки помни различна версия. Последната цена е
-              някъде в чата.
+        <div className="pad">
+          <div className="lanes" data-progress>
+            <div className="ln-fill" aria-hidden="true">
+              <i />
             </div>
-            <div>
-              <b>С Pakto</b>Една история, която ти, клиентът и екипът виждате
-              еднакво.
+            <div className="ln-head ln-corner" />
+            {lanes.map(({ step }, index) => (
+              <div
+                className="ln-head"
+                key={step}
+                style={{ "--c": index } as React.CSSProperties}
+              >
+                <span className="mono">0{index + 1}</span> {step}
+              </div>
+            ))}
+            <div className="ln-who lbl">Ти и екипът</div>
+            {lanes.map(({ step, you }, index) => (
+              <div
+                className="ln-cell ln-you rv"
+                key={step}
+                style={
+                  {
+                    "--c": index,
+                    transitionDelay: `${index * 120}ms`,
+                  } as React.CSSProperties
+                }
+              >
+                <div className="ln-card">
+                  <b>{you[0]}</b>
+                  <span>{you[1]}</span>
+                </div>
+              </div>
+            ))}
+            <div className="ln-who lbl">Клиентът</div>
+            {lanes.map((lane, index) => (
+              <div
+                className="ln-cell ln-cli rv"
+                key={lane.step}
+                style={
+                  {
+                    "--c": index,
+                    transitionDelay: `${300 + index * 120}ms`,
+                  } as React.CSSProperties
+                }
+              >
+                {lane.client ? (
+                  <div className="ln-card c">
+                    <b>{lane.client[0]}</b>
+                    <span>{lane.client[1]}</span>
+                  </div>
+                ) : (
+                  <span className="ln-note mono">{lane.note}</span>
+                )}
+              </div>
+            ))}
+          </div>
+          <ProcessVideo />
+        </div>
+      </section>
+
+      <section id="upravlenie" className="sec">
+        <SectionHead
+          num="03 / Управление"
+          title="Целият проект на един екран."
+          text="Кой проект чака клиента, кой закъснява и колко пари предстоят. Всеки от екипа вижда своите задачи за деня."
+        />
+        <div className="pad">
+          <div className="bento rv">
+            <div className="bt bt-board">
+              <h3>Табло</h3>
+              <p>Всички проекти със статус, етап и срок.</p>
+              <div className="bt-rows">
+                {(
+                  [
+                    ["Кухня, ул. Шипка 9", "етап 2 от 3", "b", "чака клиента"],
+                    ["Баня, Лозенец", "етап 3 от 3", "late", "закъснява"],
+                    ["Сайт, Алфа ЕООД", "абонамент", "ok", "платен"],
+                    ["Сватба, 14 юни", "етап 1 от 3", "w", "поискана промяна"],
+                  ] as const
+                ).map(([name, stage, tone, tag]) => (
+                  <div className="bt-r" key={name}>
+                    <b>{name}</b>
+                    <span className="mono">{stage}</span>
+                    <span className={`tag ${tone}`}>{tag}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="bt bt-today">
+              <h3>Днес</h3>
+              <p>Задачите на всеки, подредени по проекти.</p>
+              <ul>
+                {(
+                  [
+                    ["И", "Монтаж на плот", "9:00"],
+                    ["П", "Мерки, баня", "11:30"],
+                    ["В", "Демонтаж, Младост", "14:00"],
+                  ] as const
+                ).map(([who, task, time], index) => (
+                  <li
+                    key={task}
+                    style={{ "--i": index } as React.CSSProperties}
+                  >
+                    <i className="av">{who}</i>
+                    <span>{task}</span>
+                    <span className="mono">{time}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="bt bt-due">
+              <h3>Срокове</h3>
+              <p>Закъснението се вижда веднага.</p>
+              <ul>
+                <li>
+                  <span>Етап 3 · Баня</span>
+                  <b className="late">−2 дни</b>
+                </li>
+                <li>
+                  <span>Етап 2 · Кухня</span>
+                  <b>3 дни</b>
+                </li>
+                <li>
+                  <span>Етап 1 · Сватба</span>
+                  <b>12 дни</b>
+                </li>
+              </ul>
+            </div>
+            <div className="bt bt-pay">
+              <h3>Плащания</h3>
+              <p>Вноска за всеки приет етап.</p>
+              <div className="bt-meter" aria-hidden="true">
+                <i />
+                <u />
+              </div>
+              <ul>
+                <li>
+                  <span>Получени</span>
+                  <b>7 502 €</b>
+                </li>
+                <li className="due">
+                  <span>Дължими</span>
+                  <b>3 400 €</b>
+                </li>
+              </ul>
+            </div>
+            <div className="bt bt-team">
+              <h3>Екип и роли</h3>
+              <p>Кой вижда финансите и кой може да праща към клиента.</p>
+              <ul>
+                <li>
+                  <span>
+                    <i className="av">М</i>Митко
+                  </span>
+                  <span className="tag">собственик</span>
+                </li>
+                <li>
+                  <span>
+                    <i className="av">П</i>Петя
+                  </span>
+                  <span className="tag">координатор</span>
+                </li>
+                <li>
+                  <span>
+                    <i className="av">И</i>Иван
+                  </span>
+                  <span className="tag">специалист</span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="process" className="sec tight">
+      <section id="klientat" className="sec">
         <SectionHead
-          className="short"
-          num="03 / Процес"
-          title="Четири стъпки до „да“."
-          text="От проекта до одобрението и плащанията, без да излизаш от Pakto."
+          num="04 / Клиентът"
+          title="Клиентът казва „да“ от телефона."
+          text="Без регистрация и без парола. Клиентът изписва името си и въвежда 6-цифрен код от имейла. Получава разписка с PDF, а ти виждаш кой, кога и коя версия е одобрил."
         />
-        <ProcessTrack>
-          {steps.map((step, index) => (
-            <div className="panel" key={step.title}>
-              <div>
-                <div className="big">0{index + 1}</div>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </div>
-              <div className="ui" aria-hidden="true">
-                <div className="uh">
-                  <b>{step.head[0]}</b>
-                  <span className={`tag ${step.head[2]}`}>{step.head[1]}</span>
-                </div>
-                {step.rows.map((row) => (
-                  <div className="ur" key={row[0]}>
-                    {row[2] ? <b>{row[0]}</b> : <span>{row[0]}</span>}
-                    {row[2] ? <b>{row[1]}</b> : <span>{row[1]}</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </ProcessTrack>
         <div className="pad">
-          <ProcessVideo />
+          <div className="phones">
+            {confirmations.map((item, index) => (
+              <div
+                className="ph-col rv"
+                key={item.title}
+                style={{ "--i": index } as React.CSSProperties}
+              >
+                <div className="ph" aria-hidden="true">
+                  <span className="lbl">Строй Дизайн · Кухня</span>
+                  <b className="ph-t">{item.head}</b>
+                  {item.rows.map(([label, value]) => (
+                    <div className="ph-r" key={label}>
+                      <span>{label}</span>
+                      <b>{value}</b>
+                    </div>
+                  ))}
+                  <div className="ph-b">
+                    <span className="ph-ask">{item.action}</span>
+                    <span className="ph-done">✓ {item.done}</span>
+                  </div>
+                </div>
+                <div className="ph-cap">
+                  <span className={`tag${item.optional ? "" : " ghost"}`}>
+                    по желание
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       <section id="po-tvoya-nachin" className="sec">
         <SectionHead
           className="short"
-          num="04 / По твоите правила"
-          title="Твоята фирма, твоите правила."
-          text="Не всеки проект започва с оферта и не всеки клиент иска линк. Pakto се нагажда към теб."
+          num="05 / Твоите правила"
+          title="Сам, с екип или по договор."
+          text="При регистрация избираш как работиш. Pakto показва само модулите, които ти трябват: Задачи, Каталог, Финанси, Клиентски портал."
         />
         <div className="g12 trust wmodes">
           {workModes.map(({ title, text, art, alt, mods }) => (
@@ -481,79 +673,23 @@ export function Landing() {
         <div className="rows-list mt-12">
           {workModeWins.map(([title, text], index) => (
             <div className="br ink rv" key={title}>
-              <span className="k">4.{index + 1}</span>
+              <span className="k">5.{index + 1}</span>
               <h3>{title}</h3>
               <p className="d">{text}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section id="proekti" className="sec">
-        <SectionHead
-          num="05 / Проекти"
-          title="Всички проекти на едно място."
-          text="Кое чака клиента, кое закъснява, кое е платено. Избери филтър или отвори проект."
-        />
-        <div className="pad rv">
-          <ProjectsBoard />
-          <div className="psum">
-            <div>
-              <b>5</b>
-              <span>проекта на таблото</span>
-            </div>
-            <div>
-              <b>57 494 €</b>
-              <span>одобрени оферти</span>
-            </div>
-            <div>
-              <b>37 696 €</b>
-              <span>получени плащания</span>
-            </div>
-            <div>
-              <b>2</b>
-              <span>чакат клиента</span>
-            </div>
-          </div>
         </div>
       </section>
 
       <LegalTeaser />
 
-      <section id="polzi" className="sec">
-        <SectionHead
-          className="!pb-10"
-          num="06 / Ползи"
-          title="Плащат ти за всяка свършена работа."
-          text="По-малко обаждания, по-малко спорове и клиенти, които те препоръчват."
-        />
-        <BenefitsTabs />
-      </section>
-
-      <ProfitSection num="07 / Печалба" />
-
-      <section id="funkcii" className="sec">
-        <SectionHead
-          num="08 / Функции"
-          title="Всичко от офертата до последното плащане."
-          text="Включваш само модулите, които ти трябват: Задачи, Каталог, Финанси, Клиентски портал."
-        />
-        <div className="rows-list">
-          {features.map(([title, text], index) => (
-            <div className="br ink rv" key={title}>
-              <span className="k">8.{index + 1}</span>
-              <h3>{title}</h3>
-              <p className="d">{text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ProfitSection num="06 / Оферти" />
 
       <section id="sigurnost" className="sec">
         <SectionHead
-          num="09 / Сигурност"
+          num="07 / Сигурност"
           title="Договореното остава договорено."
-          text="Какво пази теб и клиента ти, ако някой по-късно не помни."
+          text="Какво пази теб и клиента ти, ако по-късно някой не помни."
         />
         <div className="g12 trust">
           {trust.map(([, title, text]) => (
@@ -565,14 +701,14 @@ export function Landing() {
         </div>
       </section>
 
-      <DataSecurity />
+      <DataSecurity num="08 / Данни" />
 
-      <Pricing num="11 / Цени" />
+      <Pricing num="09 / Цени" />
 
       <section id="vaprosi" className="sec">
         <SectionHead
           className="short"
-          num="12 / Въпроси"
+          num="10 / Въпроси"
           title="Често задавани въпроси."
         />
         <div className="g12">
@@ -591,12 +727,12 @@ export function Landing() {
       <section id="beta" className="final">
         <div className="in">
           <h2>
-            Записано<span className="opacity-50">.</span>
+            Подредено. Потвърдено<span className="opacity-50">.</span>
           </h2>
           <div className="row">
             <p>
-              Следващото „да“ от клиент ще бъде записано с дата, час и версия.
-              Безплатно по време на бетата, без банкова карта.
+              Създай проект за минута и прати линка на клиента. Безплатно по
+              време на бетата, без банкова карта.
             </p>
             <div className="flex flex-wrap gap-2">
               <StartButtons className="btn" />
