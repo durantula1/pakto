@@ -11,7 +11,6 @@ import { DataSecurity } from "./data-security";
 import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
 import { MobileCtaBar } from "./mobile-cta-bar";
-import { ProcessVideo } from "./process-video";
 import { LegalTeaser } from "./legal-bento";
 import { Pricing } from "./pricing";
 import { ProcessDuo } from "./process-duo";
@@ -58,17 +57,7 @@ const benefits = [
   [
     "Пари",
     "Допълнителната работа се плаща.",
-    "Клиентът одобрява всяка промяна с цена и срок, преди работата по нея да започне. Разликите спрямо предишната версия се виждат ред по ред.",
-  ],
-  [
-    "Плащания",
-    "Знаеш колко ти дължат.",
-    "Аванс, междинни и окончателно плащане или месечен абонамент. Вноската за етап става дължима, щом клиентът приеме етапа.",
-  ],
-  [
-    "Оферти",
-    "Изпратената оферта не се променя.",
-    "Позиции от твоя каталог, отстъпки и ДДС. За всяка промяна правиш нова версия, а старата остава в историята.",
+    "Клиентът одобрява всяка промяна с цена и срок, преди работата по нея да започне.",
   ],
   [
     "Време",
@@ -319,6 +308,48 @@ export function Landing() {
         </div>
       </header>
 
+      <section id="problem">
+        <SectionHead
+          className="first"
+          num="01 / Проблемът"
+          title="Устните уговорки ти струват пари."
+          text="Всяко „нали се разбрахме“ в Pakto става запис с цена, срок и дата. Превключи, за да видиш един и същи проект без Pakto и с него."
+        />
+        <div className="g12 strike">
+          {phrases.map(([quote, record]) => (
+            <div className="phr" key={quote}>
+              <span className="t">
+                <span>{quote}</span>
+              </span>
+              <span className="r">{record}</span>
+            </div>
+          ))}
+        </div>
+        <div className="g12 ba-wrap">
+          <BeforeAfter />
+          <div className="ba-cap">
+            <div>
+              <b>Без Pakto</b>Всеки помни различна версия. Последната цена е
+              някъде в чата.
+            </div>
+            <div>
+              <b>С Pakto</b>Една история, която ти, клиентът и екипът виждате
+              еднакво.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="process" className="sec tight">
+        <SectionHead
+          className="short"
+          num="02 / Как работи"
+          title="Ти пращаш. Клиентът казва „да“."
+          text="Скролни и виж един проект от двете страни: вляво си ти в Pakto, вдясно е телефонът на клиента."
+        />
+        <ProcessDuo />
+      </section>
+
       <section id="nachini" className="sec tight">
         <SectionHead
           className="short"
@@ -367,51 +398,6 @@ export function Landing() {
         <p className="mix mono">Решаваш за всеки проект поотделно.</p>
       </section>
 
-      <section id="problem">
-        <SectionHead
-          className="first"
-          num="01 / Проблемът"
-          title="Устните уговорки ти струват пари."
-          text="Всяко „нали се разбрахме“ в Pakto става запис с цена, срок и дата. Превключи, за да видиш един и същи проект без Pakto и с него."
-        />
-        <div className="g12 strike">
-          {phrases.map(([quote, record]) => (
-            <div className="phr" key={quote}>
-              <span className="t">
-                <span>{quote}</span>
-              </span>
-              <span className="r">{record}</span>
-            </div>
-          ))}
-        </div>
-        <div className="g12 ba-wrap">
-          <BeforeAfter />
-          <div className="ba-cap">
-            <div>
-              <b>Без Pakto</b>Всеки помни различна версия. Последната цена е
-              някъде в чата.
-            </div>
-            <div>
-              <b>С Pakto</b>Една история, която ти, клиентът и екипът виждате
-              еднакво.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="process" className="sec tight">
-        <SectionHead
-          className="short"
-          num="02 / Как работи"
-          title="Ти пращаш. Клиентът казва „да“."
-          text="Скролни и виж един проект от двете страни: вляво си ти в Pakto, вдясно е телефонът на клиента."
-        />
-        <ProcessDuo />
-        <div className="pad">
-          <ProcessVideo />
-        </div>
-      </section>
-
       <section id="po-tvoya-nachin" className="sec">
         <SectionHead
           className="short"
@@ -422,7 +408,7 @@ export function Landing() {
         <div className="g12 trust wmodes">
           {workModes.map(({ title, text, art, alt, mods }) => (
             <div className="col rv" key={title}>
-              <h4>{title}</h4>
+              <h3>{title}</h3>
               <p>{text}</p>
               <div className="wm" role="img" aria-label={alt}>
                 <WorkModeScene kind={art} />
@@ -464,8 +450,6 @@ export function Landing() {
         </div>
       </section>
 
-      <LegalTeaser />
-
       <section id="polzi" className="sec">
         <SectionHead
           num="05 / Ползи и функции"
@@ -490,6 +474,8 @@ export function Landing() {
       <ProfitSection num="06 / Печалба" />
 
       <DataSecurity num="07 / Сигурност" />
+
+      <LegalTeaser />
 
       <Pricing num="08 / Цени" compact />
 

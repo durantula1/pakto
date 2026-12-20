@@ -228,7 +228,7 @@ export function ProcessDuo() {
                   <div>
                     <span className="lbl">Аванс 30%</span>
                     <b className="mono">2 542 €</b>
-                    <i className="tag b">дължим</i>
+                    <i className="tag b">чака плащане</i>
                   </div>
                   <div>
                     <span className="lbl">Етап 2 · 40%</span>

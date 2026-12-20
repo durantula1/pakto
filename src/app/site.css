@@ -1188,7 +1188,7 @@ html:has(.ys) {
   opacity: 1;
   padding: 1.4rem 1.2rem 1.6rem;
 }
-.ys .pd h5 {
+.ys .pd h3 {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -1426,6 +1426,7 @@ html:has(.ys) {
   border-top: 2px solid var(--ink);
   padding-top: 1rem;
 }
+.ys .trust h3,
 .ys .trust h4 {
   font-size: 1.25rem;
   font-weight: 800;
@@ -2628,7 +2629,7 @@ html:has(.ys) {
   padding: 1rem;
 }
 .ys .pd-total .lbl {
-  color: var(--g);
+  color: #9a9a93;
 }
 .ys .pd-total div {
   display: flex;
@@ -2692,7 +2693,7 @@ html:has(.ys) {
 .ys .duo{position:relative;height:420vh}
 .ys .duo .duo-stick{position:sticky;top:3.8rem;height:calc(100svh - 3.8rem);display:flex;flex-direction:column;overflow:hidden;border-top:1px solid var(--line);background:var(--paper)}
 .ys .duo .duo-top{display:flex;align-items:center;gap:1.5rem;padding-top:.9rem;padding-bottom:.9rem;border-bottom:1px solid #cfcec7}
-.ys .duo .duo-steps{display:flex;gap:1.4rem;list-style:none;margin:0;padding:0;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:#9a9a93;white-space:nowrap}
+.ys .duo .duo-steps{display:flex;gap:1.4rem;list-style:none;margin:0;padding:0;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-foreground);white-space:nowrap}
 .ys .duo .duo-steps li{transition:color .3s}
 .ys .duo .duo-steps li.on{color:var(--blue)}
 .ys .duo .duo-steps li.done{color:var(--ink)}
@@ -2725,7 +2726,7 @@ html:has(.ys) {
 .ys .duo.r3 .wr.chg{background:var(--blue-tint)}
 .ys .duo.r4 .wr.nw,.ys .duo.r4 .wr.chg{background:transparent}
 .ys .duo .o2{display:none}.ys .duo.r3 .o2{display:inline}.ys .duo.r3 .o1{display:none}
-.ys .duo .wr s{color:#9a9a93}
+.ys .duo .wr s{color:var(--muted-foreground)}
 .ys .duo .win-tot{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid var(--ink);padding-top:.7rem;margin-top:.2rem}
 .ys .duo .win-tot em{font-style:normal;color:var(--blue);margin-left:.5rem}
 .ys .duo .win-tot b{font-size:1.7rem;letter-spacing:-.03em}
