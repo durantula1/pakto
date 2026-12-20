@@ -17,6 +17,7 @@ import { clientIp } from "@/lib/http/client-ip";
 import { CLIENT_IDLE_MS, PORTAL_COOKIE, clientCookieName } from "@/modules/change-portal/session";
 import { appUrl } from "@/lib/env/public";
 import { allowHit } from "@/modules/support/limits";
+import { capturePortalEvent } from "@/lib/analytics/posthog-server";
 
 /** New portal sessions per IP: plenty for a family on one Wi-Fi, little for a script replaying a link. */
 const NEW_SESSIONS_PER_IP = 20;
@@ -61,8 +62,13 @@ export async function GET(
   const offer = request.nextUrl.searchParams.get("offer");
   const target = appUrl(offer && uuidPattern.test(offer) ? `/portal/${grant.publicId}/changes/${offer}` : `/portal/${grant.publicId}`);
 
+  // Counts every opening of the link (not who opened it); a rate-limited replay is not counted.
+  const opened = (newSession: boolean) =>
+    capturePortalEvent("portal_opened", { organizationId: grant.organizationId, projectId: grant.projectId, offerLink: !!offer, newSession });
+
   const reuse = async () => {
     await database.update(portalGrants).set({ lastExchangedAt: new Date() }).where(eq(portalGrants.id, grant.id));
+    opened(false);
     const response = NextResponse.redirect(target);
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("Cache-Control", "private, no-store");
@@ -136,6 +142,7 @@ export async function GET(
       metadata: {},
     });
   });
+  opened(true);
   const response = NextResponse.redirect(target);
   // The client session replaces a one-project cookie of this project from before.
   if (grant.clientId) response.cookies.delete(`${PORTAL_COOKIE}_${grant.publicId}`);

@@ -39,21 +39,27 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     // Everything is 'self', except the Google Ads tag on public pages (Consent Mode,
-    // src/lib/analytics/google-ads.ts). Scripts keep 'unsafe-inline' for Next's inline bootstrap (nonces would
-    // make every page dynamic); the policy still stops other outside scripts, plugins, <base> tricks, forms
-    // posting elsewhere and requests to other hosts. blob:/data: are image previews and fonts.
-    // /welcome is allowed too: a new account's one conversion is sent from there when that carousel is the
-    // first signed-in page. The tag is not injected on /welcome otherwise. /app, the portal and /access stay closed.
-    const contentSecurityPolicy = (googleAds: boolean) => {
+    // src/lib/analytics/google-ads.ts) and PostHog (EU) on public pages and in the staff app
+    // (src/lib/analytics/posthog.ts; it loads only after „Приемам“). Scripts keep 'unsafe-inline' for Next's
+    // inline bootstrap (nonces would make every page dynamic); the policy still stops other outside scripts,
+    // plugins, <base> tricks, forms posting elsewhere and requests to other hosts. blob:/data: are image
+    // previews and fonts. /welcome is allowed Google too: a new account's one conversion is sent from there
+    // when that carousel is the first signed-in page. The tag is not injected on /welcome otherwise.
+    // The client's portal and /access allow neither Google nor PostHog.
+    const posthogHosts = "https://eu.i.posthog.com https://eu-assets.i.posthog.com";
+    const contentSecurityPolicy = ({ googleAds, posthog }: { googleAds: boolean; posthog: boolean }) => {
       const google = (hosts: string) => (googleAds ? ` ${hosts}` : "");
+      const ph = posthog ? ` ${posthogHosts}` : "";
       return [
         "default-src 'self'",
-        `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}${google("https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com")}`,
+        `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}${google("https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com")}${ph}`,
         "style-src 'self' 'unsafe-inline'",
         `img-src 'self' data: blob:${google("https://www.googletagmanager.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://www.google.com https://www.google.bg")}`,
         "font-src 'self' data:",
         "media-src 'self'",
-        `connect-src 'self'${google("https://www.googletagmanager.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://www.google.com https://www.google.bg")}`,
+        `connect-src 'self'${google("https://www.googletagmanager.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://www.google.com https://www.google.bg")}${ph}`,
+        // The recorder compresses in a blob: worker.
+        ...(posthog ? ["worker-src 'self' blob:"] : []),
         ...(googleAds ? ["frame-src https://www.googletagmanager.com https://td.doubleclick.net https://bid.g.doubleclick.net"] : []),
         "object-src 'none'",
         "base-uri 'self'",
@@ -79,11 +85,16 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: siteHeaders },
       // Pages only: a policy on a PDF response can stop the browser's own PDF viewer.
-      { source: "/((?!api/).*)", headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(true) }] },
-      // The workspace and the client's portal never load the Google tag, so they keep the policy without Google.
-      ...["/app", "/app/:path*", "/portal/:path*", "/access/:path*"].map((source) => ({
+      { source: "/((?!api/).*)", headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy({ googleAds: true, posthog: true }) }] },
+      // The workspace never loads the Google tag; it has PostHog after consent.
+      ...["/app", "/app/:path*"].map((source) => ({
         source,
-        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy(false) }],
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy({ googleAds: false, posthog: true }) }],
+      })),
+      // The client's portal and links: neither. Their analytics are server events without personal data.
+      ...["/portal/:path*", "/access/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy({ googleAds: false, posthog: false }) }],
       })),
       // Files shown in the case's preview modal are framed by our own pages.
       { source: "/api/documents/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },

@@ -7,6 +7,7 @@ import "@/lib/zod-messages";
 
 import { getSessionUser } from "@/lib/auth/server";
 import { bootstrapOrganization } from "@/modules/organizations/mutations";
+import { captureCompanyEvent } from "@/lib/analytics/posthog-server";
 import { getDatabase } from "@/db";
 import { changeOrderRevisions, organizations } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -43,7 +44,8 @@ export async function completeOnboardingAction(
   }
 
   try {
-    await bootstrapOrganization({ userId, ...parsed.data });
+    const organizationId = await bootstrapOrganization({ userId, ...parsed.data });
+    captureCompanyEvent("organization_created", organizationId, { profile: parsed.data.profile });
   } catch {
     return { error: "Фирмата не беше създадена. Опитай отново." };
   }

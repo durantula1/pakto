@@ -38,6 +38,7 @@ import { sofiaToday } from "@/modules/finance/queries";
 import { getProjectState } from "@/modules/projects/state";
 import { latestStageHandover, makeStagePaymentsDue } from "@/modules/projects/stage-acceptance";
 import { formatAmount } from "@/lib/money";
+import { capturePortalEvent } from "@/lib/analytics/posthog-server";
 import { currencySymbol } from "@/lib/money";
 import { dateWithTime } from "@/lib/dates";
 
@@ -151,6 +152,7 @@ export async function submitPortalDecisionAction(_: DecisionState, formData: For
 
   // The PDF receipt is rendered and emailed after the response, so the redirect does not wait for it.
   if (decisionId) { const id = decisionId; after(() => sendDecisionReceipt(id).catch((cause) => console.error("[portal-receipt]", cause))); }
+  if (decisionId) capturePortalEvent(`offer_${data.decision}`, { organizationId: session.organizationId, projectId: session.projectId, changeOrderId: data.changeOrderId });
   revalidatePath("/app/notifications");
   revalidatePath(`/app/projects/${session.projectId}`);
   revalidatePath(`/app/offers/${data.changeOrderId}`);
@@ -462,6 +464,7 @@ export async function claimPaymentAction(formData: FormData): Promise<{ error?: 
   } catch (cause) {
     return { error: cause instanceof Error ? cause.message : "Плащането не беше отбелязано. Опитайте отново." };
   }
+  capturePortalEvent("payment_claimed", { organizationId: session.organizationId, projectId: session.projectId, method: data.method, installment: !!data.installmentId });
   revalidatePath(`/portal/${data.projectPublicId}`);
   revalidatePath(`/app/projects/${session.projectId}`);
   return {};

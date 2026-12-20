@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter_Tight } from "next/font/google";
 import { Suspense } from "react";
+import { PosthogLoader } from "@/components/analytics/posthog-loader";
 import { LocaleProvider } from "@/components/locale-provider";
 import { AttributionCapture } from "@/components/marketing/attribution-capture";
 import { CookieConsent } from "@/components/marketing/cookie-consent";
@@ -97,6 +98,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AttributionCapture />
         </Suspense>
         <CookieConsent />
+        <PosthogLoader />
         <AppToaster />
       </body>
     </html>

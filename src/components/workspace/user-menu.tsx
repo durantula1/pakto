@@ -26,6 +26,7 @@ import {
 import { startNavigationProgress } from "@/components/workspace/navigation-progress";
 import { cn } from "@/lib/utils";
 import { signOutAction } from "@/modules/auth/actions";
+import { resetAnalytics } from "@/lib/analytics/posthog-client";
 
 type Props = {
   name: string;
@@ -95,6 +96,7 @@ export function UserMenu({
 
   function onAction(key: React.Key) {
     if (key === "sign-out") {
+      resetAnalytics();
       startSignOut(() => signOutAction());
       return;
     }

@@ -5,6 +5,8 @@ packages:
 autoInstallPeers: false
 
 allowBuilds:
+  # posthog-js dependency; its install script only prints a banner.
+  core-js: false
   esbuild: true
   sharp: true
   unrs-resolver: true
