@@ -99,9 +99,12 @@ const perMonth = (value: number) => (value / 12).toFixed(2).replace(".", ",");
 export function Pricing({
   num,
   legal = false,
+  compact = false,
 }: {
   num: string;
   legal?: boolean;
+  /** Homepage: the heading already says "free while in beta", so no blue band and no sign-up band. */
+  compact?: boolean;
 }) {
   const [yearly, setYearly] = useState(false);
   return (
@@ -116,14 +119,18 @@ export function Pricing({
         </p>
       </div>
       <div className="pad">
-        <div className="pr-beta">
-          <span className="lbl">Бета</span>
-          <p>
-            <b>Сега Pakto е безплатен, с всички функции и без банкова карта.</b>{" "}
-            Плащане ще има чак след края на бетата и само ако{" "}
-            {legal ? "изберете" : "избереш"} план.
-          </p>
-        </div>
+        {compact ? null : (
+          <div className="pr-beta">
+            <span className="lbl">Бета</span>
+            <p>
+              <b>
+                Сега Pakto е безплатен, с всички функции и без банкова карта.
+              </b>{" "}
+              Плащане ще има чак след края на бетата и само ако{" "}
+              {legal ? "изберете" : "избереш"} план.
+            </p>
+          </div>
+        )}
         <div className="pr-toggle" role="group" aria-label="Период на плащане">
           <button
             type="button"
@@ -174,25 +181,27 @@ export function Pricing({
             </article>
           ))}
         </div>
-        <div className="pr-band">
-          <div>
-            <b>
-              {legal
-                ? "Започнете сега, безплатно."
-                : "Започни сега, безплатно."}
-            </b>
-            <span>Без карта. Нищо не се плаща по време на бетата.</span>
+        {compact ? null : (
+          <div className="pr-band">
+            <div>
+              <b>
+                {legal
+                  ? "Започнете сега, безплатно."
+                  : "Започни сега, безплатно."}
+              </b>
+              <span>Без карта. Нищо не се плаща по време на бетата.</span>
+            </div>
+            {legal ? (
+              <LegalSignupLink className="btn p">
+                Започнете безплатно <ArrowRight className="size-4" />
+              </LegalSignupLink>
+            ) : (
+              <Link href="/sign-up" prefetch={false} className="btn p">
+                Започни безплатно <ArrowRight className="size-4" />
+              </Link>
+            )}
           </div>
-          {legal ? (
-            <LegalSignupLink className="btn p">
-              Започнете безплатно <ArrowRight className="size-4" />
-            </LegalSignupLink>
-          ) : (
-            <Link href="/sign-up" prefetch={false} className="btn p">
-              Започни безплатно <ArrowRight className="size-4" />
-            </Link>
-          )}
-        </div>
+        )}
         <p className="pr-note mono">
           Цените са без ДДС ·{" "}
           {legal

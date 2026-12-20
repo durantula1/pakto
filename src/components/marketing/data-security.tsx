@@ -1,20 +1,30 @@
-import { Lock, ShieldCheck, Users } from "lucide-react";
+import { FileCheck, Link2, Lock, ShieldCheck, Users } from "lucide-react";
 
 const points = [
   {
     icon: Lock,
-    title: "Никой друг не ги вижда",
-    text: "Всяка фирма работи в свое пространство. Проектите, клиентите и офертите ти не се виждат от никого извън фирмата.",
+    title: "Изпратената оферта се заключва",
+    text: "За всяка промяна правиш нова версия, а старата остава в историята.",
+  },
+  {
+    icon: FileCheck,
+    title: "Клиентът получава разписка",
+    text: "След всяко решение идва PDF по имейл. Ако нещо не е наред, клиентът може да оспори и ти веднага разбираш.",
+  },
+  {
+    icon: Link2,
+    title: "Линк, който можеш да смениш",
+    text: "Всеки клиент има свой линк, който не може да се налучка. Със „Смени линка“ старият спира веднага.",
   },
   {
     icon: Users,
     title: "Ти решаваш кой какво вижда",
-    text: "Даваш достъп на хората от екипа и избираш какво вижда всеки. Клиентът вижда само своя проект.",
+    text: "Всяка фирма работи в свое пространство. Клиентът вижда само своя проект, екипът само това, което му разрешиш.",
   },
   {
     icon: ShieldCheck,
     title: "Резервно копие всяка нощ",
-    text: "Връзката с Pakto е криптирана, а данните ти се архивират всяка нощ. Копието се пази на отделно място.",
+    text: "Връзката с Pakto е криптирана, а данните се архивират всяка нощ на отделно място.",
   },
 ] as const;
 
@@ -49,16 +59,16 @@ function fingerprintRidges() {
 
 const ridges = fingerprintRidges();
 
-export function DataSecurity() {
+export function DataSecurity({ num }: { num: string }) {
   return (
     <section id="danni" className="dsec">
       <div className="g12 dsec-in">
         <div className="dsec-copy">
-          <div className="lbl dsec-num">10 / Данни</div>
-          <h2 className="rv">Данните на твоята фирма са само твои.</h2>
+          <div className="lbl dsec-num">{num}</div>
+          <h2 className="rv">Договореното остава договорено.</h2>
           <p className="dsec-lead rv">
-            Пазим ги така, както бихме пазили своите. Виждат ги само ти и
-            хората, на които дадеш достъп.
+            Какво пази теб и клиента ти, ако някой по-късно не помни. Данните на
+            фирмата виждаш само ти и хората, на които дадеш достъп.
           </p>
           <ul>
             {points.map(({ icon: Icon, title, text }) => (

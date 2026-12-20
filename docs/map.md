@@ -8,7 +8,7 @@
 
 - `src/app/page.tsx` — начална страница; съдържанието е в `src/components/marketing/landing.tsx` (Server Component), интерактивните части в `landing-islands.tsx`
 - `src/components/marketing/pricing.tsx` — ценоразпис на началната
-- `src/components/marketing/data-security.tsx` — секция „Данни“; `process-video.tsx` — видеата; `ticker.tsx` — лента
+- `src/components/marketing/data-security.tsx` — секция „Сигурност“ (тъмната, с пръстовия отпечатък); `src/components/marketing/process-duo.tsx` — „Как работи“: скрол анимация фирма ↔ телефона на клиента; `process-video.tsx` — видеата; `ticker.tsx` — лента
 - `src/components/marketing/platform-demos/` — миниатюри на продукта в началната (offer, portal, finance, …)
 - `src/components/marketing/site-chrome.tsx` — хедър/футър на публичните страници; `cookie-consent.tsx`, `mobile-cta-bar.tsx`
 - `src/app/advokati/page.tsx` — страница за адвокати; секции `legal-bento.tsx`, `legal-problems.tsx`, `legal-signup-link.tsx` (в `components/marketing/`)
