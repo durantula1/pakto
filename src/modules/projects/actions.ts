@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { captureCompanyEvent } from "@/lib/analytics/posthog-server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import "@/lib/zod-messages";
@@ -287,6 +288,9 @@ export async function createProjectAction(
 
   if (newEik) await watchCompany(newEik);
 
+  captureCompanyEvent("project_created", context.organizationId, {
+    vertical: legal ? "legal" : "default",
+  });
   revalidatePath("/app/projects");
   revalidatePath("/app/clients");
   redirect(`/app/projects/${created.id}?notice=project-created`);

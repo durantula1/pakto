@@ -14,16 +14,22 @@ import {
   saveConsent,
   type Consent,
 } from "@/lib/analytics/google-ads";
+import { posthogEnabled } from "@/lib/analytics/posthog";
 
 /**
- * The cookie banner of the public pages. The Google tag itself loads on those pages either way
- * (Consent Mode); this only records the choice. It shows on the first visit and again from the
- * „Бисквитки“ link in the footer; the choice is kept in localStorage.
+ * The cookie banner. The Google tag itself loads on the public pages either way (Consent Mode); this
+ * records the choice, which also starts PostHog (`PosthogLoader`). It shows on the first visit to the
+ * site or the staff app and again from the „Бисквитки“ link in the footer; the choice is kept in
+ * localStorage. Never in the client's portal or links: PostHog does not run there.
  * „Приемам“ and „Отказ“ look the same on purpose: refusing must be as easy as accepting.
  */
 export function CookieConsent() {
   const pathname = usePathname();
   const isPrivate = isPrivatePath(pathname);
+  // The app asks only when PostHog is on: there is no Google tag there.
+  const hidden =
+    /^\/(portal|access|api)(\/|$)/.test(pathname) ||
+    (isPrivate && !posthogEnabled);
   // undefined until mounted, so the server render and the first client render agree.
   const [consent, setConsent] = useState<Consent | null | undefined>(undefined);
   const [reopened, setReopened] = useState(false);
@@ -44,7 +50,7 @@ export function CookieConsent() {
     if (!isPrivate) loadGoogleTag();
   }, [isPrivate]);
 
-  if (isPrivate || consent === undefined || (consent !== null && !reopened))
+  if (hidden || consent === undefined || (consent !== null && !reopened))
     return null;
 
   const choose = (value: Consent) => {
@@ -59,7 +65,8 @@ export function CookieConsent() {
       className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[70] border border-ink bg-card p-4 text-ink shadow-[6px_6px_0_var(--ink)] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-[28rem] sm:-translate-x-1/2"
     >
       <p className="text-sm leading-6">
-        Използваме бисквитки за анализ и реклама.{" "}
+        Използваме бисквитки, за да видим как се ползват сайтът и приложението и
+        кои реклами работят.{" "}
         <Link
           href="/privacy#cookies"
           className="font-semibold underline underline-offset-4 hover:text-blue"

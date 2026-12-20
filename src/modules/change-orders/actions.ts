@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { captureCompanyEvent } from "@/lib/analytics/posthog-server";
 import { and, desc, eq, isNotNull, isNull, lt, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import "@/lib/zod-messages";
@@ -860,6 +861,7 @@ async function sendCurrentRevision(context: TenantContext, changeOrderId: string
   );
 
   await linkSentLines(context.organizationId, changeOrderId);
+  captureCompanyEvent("offer_sent", context.organizationId, { document_kind: sent.documentKind, revision: sent.revisionNumber });
   const email = await emailPortalLink({ organizationName: context.organizationName, projectId, ...sent }).catch((cause): SentEmail => {
     console.error("[portal-link-email]", cause);
     return "failed";

@@ -62,6 +62,8 @@ jobs:
       - run: pnpm build --analyze
         env:
           NEXT_PUBLIC_APP_URL: https://pakto.net
+          # PostHog EU project key: public, it ships in the page. Remove it to switch analytics off.
+          NEXT_PUBLIC_POSTHOG_KEY: phc_q7oDQjahUXhcTJcmCWHoDhyutozVo6xT3jNKVE8Sbm4k
           NEXT_TELEMETRY_DISABLED: 1
           DATABASE_URL: postgres://build:build@localhost:5432/build
           BETTER_AUTH_SECRET: build-only-placeholder-not-used-at-runtime-0000
