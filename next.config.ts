@@ -30,16 +30,8 @@ const nextConfig: NextConfig = {
       "./src/modules/pdf/fonts/*.ttf",
     ],
   },
-  // PostHog goes through this site (/ingest), so Safari tracking protection and ad blockers, which
-  // block *.posthog.com, do not drop the events. src/lib/analytics/posthog-client.ts uses it as api_host.
+  // PostHog's API paths end in "/" (/e/, /flags/); the relay in src/app/lumen/[...path]/route.ts needs them as sent.
   skipTrailingSlashRedirect: true,
-  async rewrites() {
-    return [
-      { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
-      { source: "/ingest/array/:path*", destination: "https://eu-assets.i.posthog.com/array/:path*" },
-      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
-    ];
-  },
   async redirects() {
     return [
       { source: "/app/changes/new", destination: "/app/offers/changes/new", permanent: true },

@@ -17,7 +17,7 @@
 - `src/app/contact/page.tsx` — контакт; `src/app/robots.ts`, `sitemap.ts`, `src/lib/seo/site.ts` — SEO
 - `src/app/globals.css`, `site.css` — токени на „Ясно“ и стилове на сайта
 - `src/lib/analytics/`, `src/components/marketing/attribution-capture.tsx` — източник на регистрация, Google Ads
-- PostHog (EU): `src/lib/analytics/posthog.ts` (ключ, кои страници), `src/lib/analytics/posthog-client.ts` (браузър: след „Приемам“, маскиране), `src/lib/analytics/posthog-server.ts` (сървърни събития: фирма/проект/оферта и портала без лични данни), `src/components/analytics/posthog-loader.tsx`
+- PostHog (EU): `src/lib/analytics/posthog.ts` (ключ, кои страници), `src/lib/analytics/posthog-client.ts` (браузър: след „Приемам“, маскиране), `src/lib/analytics/posthog-server.ts` (сървърни събития: фирма/проект/оферта и портала без лични данни), `src/app/lumen/[...path]/route.ts` (препраща браузърните заявки към PostHog), `src/components/analytics/posthog-loader.tsx`
 
 ## Вход, регистрация, права
 

@@ -64,8 +64,8 @@ function applyIdentity(posthog: PostHog) {
 async function load(): Promise<PostHog | null> {
   const { default: posthog } = await import("posthog-js");
   posthog.init(POSTHOG_KEY, {
-    // Proxied by next.config.ts rewrites to POSTHOG_HOST: blockers drop *.posthog.com.
-    api_host: "/ingest",
+    // Relayed by src/app/lumen/[...path]/route.ts: blockers drop *.posthog.com and common paths like /ingest.
+    api_host: "/lumen",
     ui_host: "https://eu.posthog.com",
     defaults: "2026-01-30",
     person_profiles: "identified_only",
