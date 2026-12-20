@@ -584,7 +584,7 @@ export function ProjectsBoard() {
               </button>
               <div className="pd" inert={!isOpen}>
                 <div>
-                  <h5>Етапи</h5>
+                  <h3>Етапи</h3>
                   <div className="stl">
                     {project.stages.map(([name, note, cls]) => (
                       <div key={name} className={cls}>
@@ -595,7 +595,7 @@ export function ProjectsBoard() {
                   </div>
                 </div>
                 <div>
-                  <h5>Екип</h5>
+                  <h3>Екип</h3>
                   <div className="team">
                     {project.team.map((person) => (
                       <span key={person}>{person}</span>
@@ -603,7 +603,7 @@ export function ProjectsBoard() {
                   </div>
                 </div>
                 <div>
-                  <h5>Последно</h5>
+                  <h3>Последно</h3>
                   <div className="ev">
                     {project.last[0]}
                     <small>{project.last[1]}</small>
