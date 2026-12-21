@@ -194,6 +194,7 @@ export function NewProjectForm({
                   { value: "civil", label: "Гражданско" },
                   { value: "commercial", label: "Търговско" },
                   { value: "administrative", label: "Административно" },
+                  { value: "admin_penal", label: "АНД – админ.-наказателно" },
                   { value: "criminal", label: "Наказателно" },
                   { value: "enforcement", label: "Изпълнително" },
                   { value: "advice", label: "Консултация" },

@@ -1,9 +1,14 @@
-import type { CaseKind, ProceedingInstance, ProceedingStatus } from "@/db/schema";
+import type {
+  CaseKind,
+  ProceedingInstance,
+  ProceedingStatus,
+} from "@/db/schema";
 
 export const caseKindLabels: Record<CaseKind, string> = {
   civil: "Гражданско",
   commercial: "Търговско",
   administrative: "Административно",
+  admin_penal: "АНД – админ.-наказателно",
   criminal: "Наказателно",
   enforcement: "Изпълнително",
   advice: "Консултация",
@@ -36,11 +41,7 @@ export const proceedingStatusLabels: Record<ProceedingStatus, string> = {
 
 /** What the other case is to this one, as the "Свързани дела" list and form say it. */
 export type CaseLinkRole =
-  | "lower"
-  | "higher"
-  | "main"
-  | "private_appeal"
-  | "other";
+  "lower" | "higher" | "main" | "private_appeal" | "other";
 
 export const caseLinkRoleLabels: Record<CaseLinkRole, string> = {
   lower: "По-долна инстанция",

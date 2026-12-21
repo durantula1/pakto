@@ -1901,6 +1901,7 @@ export type CaseKind =
   | "civil"
   | "commercial"
   | "administrative"
+  | "admin_penal"
   | "criminal"
   | "enforcement"
   | "advice";

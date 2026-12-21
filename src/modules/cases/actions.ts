@@ -214,6 +214,7 @@ export async function setCaseKindAction(
           "civil",
           "commercial",
           "administrative",
+          "admin_penal",
           "criminal",
           "enforcement",
           "advice",

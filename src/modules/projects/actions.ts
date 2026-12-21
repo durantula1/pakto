@@ -50,6 +50,7 @@ const projectSchema = z.object({
       "civil",
       "commercial",
       "administrative",
+      "admin_penal",
       "criminal",
       "enforcement",
       "advice",
