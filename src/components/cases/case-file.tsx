@@ -4,6 +4,7 @@ import { FormSelect } from "@/components/ui/form-select";
 import { useState } from "react";
 
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { CaseKindField } from "@/components/cases/case-kind-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
@@ -44,7 +45,7 @@ import {
   updateProceedingAction,
 } from "@/modules/cases/actions";
 import {
-  caseKindLabels,
+  caseKindLabel,
   instanceLabels,
   instanceShort,
   proceedingStatusLabels,
@@ -356,12 +357,16 @@ export function CaseDeadlines({
 export function CaseProceedings({
   projectId,
   caseKind,
+  customKind,
+  customKinds,
   proceedings,
   links,
   canManage,
 }: {
   projectId: string;
   caseKind: CaseKind;
+  customKind: string | null;
+  customKinds: string[];
   proceedings: ProceedingView[];
   links: CaseLinkItem[];
   canManage: boolean;
@@ -382,25 +387,19 @@ export function CaseProceedings({
             >
               <input type="hidden" name="projectId" value={projectId} />
               <span className="text-muted-foreground">Вид дело</span>
-              <div className="w-44">
-                <FormSelect
-                  name="caseKind"
-                  aria-label="Вид на делото"
-                  defaultValue={caseKind}
+              <div className="w-56">
+                <CaseKindField
+                  caseKind={caseKind}
+                  customKind={customKind}
+                  customKinds={customKinds}
                   submitOnChange
                   className="h-9"
-                  options={(Object.keys(caseKindLabels) as CaseKind[]).map(
-                    (kind) => ({
-                      value: kind,
-                      label: caseKindLabels[kind],
-                    }),
-                  )}
                 />
               </div>
             </ActionForm>
           ) : (
             <span className="text-sm text-muted-foreground">
-              Вид дело: {caseKindLabels[caseKind]}
+              Вид дело: {caseKindLabel(caseKind, customKind)}
             </span>
           )}
           {canManage && !adding ? (

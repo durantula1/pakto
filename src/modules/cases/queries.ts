@@ -14,7 +14,10 @@ export async function getCaseFile(organizationId: string, projectId: string) {
   const db = getDatabase();
   const [details, proceedings] = await Promise.all([
     db
-      .select({ caseKind: caseDetails.caseKind })
+      .select({
+        caseKind: caseDetails.caseKind,
+        customKind: caseDetails.customKind,
+      })
       .from(caseDetails)
       .where(
         and(
@@ -82,6 +85,7 @@ export async function getCaseFile(organizationId: string, projectId: string) {
     : [];
   return {
     caseKind: details[0]?.caseKind ?? "civil",
+    customKind: details[0]?.customKind ?? null,
     proceedings: proceedings.map(({ epepLinked, ...item }) => ({
       ...item,
       epepLinked: epepLinked != null,

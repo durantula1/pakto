@@ -60,6 +60,8 @@ export type ImportCheck = {
 function kindOf(text: string): CaseKind {
   const value = text.toLowerCase();
   if (value.includes("консулт") || value.includes("съвет")) return "advice";
+  if (value === "анд" || (value.includes("админ") && value.includes("наказ")))
+    return "admin_penal";
   if (value.includes("наказ")) return "criminal";
   if (value.includes("админ")) return "administrative";
   if (value.includes("търг") || value.includes("несъстоят"))

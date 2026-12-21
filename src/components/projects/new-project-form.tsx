@@ -1,9 +1,11 @@
 "use client";
 
 import { FormSelect } from "@/components/ui/form-select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 
+import { CaseKindField } from "@/components/cases/case-kind-field";
+import { listCustomKindsAction } from "@/modules/cases/actions";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -54,6 +56,10 @@ export function NewProjectForm({
   const [found, setFound] = useState<EpepFound | null>(null);
   const [name, setName] = useState("");
   const [caseKind, setCaseKind] = useState("civil");
+  const [customKinds, setCustomKinds] = useState<string[]>([]);
+  useEffect(() => {
+    if (legal) listCustomKindsAction().then(setCustomKinds, () => {});
+  }, [legal]);
   function use(next: EpepFound | null) {
     setFound(next);
     if (!next) return;
@@ -183,21 +189,12 @@ export function NewProjectForm({
             </FieldDescription>
             <Field>
               <FieldLabel htmlFor="case-kind">Вид</FieldLabel>
-              <FormSelect
+              <CaseKindField
                 id="case-kind"
-                name="caseKind"
-                aria-label="Вид"
-                value={caseKind}
+                caseKind="civil"
+                customKinds={customKinds}
                 onChange={setCaseKind}
                 className="h-11"
-                options={[
-                  { value: "civil", label: "Гражданско" },
-                  { value: "commercial", label: "Търговско" },
-                  { value: "administrative", label: "Административно" },
-                  { value: "criminal", label: "Наказателно" },
-                  { value: "enforcement", label: "Изпълнително" },
-                  { value: "advice", label: "Консултация" },
-                ]}
               />
             </Field>
           </>
