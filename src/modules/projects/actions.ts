@@ -1,5 +1,10 @@
 "use server";
 
+import {
+  caseKindValues,
+  customKindField,
+  resolveCaseKind,
+} from "@/modules/cases/custom-kinds";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { captureCompanyEvent } from "@/lib/analytics/posthog-server";
@@ -45,17 +50,8 @@ const projectSchema = z.object({
   // A law firm's case: court and number of the first proceeding, and the kind of case.
   court: z.string().trim().max(120).optional(),
   caseNumber: z.string().trim().max(60).optional(),
-  caseKind: z
-    .enum([
-      "civil",
-      "commercial",
-      "administrative",
-      "admin_penal",
-      "criminal",
-      "enforcement",
-      "advice",
-    ])
-    .optional(),
+  caseKind: z.enum(caseKindValues).optional(),
+  customKind: customKindField,
   contactName: z.string().trim().max(160).optional(),
   contactEmail: z
     .union([z.literal(""), z.email("Провери имейла, нещо в него не е наред.")])
@@ -215,10 +211,16 @@ export async function createProjectAction(
     let proceedingId: string | null = null;
     if (legal) {
       const kind = epep?.caseKind ?? data.caseKind ?? "civil";
+      const resolved = await resolveCaseKind(
+        transaction,
+        context.organizationId,
+        kind,
+        data.customKind,
+      );
       await transaction.insert(caseDetails).values({
         projectId: project.id,
         organizationId: context.organizationId,
-        caseKind: kind,
+        ...resolved,
       });
       if (kind !== "advice") {
         const [proceeding] = await transaction

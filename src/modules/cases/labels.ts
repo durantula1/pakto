@@ -12,7 +12,13 @@ export const caseKindLabels: Record<CaseKind, string> = {
   criminal: "Наказателно",
   enforcement: "Изпълнително",
   advice: "Консултация",
+  other: "Друго",
 };
+
+/** The name of a case kind; a firm's own kind shows the name the lawyer wrote. */
+export function caseKindLabel(kind: CaseKind, customKind?: string | null) {
+  return kind === "other" && customKind ? customKind : caseKindLabels[kind];
+}
 
 export const instanceLabels: Record<ProceedingInstance, string> = {
   pretrial: "Досъдебно производство",

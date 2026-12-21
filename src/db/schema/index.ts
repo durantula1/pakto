@@ -1904,7 +1904,8 @@ export type CaseKind =
   | "admin_penal"
   | "criminal"
   | "enforcement"
-  | "advice";
+  | "advice"
+  | "other";
 export type ProceedingInstance =
   "first" | "appeal" | "cassation" | "enforcement" | "pretrial" | "other";
 export type ProceedingStatus = "pending" | "suspended" | "decided" | "closed";
@@ -2209,6 +2210,20 @@ export const epepCaseKinds = appSchema.table("epep_case_kinds", {
     .defaultNow(),
 });
 
+export const caseCustomKinds = appSchema.table(
+  "case_custom_kinds",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.name] })],
+);
+
 export const caseDetails = appSchema.table("case_details", {
   projectId: uuid("project_id")
     .primaryKey()
@@ -2217,6 +2232,8 @@ export const caseDetails = appSchema.table("case_details", {
     .notNull()
     .references(() => organizations.id, { onDelete: "cascade" }),
   caseKind: text("case_kind").$type<CaseKind>().notNull().default("civil"),
+  // The firm's own kind, written by the lawyer, when caseKind is "other".
+  customKind: text("custom_kind"),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

@@ -1,5 +1,11 @@
 "use server";
 
+import {
+  caseKindValues,
+  customKindField,
+  listCustomKinds,
+  resolveCaseKind,
+} from "@/modules/cases/custom-kinds";
 import { revalidatePath } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -210,30 +216,36 @@ export async function setCaseKindAction(
     const data = z
       .object({
         projectId: z.uuid(),
-        caseKind: z.enum([
-          "civil",
-          "commercial",
-          "administrative",
-          "admin_penal",
-          "criminal",
-          "enforcement",
-          "advice",
-        ]),
+        caseKind: z.enum(caseKindValues),
+        customKind: customKindField,
       })
       .parse(Object.fromEntries(formData));
     const context = await requireTenantContext();
     await requireProjectCapability(context, data.projectId, "manage");
-    await getDatabase()
+    const db = getDatabase();
+    const kind = await resolveCaseKind(
+      db,
+      context.organizationId,
+      data.caseKind,
+      data.customKind,
+    );
+    await db
       .insert(caseDetails)
       .values({
         projectId: data.projectId,
         organizationId: context.organizationId,
-        caseKind: data.caseKind,
+        ...kind,
       })
       .onConflictDoUpdate({
         target: caseDetails.projectId,
-        set: { caseKind: data.caseKind, updatedAt: new Date() },
+        set: { ...kind, updatedAt: new Date() },
       });
     revalidatePath(`/app/projects/${data.projectId}`);
   }, "Не беше запазено.");
+}
+
+/** The firm's own case kinds, for the "Вид" select of a new case. */
+export async function listCustomKindsAction(): Promise<string[]> {
+  const context = await requireTenantContext();
+  return listCustomKinds(context.organizationId);
 }

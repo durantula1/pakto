@@ -62,6 +62,7 @@
 - `src/modules/cases/` — заявки (`queries.ts`), действия, `search.ts` (търсене), `attention.ts` („Днес“), `import-actions.ts` (Excel), `labels.ts`
 - Свързани дела: `src/modules/cases/link-actions.ts`, `link-queries.ts`, `links.ts`; `src/components/cases/case-links.tsx`
 - Страни и ЕИК мониторинг: `src/modules/cases/party-*.ts`, `src/modules/registry/` (`monitor.ts`, `portal.ts` Търговски регистър, `watch.ts`), `src/lib/eik.ts`, `src/components/cases/case-parties.tsx`
+- Видове дела: `src/modules/cases/labels.ts`, `src/modules/cases/custom-kinds.ts` (собствените видове на кантората, „Друг вид…“), `src/components/cases/case-kind-field.tsx`
 - ЕПЕП: `src/modules/epep/` (`client.ts` справка, `sync.ts`, `kinds.ts`), `src/components/cases/epep-*.tsx`
 - „Изчисли срок“: `src/lib/legal-deadlines.ts`, `src/components/cases/deadline-calculator.tsx`; лихви `src/lib/legal-interest.ts`, `src/modules/interest/rates.ts`, `interest-calculator.tsx`
 - Документи и шаблони: `src/modules/documents/` (`templates.ts`, `zip.ts`), `src/components/documents/`, `src/components/cases/case-file.tsx`

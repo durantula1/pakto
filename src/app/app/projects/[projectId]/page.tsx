@@ -97,6 +97,7 @@ import {
   hasClientLink,
   listDocumentRequests,
 } from "@/modules/document-requests/queries";
+import { listCustomKinds } from "@/modules/cases/custom-kinds";
 import { getCaseFile } from "@/modules/cases/queries";
 import { getCaseLinks } from "@/modules/cases/link-queries";
 import { listProjectEvents } from "@/modules/calendar/queries";
@@ -214,6 +215,7 @@ export default async function ProjectPage({
     legalRates,
     documentRequestList,
     clientLinked,
+    customKinds,
   ] = legal
     ? await Promise.all([
         getCaseFile(context.organizationId, projectId),
@@ -228,8 +230,9 @@ export default async function ProjectPage({
         listLegalRates(),
         listDocumentRequests(context.organizationId, projectId),
         hasClientLink(projectId),
+        listCustomKinds(context.organizationId),
       ])
-    : [null, [], null, [], 0, [], null, [], [], false];
+    : [null, [], null, [], 0, [], null, [], [], false, []];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
@@ -779,6 +782,8 @@ export default async function ProjectPage({
               <CaseProceedings
                 projectId={projectId}
                 caseKind={caseFile.caseKind}
+                customKind={caseFile.customKind}
+                customKinds={customKinds}
                 proceedings={caseProceedingViews}
                 links={caseLinkList}
                 canManage={caseCanManage}
