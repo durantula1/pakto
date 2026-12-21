@@ -200,17 +200,18 @@ export async function unseenReleases(
   context: TenantContext,
 ): Promise<ReleaseSlide[]> {
   // A new user (no welcome yet) or a user without a baseline gets nothing: NULL never compares true.
+  const mine = sql<boolean>`exists (
+    select 1 from ${featureRequests} mine
+    where mine.organization_id = ${context.organizationId}
+      and (mine.id = ${featureRequests.id} or mine.merged_into_id = ${featureRequests.id})
+  )`;
   const since = sql`(select coalesce(p.features_seen_at, p.welcome_seen_at) from ${profiles} p where p.id = ${context.userId})`;
   return getDatabase()
     .select({
       id: featureRequests.id,
       title: sql<string>`coalesce(${featureRequests.releaseTitle}, ${featureRequests.title})`,
       where: featureRequests.releaseWhere,
-      requested: sql<boolean>`exists (
-        select 1 from ${featureRequests} mine
-        where mine.organization_id = ${context.organizationId}
-          and (mine.id = ${featureRequests.id} or mine.merged_into_id = ${featureRequests.id})
-      )`,
+      requested: mine,
     })
     .from(featureRequests)
     .where(
@@ -218,6 +219,8 @@ export async function unseenReleases(
         eq(featureRequests.status, "released"),
         isNull(featureRequests.mergedIntoId),
         gt(featureRequests.releasedAt, since),
+        // A release only for the company that asked is shown to that company alone.
+        or(eq(featureRequests.releasePrivate, false), mine),
       ),
     )
     .orderBy(asc(featureRequests.releasedAt))
@@ -342,6 +345,7 @@ export type AdminRequestDetail = {
   internalNote: string | null;
   releaseTitle: string | null;
   releaseWhere: string | null;
+  releasePrivate: boolean;
   hasImage: boolean;
   createdAt: string;
   organizationName: string;
@@ -380,6 +384,7 @@ export async function adminGetRequest(
       internalNote: featureRequests.internalNote,
       releaseTitle: featureRequests.releaseTitle,
       releaseWhere: featureRequests.releaseWhere,
+      releasePrivate: featureRequests.releasePrivate,
       hasImage: sql<boolean>`${featureRequests.imagePath} is not null`,
       createdAt: featureRequests.createdAt,
       organizationName: organizations.name,

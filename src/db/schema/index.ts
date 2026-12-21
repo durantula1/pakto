@@ -1839,6 +1839,8 @@ export const featureRequests = appSchema.table(
     ),
     releaseTitle: text("release_title"),
     releaseWhere: text("release_where"),
+    // Released only for the company that asked: not in "what's new" for the others.
+    releasePrivate: boolean("release_private").notNull().default(false),
     releasedAt: timestamp("released_at", { withTimezone: true }),
     seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
