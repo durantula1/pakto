@@ -69,6 +69,8 @@ export function CaseKindField({
         value={selected}
         className={className}
         onChange={(next) => {
+          // React resets the form after its action and React Aria then reports an empty choice: keep the kind.
+          if (!next) return;
           setSelected(next);
           onChange?.(
             next === NEW || next.startsWith("c:")
