@@ -30,6 +30,7 @@ const updateSchema = z.object({
   internalNote: optionalText(2000),
   releaseTitle: optionalText(120),
   releaseWhere: optionalText(300),
+  releasePrivate: z.boolean(),
 });
 
 function addDays(iso: string, days: number) {
@@ -48,8 +49,8 @@ export async function updateFeatureRequestAction(
 ): Promise<ActionResult> {
   return attempt(async () => {
     await requirePlatformAdmin();
-    const input = updateSchema.parse(
-      Object.fromEntries(
+    const input = updateSchema.parse({
+      ...Object.fromEntries(
         [
           "requestId",
           "status",
@@ -60,11 +61,8 @@ export async function updateFeatureRequestAction(
           "releaseWhere",
         ].map((key) => [key, String(formData.get(key) ?? "")]),
       ),
-    );
-    if (input.status === "released" && !input.releaseWhere)
-      throw new Error(
-        "Напиши къде е новата функция, за да го видят в имейла и в „Какво ново“.",
-      );
+      releasePrivate: formData.get("releasePrivate") === "on",
+    });
 
     const db = getDatabase();
     await db.transaction(async (tx) => {
@@ -117,6 +115,7 @@ export async function updateFeatureRequestAction(
               : request.repliedAt,
             releaseTitle: input.releaseTitle,
             releaseWhere: input.releaseWhere,
+            releasePrivate: input.releasePrivate,
             releasedAt:
               input.status === "released" ? (request.releasedAt ?? now) : null,
             ...(request.id === primary.id

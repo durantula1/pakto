@@ -4,6 +4,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { useState } from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -179,7 +180,7 @@ export function AdminRequestPanel({
           >
             <Field>
               <FieldLabel htmlFor="request-release-title">
-                Име на функцията за всички
+                Име на функцията
               </FieldLabel>
               <Input
                 id="request-release-title"
@@ -190,20 +191,28 @@ export function AdminRequestPanel({
                 className="h-10"
               />
             </Field>
+            <Checkbox
+              name="releasePrivate"
+              value="on"
+              defaultSelected={request.releasePrivate}
+            >
+              Само за тази фирма (без „Какво ново“ за другите)
+            </Checkbox>
             <Field>
-              <FieldLabel htmlFor="request-release-where">Къде е</FieldLabel>
+              <FieldLabel htmlFor="request-release-where">
+                Къде е (по желание)
+              </FieldLabel>
               <Input
                 id="request-release-where"
                 name="releaseWhere"
                 maxLength={300}
-                required={status === "released"}
                 defaultValue={request.releaseWhere ?? ""}
                 placeholder="Плащания → бутон „Изтегли“ → Excel"
                 className="h-10"
               />
               <p className="text-xs text-muted-foreground">
-                Влиза в имейла до фирмата и в „Какво ново“ за всички
-                потребители.
+                Влиза в имейла до фирмата и, ако не е само за нея, в „Какво
+                ново“ за всички потребители.
               </p>
             </Field>
           </div>
@@ -219,7 +228,7 @@ export function AdminRequestPanel({
           </Field>
           <ActionSubmit>
             {status === "released" && request.status !== "released"
-              ? "Пусни и извести всички"
+              ? "Пусни и извести фирмата"
               : "Запази и извести фирмата"}
           </ActionSubmit>
         </ActionForm>
