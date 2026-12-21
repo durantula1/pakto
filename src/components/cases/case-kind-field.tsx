@@ -41,6 +41,18 @@ export function CaseKindField({
   const [typed, setTyped] = useState("");
   const [sent, setSent] = useState(0);
   const hidden = useRef<HTMLInputElement>(null);
+  const resetting = useRef(false);
+
+  useEffect(() => {
+    const form = hidden.current?.form;
+    if (!form) return;
+    const onReset = () => {
+      resetting.current = true;
+      setTimeout(() => (resetting.current = false));
+    };
+    form.addEventListener("reset", onReset, true);
+    return () => form.removeEventListener("reset", onReset, true);
+  }, []);
 
   const own = selected.startsWith("c:") ? selected.slice(2) : "";
   const names =
@@ -69,8 +81,8 @@ export function CaseKindField({
         value={selected}
         className={className}
         onChange={(next) => {
-          // React resets the form after its action and React Aria then reports an empty choice: keep the kind.
-          if (!next) return;
+          // React resets the form after its action and React Aria then reports the first value again: keep the kind.
+          if (resetting.current || !next) return;
           setSelected(next);
           onChange?.(
             next === NEW || next.startsWith("c:")
