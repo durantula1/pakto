@@ -18,7 +18,9 @@ pnpm db:pull        # anonymized copy of the server database
 pnpm video:render   # re-render public/video/*.mp4 + posters; do it after portal/email UI changes
 ```
 
-Done when `scripts/check.sh` passes and touched files are formatted. Run it once at the end, not after each step.
+Done when `scripts/check.sh` passes and touched files are formatted. Run it once at the end, not after each step; while working, check only what you changed, once, and do not re-run passing checks, benchmark or compare old and new unless asked.
+Do what was asked. If you notice other work worth doing, list it at the end and leave it alone.
+For a migration, a hard-to-reproduce bug, or a fix Mitko wants verified in a local build before deploy, check as much as needed.
 
 ## Product
 
