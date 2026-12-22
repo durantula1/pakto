@@ -549,11 +549,11 @@ export default async function OrganizationSettingsPage({
                   />
                 </SettingsRow>
                 <SettingsRow
-                  label="Писмо за промени в графика"
-                  description="Едно писмо на ден, когато етапите се променят."
+                  label="Писмо за графика и снимките"
+                  description="Едно писмо на ден, когато етапите се променят или има нови снимки от работата."
                 >
                   <AutoSaveSelect
-                    label="Писмо за промени в графика"
+                    label="Писмо за графика и снимките"
                     name="digest"
                     value={
                       organization.clientScheduleDigestEnabled ? "on" : "off"

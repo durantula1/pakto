@@ -27,6 +27,7 @@ import {
 } from "@/components/cases/epep-finder";
 import { caseKindFor } from "@/modules/epep/kinds";
 import { ClientCombobox } from "@/components/clients/client-combobox";
+import { ConflictNotice } from "@/components/cases/conflict-notice";
 import { EikField } from "@/components/registry/eik-field";
 import type { ClientOption } from "@/modules/clients/queries";
 import { createProjectAction } from "@/modules/projects/actions";
@@ -50,6 +51,7 @@ export function NewProjectForm({
   const [mode, setMode] = useState<"new" | "existing">(
     defaultClient ? "existing" : "new",
   );
+  const [client, setClient] = useState<ClientOption | null>(defaultClient);
   const legal = useVertical() === "legal";
   // A law firm starts from ЕПЕП: the case found there fills court, number and kind and is linked on creation.
   const [manual, setManual] = useState(false);
@@ -270,10 +272,18 @@ export function NewProjectForm({
               id="client-id"
               defaultValue={defaultClient}
               isRequired
+              onChange={setClient}
             />
             <FieldDescription>
               Данните му се попълват от картата на клиента.
             </FieldDescription>
+            {legal && client ? (
+              <ConflictNotice
+                as="client"
+                client={client}
+                className="empty:hidden"
+              />
+            ) : null}
           </Field>
         ) : (
           <>
@@ -295,6 +305,14 @@ export function NewProjectForm({
                 className="h-11"
               />
             </Field>
+            {legal ? (
+              <ConflictNotice
+                as="client"
+                nameField="contactName"
+                eikField="contactEik"
+                className="empty:hidden"
+              />
+            ) : null}
             <div className="grid gap-5 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="contact-email">Имейл</FieldLabel>

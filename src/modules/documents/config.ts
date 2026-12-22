@@ -47,3 +47,21 @@ export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2).replace(".", ",")} GB`;
 }
+
+/** A company's photos of the work: files in this folder, shown as "Снимки от работата". */
+export const PHOTO_FOLDER = "Снимки от работата";
+
+const CAPTION_END = " · ";
+
+/** "Плочките в банята · 2026-12-22 14.05.09-1.jpg": the caption is read back from the name, the time keeps names apart. */
+export function photoFileName(caption: string, taken: Date, index: number) {
+  const stamp = taken
+    .toLocaleString("sv-SE", { timeZone: "Europe/Sofia" })
+    .replaceAll(":", ".");
+  return `${caption.trim() || "Снимка"}${CAPTION_END}${stamp}-${index + 1}.jpg`;
+}
+
+export function photoCaption(name: string) {
+  const end = name.lastIndexOf(CAPTION_END);
+  return end > 0 ? name.slice(0, end) : name.replace(/\.[^.]+$/, "");
+}

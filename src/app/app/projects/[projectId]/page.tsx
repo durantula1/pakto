@@ -92,6 +92,7 @@ import {
 import { CaseParties } from "@/components/cases/case-parties";
 import { DocumentRequests } from "@/components/cases/document-requests";
 import { DocumentStatusBadge } from "@/components/change-orders/document-status-badge";
+import { WorkPhotos } from "@/components/documents/work-photos";
 import { DocumentStore } from "@/components/documents/document-store";
 import {
   hasClientLink,
@@ -104,6 +105,7 @@ import { listProjectEvents } from "@/modules/calendar/queries";
 import { eventFormOptions, toEventView } from "@/modules/calendar/view";
 import {
   listProjectDocuments,
+  listWorkPhotos,
   organizationStorageUsed,
 } from "@/modules/documents/queries";
 import {
@@ -179,6 +181,7 @@ export default async function ProjectPage({
     taskPeople,
     taskStages,
     choices,
+    workPhotos,
   ] = await Promise.all([
     orForbidden(requireProjectCapability(context, projectId, "view")),
     getProject(context.organizationId, projectId),
@@ -198,6 +201,9 @@ export default async function ProjectPage({
     listProjectChoices(context.organizationId, projectId, {
       includeCanceled: true,
     }),
+    context.features.vertical === "legal"
+      ? Promise.resolve([])
+      : listWorkPhotos(context.organizationId, projectId),
   ]);
   if (!project || !state) notFound();
   // A law firm's case has its own file ("Досие": proceedings, hearings, deadlines) and file store.
@@ -893,6 +899,12 @@ export default async function ProjectPage({
             handover={
               context.features.portalMode === "full" ? "portal" : "staff"
             }
+          />
+          <WorkPhotos
+            projectId={projectId}
+            photos={workPhotos}
+            canEdit={can(member, "changes.draft") && active}
+            portal={context.features.portalMode !== "off"}
           />
         </TabsContent>
         {showChoices ? (
