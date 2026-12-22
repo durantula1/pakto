@@ -62,6 +62,7 @@ export function CookieConsent() {
     <div
       role="region"
       aria-label="Бисквитки"
+      data-cookie-banner
       className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[70] border border-ink bg-card p-4 text-ink shadow-[6px_6px_0_var(--ink)] sm:inset-x-auto sm:left-1/2 sm:w-full sm:max-w-[28rem] sm:-translate-x-1/2"
     >
       <p className="text-sm leading-6">
