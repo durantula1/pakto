@@ -3,7 +3,7 @@ import { sofiaTodayIso } from "@/lib/sofia-today";
 
 import { BillLine, Quote, Slip } from "@/components/portal/paper";
 import { ClaimRow, DisputeRow } from "@/components/projects/inline-actions";
-import { PaymentAmountField } from "@/components/projects/payment-amount-field";
+import { PaymentFields, type PayableInstallment } from "@/components/projects/payment-fields";
 
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -94,15 +94,23 @@ function Entry({ date, title, sub, amount }: { date: string; title: React.ReactN
   </div>;
 }
 
+/** The unpaid installments for `RecordPaymentDialog`, the next due first. */
+export function payableInstallments(installments: Installment[], offerLabel: (offerId: string | null) => string | null = () => null): PayableInstallment[] {
+  return installments
+    .filter((item) => item.remainingMinor > 0n)
+    .sort((left, right) => left.dueOn.localeCompare(right.dueOn))
+    .map((item) => ({ id: item.id, title: item.title, kind: item.kind, offerLabel: offerLabel(item.offerId), remainingCents: Number(item.remainingMinor) }));
+}
+
 export function RecordPaymentDialog({ projectId, offerOptions, installments, remaining }: {
   projectId: string;
   /** What the agreed offers still owe, to warn before an overpayment. */
   remaining?: { cents: number; currency: string };
   /** Shown when there is a choice; a single offer is filled in. */
   offerOptions: OfferOption[];
-  installments: { id: string; title: string; offerLabel: string | null }[];
+  /** Unpaid installments, the next due first (`payableInstallments`): the first one is filled in. */
+  installments: PayableInstallment[];
 }) {
-  const installmentOptions = [{ value: "none", label: "Без конкретна вноска" }, ...installments.map((item) => ({ value: item.id, label: item.offerLabel ? `${item.title} · ${item.offerLabel}` : item.title }))];
   return <DialogTrigger>
     <Button type="button"><Plus data-icon="inline-start" />Запиши плащане</Button>
     <Dialog className="sm:max-w-lg">
@@ -112,11 +120,9 @@ export function RecordPaymentDialog({ projectId, offerOptions, installments, rem
       </DialogHeader>
       <ActionForm action={recordReceiptAction} success="Плащането е записано" className="grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="projectId" value={projectId} />
-        <Field><FieldLabel>Вид</FieldLabel><FilterSelect name="kind" value="deposit" options={paymentKinds} /></Field>
-        <PaymentAmountField remaining={remaining} />
+        <PaymentFields kinds={paymentKinds} installments={installments} remaining={remaining} />
         <Field><FieldLabel htmlFor="receipt-date">Дата</FieldLabel><DatePicker id="receipt-date" name="receivedOn" defaultValue={today()} required max="today" aria-label="Дата на получаване" /></Field>
         <Field><FieldLabel>Начин на плащане</FieldLabel><FilterSelect name="method" value="bank" options={methods} /></Field>
-        {installments.length ? <Field className="sm:col-span-2"><FieldLabel>За вноска</FieldLabel><FilterSelect name="installmentId" value="none" options={installmentOptions} /></Field> : null}
         <OfferField options={offerOptions} hint={installments.length ? "Ако е избрана вноска, плащането отива към нейната оферта." : undefined} />
         <Field className="sm:col-span-2"><FieldLabel htmlFor="receipt-note">Бележка</FieldLabel><Input id="receipt-note" name="note" maxLength={500} /></Field>
         <ActionSubmit className="sm:col-span-2">Запиши плащането</ActionSubmit>

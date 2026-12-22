@@ -62,6 +62,8 @@ export function ProjectDashboard({ state, today, showPayments, showDrafts, openD
   const progress = state.milestones.length ? Math.round((completed.length / state.milestones.length) * 100) : 0;
 
   const receipts = state.receipts.slice(-5).reverse();
+  // What is expected next, so the card says where the money stands before the first payment arrives.
+  const expected = state.installments.filter((item) => item.remainingMinor > 0n).sort((left, right) => left.dueOn.localeCompare(right.dueOn)).slice(0, receipts.length ? 1 : 3);
   const overdueInstallments = state.installments.filter((item) => item.dueOn < today && item.remainingMinor > 0n).length;
 
   // Changes waiting for the client; offers show their own status below.
@@ -95,6 +97,15 @@ export function ProjectDashboard({ state, today, showPayments, showDrafts, openD
           {openDisputes ? <Badge variant="danger-soft">Оспорени: {openDisputes}</Badge> : null}
           {overdueInstallments ? <Badge variant="warning-soft">Просрочени вноски: {overdueInstallments}</Badge> : null}
         </div> : null}
+        {expected.map((item) => (
+          <div key={item.id} className={rowClassName}>
+            <span className="min-w-0">
+              <span className="block truncate">{item.title}</span>
+              <span className={cn("block text-xs tabular-nums", item.dueOn < today ? "font-medium text-late" : "text-muted-foreground")}>{item.dueOn < today ? "Просрочена от" : "Очаква се до"} {formatDay(item.dueOn)}</span>
+            </span>
+            <span className="shrink-0 font-medium text-muted-foreground tabular-nums">{formatCents(item.remainingMinor, item.currency)}</span>
+          </div>
+        ))}
         {receipts.length ? receipts.map((item) => {
           const amount = cents(item.amount);
           return (
@@ -108,7 +119,7 @@ export function ProjectDashboard({ state, today, showPayments, showDrafts, openD
               </span>
             </div>
           );
-        }) : <EmptyResult title="Още няма получени плащания." />}
+        }) : expected.length ? null : <EmptyResult title="Още няма получени плащания." />}
       </OverviewCard> : null}
 
       {/* Full width under stages and payments; the client's details live in the header. */}

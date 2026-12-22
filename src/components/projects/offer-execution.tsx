@@ -10,7 +10,7 @@ import { DataTable } from "@/components/workspace/data-table";
 import { EmptyResult } from "@/components/workspace/page/empty-result";
 import { StatusSelect } from "@/components/workspace/status-select";
 import { methodLabels, paymentLabels, stageLabels, workLabels } from "@/components/projects/project-dashboard";
-import { InstallmentDialog, PaymentClaimsBlock, PaymentDisputesAlert, ReceiptActions, RecordPaymentDialog, RequestAcceptanceDialog } from "@/components/projects/project-controls";
+import { InstallmentDialog, payableInstallments, PaymentClaimsBlock, PaymentDisputesAlert, ReceiptActions, RecordPaymentDialog, RequestAcceptanceDialog } from "@/components/projects/project-controls";
 import { MilestoneDialog } from "@/components/projects/milestone-dialog";
 import { ScheduleStagesDialog } from "@/components/projects/schedule-stages-dialog";
 import { documentCode, formatDay } from "@/modules/change-orders/labels";
@@ -202,7 +202,7 @@ export function OfferPayments({ state, offer, projectId, canRecord, today, inbox
     <SectionHeader
       title="Получени суми"
       description="Всяко записано плащане се вижда от клиента в портала. Грешка се поправя с корекция, не с изтриване."
-      action={canRecord ? <RecordPaymentDialog projectId={projectId} offerOptions={offerOptions} remaining={{ cents: Number(offer.remainingMinor), currency: offer.currency }} installments={view.installments.filter((item) => item.remainingMinor > 0n).map((item) => ({ id: item.id, title: item.title, offerLabel: null }))} /> : null}
+      action={canRecord ? <RecordPaymentDialog projectId={projectId} offerOptions={offerOptions} remaining={{ cents: Number(offer.remainingMinor), currency: offer.currency }} installments={payableInstallments(view.installments)} /> : null}
     />
     <ReceiptsTable projectId={projectId} state={state} receipts={view.receipts} disputes={inbox.disputes} canRecord={canRecord} footer={capped && allReceiptsHref ? <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
       <p className="text-muted-foreground">Показани са последните плащания по проекта</p>
