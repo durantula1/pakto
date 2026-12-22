@@ -63,7 +63,7 @@ export function MobileMoreMenu({
       : []),
     ...(fees ? [{ href: "/app/fees", label: "Хонорари", icon: Euro }] : []),
     { href: "/app/settings", label: "Настройки", icon: Settings },
-    { href: "/app/requests", label: "Заявки за функции", icon: Lightbulb },
+    { href: "/app/requests", label: "Заяви функция", icon: Lightbulb },
     {
       href: "/app/guide",
       label: legal ? "Как работи Pakto" : "Как работи",

@@ -96,13 +96,26 @@ export function NewEventButton({
   defaults,
   label = "Ново събитие",
   variant = "default",
+  initiallyOpen = false,
 }: {
   options: EventFormOptions;
   defaults?: EventFormValues;
   label?: string;
   variant?: "default" | "outline";
+  /** Opened by a link with `?new=…` ("+" on phones, the command palette); closing removes it from the address. */
+  initiallyOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(initiallyOpen);
+  const router = useRouter();
+  const params = useSearchParams();
+  function setOpen(value: boolean) {
+    setOpenState(value);
+    if (value || !params.has("new")) return;
+    const next = new URLSearchParams(params);
+    next.delete("new");
+    next.delete("projectId");
+    router.replace(`?${next}`, { scroll: false });
+  }
   return (
     <SheetTrigger isOpen={open} onOpenChange={setOpen}>
       <Button

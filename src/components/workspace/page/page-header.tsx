@@ -67,16 +67,22 @@ export function PageAction({
   href,
   children,
   hideOnMobile = false,
+  secondary = false,
 }: {
   href: string;
   children: ReactNode;
   hideOnMobile?: boolean;
+  /** Next to the page's main action. */
+  secondary?: boolean;
 }) {
   return (
     <Link
       href={href}
       className={cn(
-        "min-h-10 items-center gap-2 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-ink",
+        "min-h-10 items-center gap-2 px-4 text-sm font-semibold",
+        secondary
+          ? "border border-ink bg-card hover:bg-muted"
+          : "bg-primary text-primary-foreground hover:bg-ink",
         hideOnMobile ? "hidden lg:inline-flex" : "inline-flex",
       )}
     >

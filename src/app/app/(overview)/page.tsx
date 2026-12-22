@@ -8,10 +8,7 @@ import {
 import { PageShell } from "@/components/workspace/page/page-shell";
 import { can } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
-import {
-  AskForFeatureCard,
-  ReleasedRequestCards,
-} from "@/components/feature-requests/dashboard-cards";
+import { ReleasedRequestCards } from "@/components/feature-requests/dashboard-cards";
 import {
   DashboardContent,
   DashboardContentSkeleton,
@@ -24,11 +21,18 @@ export default async function DashboardPage() {
   const context = await requireTenantContext();
   const legal = context.features.vertical === "legal";
   const action = legal ? (
-    can(context, "projects.create") ? (
-      <PageAction href="/app/projects?new=1" hideOnMobile>
-        Ново дело
-      </PageAction>
-    ) : null
+    <>
+      {context.features.calendar ? (
+        <PageAction href="/app/calendar?new=hearing" hideOnMobile secondary>
+          Заседание или срок
+        </PageAction>
+      ) : null}
+      {can(context, "projects.create") ? (
+        <PageAction href="/app/projects?new=1" hideOnMobile>
+          Ново дело
+        </PageAction>
+      ) : null}
+    </>
   ) : can(context, "offers.edit") ? (
     <PageAction href="/app/offers/new" hideOnMobile>
       Нова оферта
@@ -51,7 +55,6 @@ export default async function DashboardPage() {
           <DashboardContent context={context} />
         )}
       </Suspense>
-      <AskForFeatureCard />
     </PageShell>
   );
 }
