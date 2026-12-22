@@ -4,9 +4,10 @@ import { FormSelect } from "@/components/ui/form-select";
 import { useState } from "react";
 
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { DatePicker, TimePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ActionForm, PanelSubmit } from "@/components/workspace/action-form";
 import { useVertical } from "@/components/workspace/terms-provider";
 import type { CalendarEventKind } from "@/db/schema";
 import { saveEventAction } from "@/modules/calendar/actions";
@@ -116,32 +117,32 @@ export function EventForm({
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <Field className="col-span-2 sm:col-span-1">
           <FieldLabel htmlFor="event-date">Дата</FieldLabel>
-          <Input
+          <DatePicker
             id="event-date"
             name="date"
-            type="date"
             required
             defaultValue={values.date}
+            aria-label="Дата"
             className="h-11"
           />
         </Field>
         <Field>
           <FieldLabel htmlFor="event-time">Час</FieldLabel>
-          <Input
+          <TimePicker
             id="event-time"
             name="time"
-            type="time"
             defaultValue={values.time}
+            aria-label="Час"
             className="h-11"
           />
         </Field>
         <Field>
           <FieldLabel htmlFor="event-end">До</FieldLabel>
-          <Input
+          <TimePicker
             id="event-end"
             name="endTime"
-            type="time"
             defaultValue={values.endTime}
+            aria-label="До"
             className="h-11"
           />
         </Field>
@@ -290,9 +291,7 @@ export function EventForm({
           placeholder="Какво да подготвим, кой какво носи…"
         />
       </Field>
-      <ActionSubmit className="h-11">
-        {values.id ? "Запази" : "Добави в календара"}
-      </ActionSubmit>
+      <PanelSubmit>{values.id ? "Запази" : "Добави в календара"}</PanelSubmit>
     </ActionForm>
   );
 }

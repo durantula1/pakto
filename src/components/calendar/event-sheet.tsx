@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DatePicker, TimePicker } from "@/components/ui/date-picker";
 import {
   SheetContent,
   SheetHeader,
@@ -320,19 +320,19 @@ function EventDetails({
               същите {legal ? "дело" : "проект"}, място, хора и напомняния.
             </p>
             <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1.5 text-sm font-medium">
+              <div className="grid gap-1.5 text-sm font-medium">
                 Нова дата
-                <Input name="date" type="date" required className="h-11" />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
+                <DatePicker name="date" required aria-label="Нова дата" className="h-11" />
+              </div>
+              <div className="grid gap-1.5 text-sm font-medium">
                 Час
-                <Input
+                <TimePicker
                   name="time"
-                  type="time"
                   defaultValue={event.time ?? ""}
+                  aria-label="Час"
                   className="h-11"
                 />
-              </label>
+              </div>
             </div>
             <label className="grid gap-1.5 text-sm font-medium">
               Защо е отложено

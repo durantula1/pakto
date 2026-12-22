@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormSelect } from "@/components/ui/form-select";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import {
   SheetContent,
@@ -164,25 +165,25 @@ export function InterestCalculator({
           </label>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-1.5 font-medium">
+          <div className="grid gap-1.5 font-medium">
             Лихва от
-            <Input
-              type="date"
+            <DatePicker
               min="2005-01-01"
               value={from}
-              onChange={(event) => setFrom(event.target.value)}
+              onChange={setFrom}
+              aria-label="Лихва от"
               className="h-11"
             />
-          </label>
-          <label className="grid gap-1.5 font-medium">
+          </div>
+          <div className="grid gap-1.5 font-medium">
             До (включително)
-            <Input
-              type="date"
+            <DatePicker
               value={to}
-              onChange={(event) => setTo(event.target.value)}
+              onChange={setTo}
+              aria-label="До (включително)"
               className="h-11"
             />
-          </label>
+          </div>
         </div>
         <p className="-mt-2 text-xs text-muted-foreground">
           Началото обикновено е денят след падежа.

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import {
   SheetContent,
@@ -170,16 +171,16 @@ export function DeadlineCalculator({
         ) : template ? (
           <p className="text-muted-foreground">{template.basis}</p>
         ) : null}
-        <label className="grid min-w-0 gap-1.5 font-medium">
+        <div className="grid min-w-0 gap-1.5 font-medium">
           Връчено на
-          <Input
-            type="date"
+          <DatePicker
             value={from}
             max={today}
-            onChange={(event) => setFrom(event.target.value)}
+            onChange={setFrom}
+            aria-label="Връчено на"
             className="h-11"
           />
-        </label>
+        </div>
         {proceedings.length ? (
           <label className="grid min-w-0 gap-1.5 font-medium">
             Производство

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
@@ -103,10 +104,10 @@ export function DocumentRequests({
               className="h-11"
             />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
+          <div className="grid gap-1.5 text-sm font-medium">
             До кога
-            <Input name="dueOn" type="date" min={today} className="h-11" />
-          </label>
+            <DatePicker name="dueOn" min={today} aria-label="До кога" className="h-11" />
+          </div>
           {hasClient ? (
             <label className="flex items-center gap-2 text-sm">
               <input
