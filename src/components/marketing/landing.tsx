@@ -63,15 +63,6 @@ const guarantees = [
   ],
 ] as const;
 
-/** The same sample project for the company and for its client; `null` is what the client never gets. */
-const views: [string, string, string | null][] = [
-  ["Оферта", "8 474 €", "8 474 €"],
-  ["Етапи", "2 от 3 готови", "2 от 3 готови"],
-  ["Платено", "5 932 €", "5 932 €"],
-  ["Бележка", "Плотът идва в петък", null],
-  ["Печалба", "1 860 €", null],
-];
-
 /** What protects the data; the same facts as in /privacy and the questions. */
 const security = [
   [
@@ -390,34 +381,6 @@ export function Landing() {
           </div>
           <Safe />
         </div>
-        <table className="views">
-          <caption className="sr-only">
-            Един и същ проект, видян от теб и от клиента
-          </caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">Ти виждаш</th>
-              <th scope="col">Клиентът вижда</th>
-            </tr>
-          </thead>
-          <tbody>
-            {views.map(([name, mine, theirs]) => (
-              <tr key={name}>
-                <th scope="row">{name}</th>
-                <td>{mine}</td>
-                <td>
-                  {theirs ?? (
-                    <>
-                      <span className="views-bar" aria-hidden="true" />
-                      <span className="sr-only">Не го вижда</span>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
         <ul className="secure-facts">
           {security.map(([title, text]) => (
             <li key={title}>

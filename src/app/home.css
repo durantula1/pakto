@@ -1348,71 +1348,6 @@
       }
     }
   }
-  .views {
-    width: 100%;
-    margin-top: clamp(2.2rem, 4vw, 3.5rem);
-    table-layout: fixed;
-    border-collapse: collapse;
-    text-align: left;
-
-    th,
-    td {
-      padding: 0.95rem 1.4rem;
-      vertical-align: middle;
-    }
-    thead th {
-      padding-block: 1.1rem;
-      font-size: 1.15rem;
-      font-weight: 600;
-      background: #fff;
-      color: var(--ink);
-    }
-    thead th:last-child {
-      background: var(--blue);
-      color: #fff;
-    }
-    tbody th {
-      padding-left: 0;
-      font-size: 1.15rem;
-      font-weight: 400;
-      color: #cfcdc4;
-    }
-    tbody tr > * {
-      border-top: 1px solid #3a3a38;
-    }
-    tbody td {
-      background: #fff;
-      border-color: var(--hairline);
-      color: var(--ink);
-      font-size: clamp(1.15rem, 1.9vw, 1.65rem);
-      font-weight: 600;
-      letter-spacing: -0.035em;
-      line-height: 1.25;
-      font-variant-numeric: tabular-nums;
-    }
-    tr > :nth-child(3) {
-      border-left: 1px solid var(--ink);
-    }
-  }
-  .views-bar {
-    display: block;
-    width: 78%;
-    height: 1.25em;
-    background: var(--ink);
-    transform-origin: left;
-  }
-  tr:last-child .views-bar {
-    width: 45%;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .views-bar {
-        animation: home-bar linear both;
-        animation-timeline: view();
-        animation-range: cover 15% cover 42%;
-      }
-    }
-  }
   .secure-facts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1437,35 +1372,6 @@
     }
     .secure-facts {
       gap: 1.5rem;
-    }
-    .views {
-      thead td {
-        display: none;
-      }
-      thead tr,
-      tbody tr {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      th,
-      td {
-        padding: 0.7rem 1rem 0.9rem;
-      }
-      tbody th {
-        grid-column: 1 / -1;
-        padding: 0.7rem 1rem 0;
-        font-size: 0.95rem;
-        background: #fff;
-        color: var(--g);
-        border-color: var(--hairline);
-      }
-      tbody td {
-        padding-top: 0.2rem;
-        border-top: 0;
-      }
-      tr > :nth-child(3) {
-        border-left: 0;
-      }
     }
     .trades li {
       grid-template-columns: minmax(0, 1fr) auto;
@@ -1793,11 +1699,6 @@
   from {
     background-size: 0% 100%;
     color: var(--ok-ink);
-  }
-}
-@keyframes home-bar {
-  from {
-    transform: scaleX(0);
   }
 }
 @keyframes home-fill {
