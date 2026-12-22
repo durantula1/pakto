@@ -12,6 +12,7 @@ import {
 } from "react-aria-components";
 
 import { cn } from "@/lib/utils";
+import { useFilterSubmit } from "@/components/workspace/filter-form";
 import { useVertical } from "@/components/workspace/terms-provider";
 import { searchProjectsAction } from "@/modules/projects/search-actions";
 
@@ -58,6 +59,7 @@ export function ProjectCombobox({
   const placeholder =
     placeholderProp ?? (legal ? "Търси дело" : "Търси проект");
   const ariaLabel = ariaLabelProp ?? (legal ? "Дело" : "Проект");
+  const submitFilters = useFilterSubmit();
   const [selected, setSelected] = useState<ProjectOption | null>(
     defaultValue ?? null,
   );
@@ -140,6 +142,7 @@ export function ProjectCombobox({
           setSelected(next);
           setInputValue(next?.name ?? allLabel ?? "");
           onChange?.(next);
+          if (next?.id !== selected?.id) submitFilters();
         }}
         onBlur={() => setInputValue(selectedLabel)}
         menuTrigger="focus"

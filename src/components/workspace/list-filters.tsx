@@ -1,7 +1,6 @@
 import { Search } from "lucide-react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,7 +18,7 @@ const statusFieldClassName = "min-w-0 flex-1 sm:w-48 sm:flex-none";
 export function FilterBar({ children, className }: { children: React.ReactNode; className?: string }) {
   return <FilterForm className={cn(filterBarClassName, className)}>
     {children}
-    <Button type="submit" variant="outline">Филтрирай</Button>
+    <button type="submit" tabIndex={-1} className="sr-only">Търси</button>
   </FilterForm>;
 }
 
@@ -32,7 +31,6 @@ function FilterBarSkeleton({ fields, className }: { fields: FilterFieldShape[]; 
       <FieldLabel>{field.label}</FieldLabel>
       <Skeleton className="h-8 w-full rounded-lg" />
     </Field>)}
-    <Skeleton className="h-8 w-24 rounded-lg" />
   </div>;
 }
 
