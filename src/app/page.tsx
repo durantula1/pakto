@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import "./site.css";
+import "./home.css";
 
 import { faqQuestions } from "@/components/marketing/faq";
 import { Landing } from "@/components/marketing/landing";

@@ -6,16 +6,18 @@
 
 ## Публичен сайт
 
-- `src/app/page.tsx` — начална страница; съдържанието е в `src/components/marketing/landing.tsx` (Server Component), интерактивните части в `landing-islands.tsx`
-- `src/components/marketing/pricing.tsx` — ценоразпис на началната
-- `src/components/marketing/data-security.tsx` — секция „Сигурност“ (тъмната, с пръстовия отпечатък); `src/components/marketing/process-duo.tsx` — „Как работи“: скрол анимация фирма ↔ телефона на клиента; `process-video.tsx` — видеата (от 20.12 не са на началната, пазят се за реклами и други страници); `ticker.tsx` — лента
+- `src/app/page.tsx` — начална страница; съдържанието е в `src/components/marketing/landing.tsx` (Server Component), стиловете в `src/app/home.css`
+- `src/components/marketing/hero-offer.tsx` — hero с пробната оферта (посетителят е клиентът); `src/components/marketing/decision-store.ts` помни неговото „да“ за разписката и края на страницата; `landing-islands.tsx` — останалите интерактивни части (таблица с проекти, ключ за портала, нови цени, разписка)
+- `src/components/marketing/process-sides.tsx` — „Как работи“: фирмата на хартия, клиентът на синьо (само HTML и CSS)
+- `src/components/marketing/pricing.tsx` — ценоразпис на началната и /advokati
+- `src/components/marketing/process-video.tsx` — видеата (от 20.12 не са на началната, пазят се за реклами и други страници); `ticker.tsx` — лента
 - `src/components/marketing/platform-demos/` — миниатюри на продукта в началната (offer, portal, finance, …)
 - `src/components/marketing/site-chrome.tsx` — хедър/футър на публичните страници; `cookie-consent.tsx`, `mobile-cta-bar.tsx`
 - `src/app/advokati/page.tsx` — страница за адвокати; секции `legal-bento.tsx`, `legal-problems.tsx`, `legal-signup-link.tsx` (в `components/marketing/`)
 - `src/app/faq/page.tsx` — FAQ; текстовете в `src/components/marketing/faq-content.ts`, `faq.tsx`, `faq-item.tsx`
 - `src/app/(legal)/terms|privacy/page.tsx` — условия и поверителност (`legal-document.tsx`)
 - `src/app/contact/page.tsx` — контакт; `src/app/robots.ts`, `sitemap.ts`, `src/lib/seo/site.ts` — SEO
-- `src/app/globals.css`, `site.css` — токени на „Ясно“ и стилове на сайта
+- `src/app/globals.css`, `src/app/site.css` — токени на „Ясно“ и общите стилове на сайта; `src/app/home.css` — само за началната
 - `src/lib/analytics/`, `src/components/marketing/attribution-capture.tsx` — източник на регистрация, Google Ads
 - PostHog (EU): `src/lib/analytics/posthog.ts` (ключ, кои страници), `src/lib/analytics/posthog-client.ts` (браузър: след „Приемам“, маскиране), `src/lib/analytics/posthog-server.ts` (сървърни събития: фирма/проект/оферта и портала без лични данни), `src/app/lumen/[...path]/route.ts` (препраща браузърните заявки към PostHog), `src/components/analytics/posthog-loader.tsx`
 
@@ -38,7 +40,7 @@
 - Финанси: `src/app/app/finance/`, `src/modules/finance/queries.ts`, `src/modules/projects/payment-inbox.ts`
 - Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/`
 - Каталог: `src/app/app/catalog/`, `src/modules/catalog/`, `src/components/catalog/`
-- Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; секция на началната `src/components/marketing/profit-section.tsx`
+- Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; пример на началната: `PriceRise` в `src/components/marketing/landing-islands.tsx`
 - Клиенти: `src/app/app/clients/` (вкл. `duplicates`), `src/modules/clients/`, `src/components/clients/`
 - Въпроси/заявки от клиенти: `src/app/app/requests/`, `src/modules/messages/`; бележки `src/modules/notes/`; избори на клиента `src/modules/client-choices/`
 - Известия: `src/app/app/notifications/`, `src/modules/notifications/` (events, staff, client, preferences), `src/components/notifications/`; живо обновяване `src/lib/live/hub.ts` + `src/app/api/live/route.ts`

@@ -1,31 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { applyAuthHint, verifyAuthHint } from "@/lib/auth/session-hint";
 
+import { clock, day, useDecision } from "./decision-store";
+
 /*
- * The interactive parts of the landing page. The page itself (landing.tsx) is a Server Component, so
- * only these islands ship and hydrate as JavaScript; everything else is plain HTML.
+ * The interactive parts of the landing page below the hero (hero-offer.tsx). The page itself (landing.tsx)
+ * is a Server Component, so only these islands ship and hydrate as JavaScript; everything else is plain HTML.
  */
 
-const reducedMotion = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/**
- * Page-wide behaviour that works on the server-rendered HTML: the auth hint, reveal on scroll (`.rv`)
- * and the struck phrases (`.phr`) driven by scroll. Renders nothing.
- */
+/** The auth hint, and `.rv` → `.in` for the four small scenes that play once when they scroll in. */
 export function LandingEffects() {
   useEffect(() => {
     // The root layout's inline script runs once per page load; after a client navigation to "/"
     // (say, after signing in) the auth hint is refreshed here.
     applyAuthHint();
     verifyAuthHint();
-
-    const root = document.querySelector<HTMLElement>("main.ys");
-    if (!root) return;
-    root.classList.add("js");
 
     const reveal = new IntersectionObserver(
       (entries) =>
@@ -34,345 +26,15 @@ export function LandingEffects() {
           entry.target.classList.add("in");
           reveal.unobserve(entry.target);
         }),
-      { threshold: 0.15 },
+      { threshold: 0.4 },
     );
-    root.querySelectorAll(".rv").forEach((node) => reveal.observe(node));
-
-    const phrases = [...root.querySelectorAll<HTMLElement>(".phr")];
-    const onScroll = () => {
-      for (const phrase of phrases) {
-        const top = phrase.getBoundingClientRect().top;
-        const s = Math.max(
-          0,
-          Math.min(1, (innerHeight * 0.72 - top) / (innerHeight * 0.25)),
-        );
-        phrase.style.setProperty("--s", String(s));
-        phrase.style.setProperty("--o", s > 0.95 ? "1" : "0");
-        phrase.classList.toggle("done", s > 0.95);
-      }
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    onScroll();
-
-    return () => {
-      reveal.disconnect();
-      removeEventListener("scroll", onScroll);
-      removeEventListener("resize", onScroll);
-    };
+    document
+      .querySelectorAll("main.home .rv")
+      .forEach((node) => reveal.observe(node));
+    return () => reveal.disconnect();
   }, []);
 
   return null;
-}
-
-const eur = (n: number) =>
-  `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} €`;
-
-/** Hero: offer → change → yes, on a loop. `children` is the server-rendered text under the heading. */
-export function HeroStage({ children }: { children: ReactNode }) {
-  const [stage, setStage] = useState(2);
-  const [live, setLive] = useState(false);
-
-  useEffect(() => {
-    if (reducedMotion()) return;
-    let timer: number | undefined;
-    // Not during the effect itself: the first frame starts the loop on "Оферта.".
-    const frame = requestAnimationFrame(() => {
-      setLive(true);
-      setStage(0);
-    });
-    let current = 0;
-    const next = () => {
-      current = (current + 1) % 3;
-      setStage(current);
-      timer = window.setTimeout(next, current === 2 ? 3600 : 2400);
-    };
-    timer = window.setTimeout(next, 2600);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
-    };
-  }, []);
-
-  const v2 = stage >= 1;
-  const yes = stage === 2;
-
-  return (
-    <div className="g12 hgrid">
-      <div className="hl">
-        <div className="lbl">
-          <i />
-          Проекти · Оферти · Плащания
-        </div>
-        <h1 className={`h1${live ? " live" : ""}`}>
-          {["Оферта.", "Промяна.", "Да."].map((word, index) => (
-            <span
-              key={word}
-              className={`ln${stage === index ? " on" : ""}${index === 2 ? " ok" : ""}`}
-            >
-              <span className={index === 2 ? "da" : undefined}>
-                {word}
-                <sup>{["v1", "v2", "✓ 14:32"][index]}</sup>
-              </span>
-            </span>
-          ))}
-        </h1>
-        {children}
-      </div>
-      <div className="hc" aria-hidden="true">
-        <div className={`card${v2 ? " v2" : ""}${yes ? " ok" : ""}`}>
-          <div className="ch">
-            <span className="lbl">Студио Линия · №0218</span>
-            <span className={`tag ${["b", "w", "ok"][stage]}`}>
-              {["v1 · изпратена", "v2 · разлики", "v2 · одобрена"][stage]}
-            </span>
-          </div>
-          <div className="ct">
-            <b>Кухня, ул. Шипка 9</b>
-            <span>за Г. Иванов · срок 32 дни</span>
-          </div>
-          <div className="rows">
-            <div className="r">
-              <span>Шкафове, 4,2 л.м.</span>
-              <span>5 460 €</span>
-            </div>
-            <div className="r chg">
-              <span>Плот {v2 ? "гранит" : "кварц"}</span>
-              <span>
-                {v2 ? (
-                  <>
-                    <span className="old">1 974</span>1 754 €
-                  </>
-                ) : (
-                  "1 974 €"
-                )}
-              </span>
-            </div>
-            <div className="r">
-              <span>Монтаж</span>
-              <span>720 €</span>
-            </div>
-            <div className="r new">
-              <span>+ Осветление под шкафовете</span>
-              <span>540 €</span>
-            </div>
-          </div>
-          <div className="tot">
-            <div>
-              <span className="lbl">Общо без ДДС</span>
-              <small>{v2 ? "+320 € спрямо v1" : ""}</small>
-            </div>
-            <b>{v2 ? eur(8474) : eur(8154)}</b>
-          </div>
-          <div className="act">
-            <div className="yes">
-              {yes ? "✓ Одобрено · 14:32" : "Одобрявам"}
-            </div>
-            <div className="no">Искам промяна</div>
-          </div>
-        </div>
-        <div className="cap">
-          <span>Така го вижда клиентът</span>
-          <span>{stage + 1} / 3</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type Note = {
-  from: string;
-  text: string;
-  when: string;
-  what: string;
-  tag: string;
-  tone?: "ok";
-  bg: string;
-  x: string;
-  y: string;
-  r: string;
-  o: number;
-};
-
-const notes: Note[] = [
-  {
-    from: "Viber · Мария",
-    text: "Може ли и осветление под шкафовете?",
-    when: "20.11 · 11:08",
-    what: "Поискана промяна към v1",
-    tag: "промяна",
-    bg: "#efeaff",
-    x: "4%",
-    y: "8%",
-    r: "-3deg",
-    o: 2,
-  },
-  {
-    from: "SMS",
-    text: "Колко ще излезе общо в крайна сметка?",
-    when: "18.11 · 19:40",
-    what: "Клиентът отвори оферта v1",
-    tag: "отворена",
-    bg: "#fff",
-    x: "56%",
-    y: "6%",
-    r: "2deg",
-    o: 1,
-  },
-  {
-    from: "Имейл",
-    text: "oferta_FINAL_2_nova(1).pdf",
-    when: "18.11 · 09:14",
-    what: "Оферта v1 изпратена и заключена",
-    tag: "изпратена",
-    bg: "#fff",
-    x: "30%",
-    y: "27%",
-    r: "-1.5deg",
-    o: 0,
-  },
-  {
-    from: "Бележка",
-    text: "плот кварц или гранит?? да питам",
-    when: "20.11 · 13:55",
-    what: "Изпратена v2 с разликите",
-    tag: "изпратена",
-    bg: "#fff6b8",
-    x: "64%",
-    y: "33%",
-    r: "4deg",
-    o: 3,
-  },
-  {
-    from: "Телефон",
-    text: "3 пропуснати обаждания · Г. Иванов",
-    when: "20.11 · 14:32",
-    what: "✓ v2 одобрена · 8 474 €",
-    tag: "одобрена",
-    tone: "ok",
-    bg: "#ffe1dc",
-    x: "6%",
-    y: "50%",
-    r: "2deg",
-    o: 4,
-  },
-  {
-    from: "Viber · Иван (монтаж)",
-    text: "Шефе, коя е последната цена?",
-    when: "21.11 · 08:00",
-    what: "Екипът работи по одобрената v2",
-    tag: "в работа",
-    bg: "#efeaff",
-    x: "46%",
-    y: "60%",
-    r: "-2.5deg",
-    o: 5,
-  },
-  {
-    from: "Тетрадка",
-    text: "аванс — дали е платил?",
-    when: "21.11 · 10:20",
-    what: "Аванс 30% · 2 542 € · платен",
-    tag: "платено",
-    tone: "ok",
-    bg: "#fff6b8",
-    x: "20%",
-    y: "77%",
-    r: "-5deg",
-    o: 6,
-  },
-];
-
-/** Before/after: tidies itself once when scrolled into view, unless the visitor already picked. */
-export function BeforeAfter() {
-  const [ordered, setOrdered] = useState(false);
-  const touched = useRef(false);
-  const boxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let timer: number | undefined;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        timer = window.setTimeout(
-          () => {
-            if (!touched.current) setOrdered(true);
-          },
-          reducedMotion() ? 0 : 1500,
-        );
-        observer.disconnect();
-      },
-      { threshold: 0.5 },
-    );
-    if (boxRef.current) observer.observe(boxRef.current);
-    return () => {
-      window.clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, []);
-
-  const pick = (value: boolean) => {
-    touched.current = true;
-    setOrdered(value);
-  };
-
-  return (
-    <>
-      <div className="col-span-full">
-        <div className="tg" role="group" aria-label="Преди и след">
-          <button
-            type="button"
-            aria-pressed={!ordered}
-            onClick={() => pick(false)}
-          >
-            Без Pakto
-          </button>
-          <button
-            type="button"
-            className="b"
-            aria-pressed={ordered}
-            onClick={() => pick(true)}
-          >
-            С Pakto
-          </button>
-        </div>
-      </div>
-      <div ref={boxRef} className={`ba${ordered ? " ord" : ""}`}>
-        <div className="hdr" aria-hidden="true">
-          <span>Кога</span>
-          <span>Какво</span>
-          <span className="justify-self-end">Статус</span>
-        </div>
-        {notes.map((note) => (
-          <div
-            key={note.o}
-            className={`mm${note.tone ? " ok" : ""}`}
-            style={
-              {
-                "--bg": note.bg,
-                "--cx": note.x,
-                "--cy": note.y,
-                "--cr": note.r,
-                "--o": note.o,
-              } as React.CSSProperties
-            }
-          >
-            <div className="c" aria-hidden={ordered}>
-              <small>{note.from}</small>
-              {note.text}
-            </div>
-            <div className="o" aria-hidden={!ordered}>
-              <span className="t">{note.when}</span>
-              <span className="x">{note.what}</span>
-              <span className={`s tag${note.tone ? " ok" : ""}`}>
-                {note.tag}
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
-  );
 }
 
 type Board = {
@@ -396,7 +58,7 @@ const board: Board[] = [
     st: "work",
     name: "Кухня, ул. Шипка 9",
     client: "Г. Иванов",
-    offer: ["v2 · одобрена", "ok"],
+    offer: ["версия 2, одобрена", "ok"],
     seg: "ff_",
     stage: "етап 3 от 3",
     paid: "2 542 € / 8 474 €",
@@ -407,14 +69,14 @@ const board: Board[] = [
       ["Шкафове и плот", "готово", "d"],
       ["Монтаж и осветление", "до 12.12", "n"],
     ],
-    team: ["Иван · монтаж", "Петя · офис", "Влади"],
-    last: ["Аванс 30% платен", "21.11 · 10:20"],
+    team: ["Иван, монтаж", "Петя, офис", "Влади"],
+    last: ["Аванс 30% платен", "21.11, 10:20"],
   },
   {
     st: "wait",
     name: "Нов сайт за хотел",
     client: "Хотел Морско ООД",
-    offer: ["v1 · чака клиента", "b"],
+    offer: ["версия 1, чака клиента", "b"],
     seg: "____",
     stage: "етап 1 от 4",
     paid: "0 € / 9 100 €",
@@ -426,8 +88,8 @@ const board: Board[] = [
       ["Резервации", "", ""],
       ["Пускане", "", ""],
     ],
-    team: ["Мира · дизайн", "Стоян · код"],
-    last: ["Клиентът отвори офертата", "вчера · 19:40"],
+    team: ["Мира, дизайн", "Стоян, код"],
+    last: ["Клиентът отвори офертата", "вчера, 19:40"],
   },
   {
     st: "wait",
@@ -441,18 +103,18 @@ const board: Board[] = [
     due: "14.06",
     stages: [
       ["Аванс и резервации", "готово", "d"],
-      ["Меню и декор", "v3 · чака", "n"],
+      ["Меню и декор", "версия 3, чака", "n"],
       ["Събитието", "14.06", ""],
       ["Приключване", "", ""],
     ],
-    team: ["Ани · координатор", "Кетъринг Вкус"],
-    last: ["„Може ли да са 140 гости?“", "днес · 09:12"],
+    team: ["Ани, координатор", "Кетъринг Вкус"],
+    last: ["„Може ли да са 140 гости?“", "днес, 09:12"],
   },
   {
     st: "late",
     name: "Баня, ж.к. Лозенец",
     client: "М. Петрова",
-    offer: ["v2 · одобрена", "ok"],
+    offer: ["версия 2, одобрена", "ok"],
     seg: "ffl",
     stage: "етап 3 от 3",
     paid: "9 324 € / 13 320 €",
@@ -464,14 +126,14 @@ const board: Board[] = [
       ["Хидроизолация", "готово", "d"],
       ["Плочки и довършване", "2 дни закъснение", "n"],
     ],
-    team: ["Иван · бригада", "Петя · офис"],
-    last: ["Нов срок, изпратен на клиента", "днес · 08:30"],
+    team: ["Иван, бригада", "Петя, офис"],
+    last: ["Нов срок, изпратен на клиента", "днес, 08:30"],
   },
   {
     st: "done",
     name: "Офис обзавеждане",
     client: "Нова Тех АД",
-    offer: ["v1 · одобрена", "ok"],
+    offer: ["версия 1, одобрена", "ok"],
     seg: "ffff",
     stage: "етап 4 от 4",
     paid: "21 600 € / 21 600 €",
@@ -483,40 +145,49 @@ const board: Board[] = [
       ["Доставка", "готово", "d"],
       ["Монтаж и приемане", "готово", "d"],
     ],
-    team: ["Ники · проект", "Цех"],
-    last: ["Окончателно плащане получено", "05.11 · 16:02"],
+    team: ["Ники, проект", "Цех"],
+    last: ["Окончателно плащане получено", "05.11, 16:02"],
   },
 ];
 
-const filters = [
-  { id: "all", label: "Всички" },
-  { id: "wait", label: "Чакат клиента" },
-  { id: "work", label: "В работа" },
-  { id: "late", label: "Закъсняват" },
-  { id: "done", label: "Приключени" },
-] as const;
+type Filter = "all" | Board["st"];
 
-/** The demo projects table: filters and one open row at a time. */
+/** The sentence above the table is the filter: each part shows the projects it talks about. */
+const parts: { id: Board["st"]; text: string; after: string }[] = [
+  { id: "wait", text: "Два чакат клиента", after: ", " },
+  { id: "late", text: "един закъснява", after: ", " },
+  { id: "work", text: "един е в работа", after: " и " },
+  { id: "done", text: "един е приключен", after: "." },
+];
+
+/** The demo projects table: the sentence filter and one open row at a time. */
 export function ProjectsBoard() {
-  const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<number | null>(0);
-  const countOf = (id: string) =>
-    id === "all" ? board.length : board.filter((p) => p.st === id).length;
+
+  const pick = (id: Board["st"]) => {
+    const next = filter === id ? "all" : id;
+    setFilter(next);
+    setOpen(next === "all" ? 0 : board.findIndex((p) => p.st === next));
+  };
 
   return (
     <>
-      <div className="pfil" role="group" aria-label="Филтър">
-        {filters.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={filter === item.id}
-            onClick={() => setFilter(item.id)}
-          >
-            {item.label} <i>{countOf(item.id)}</i>
-          </button>
+      <p className="say" role="group" aria-label="Филтър на проектите">
+        {parts.map(({ id, text, after }) => (
+          <span key={id}>
+            <button
+              type="button"
+              data-tone={id}
+              aria-pressed={filter === id}
+              onClick={() => pick(id)}
+            >
+              {text}
+            </button>
+            {after}
+          </span>
         ))}
-      </div>
+      </p>
       <div className="ptb">
         <div className="ph" aria-hidden="true">
           <span>Проект</span>
@@ -573,7 +244,7 @@ export function ProjectsBoard() {
                 </div>
                 <div className="mono">
                   {project.late ? (
-                    <span className="late">{project.due} ⚠</span>
+                    <span className="late">{project.due}</span>
                   ) : (
                     project.due
                   )}
@@ -615,5 +286,179 @@ export function ProjectsBoard() {
         })}
       </div>
     </>
+  );
+}
+
+const portalRows = [
+  [
+    "Оферта",
+    "Клиентът я одобрява с името си и код от имейла.",
+    "Записваш „договорено“ с дата и сума.",
+  ],
+  [
+    "Етапи",
+    "Клиентът приема всеки готов етап от телефона си.",
+    "Отбелязваш сам кое е готово.",
+  ],
+  [
+    "Плащания",
+    "Клиентът вижда какво е платил и колко остава.",
+    "Виждате ги само ти и екипът.",
+  ],
+  [
+    "Въпроси",
+    "Клиентът ги пише към самата оферта.",
+    "Чувате се по телефона, както досега.",
+  ],
+] as const;
+
+/** "Порталът е по избор": the switch shows what changes in a project with and without the client. */
+export function PortalSwitch() {
+  const [on, setOn] = useState(true);
+  return (
+    <div className={on ? "portal on" : "portal"}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        className="portal-switch"
+        onClick={() => setOn(!on)}
+      >
+        <span className="portal-knob" aria-hidden="true">
+          <i />
+        </span>
+        <span>
+          Клиентски портал
+          <small>
+            {on ? "Включен за този проект" : "Изключен за този проект"}
+          </small>
+        </span>
+      </button>
+      <dl aria-live="polite">
+        {portalRows.map(([name, withClient, without]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd key={String(on)}>{on ? withClient : without}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+const prices = [
+  ["Климатик 12000 BTU", "612 €", "689 €"],
+  ["Климатик 18000 BTU", "854 €", "931 €"],
+] as const;
+
+const hitOffers = [
+  ["Оферта 0142, Лозенец", "−231 €"],
+  ["Оферта 0139, Младост", "−462 €"],
+] as const;
+
+/** A supplier raises a price: which sent offers now earn less, and a new version of each with one button. */
+export function PriceRise() {
+  const [ready, setReady] = useState<string[]>([]);
+  return (
+    <div className="rise">
+      <div className="rise-prices">
+        <h3>Нови цени от доставчика</h3>
+        {prices.map(([name, from, to]) => (
+          <div className="rise-row" key={name}>
+            <span>{name}</span>
+            <span className="num">
+              <s>{from}</s> {to}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="rise-sum">
+        <b className="num">−2 840 €</b>
+        <span>по-малко печалба в 7 изпратени оферти</span>
+      </div>
+      <div className="rise-offers" aria-live="polite">
+        {hitOffers.map(([name, loss]) => (
+          <div className="rise-row" key={name}>
+            <span>
+              {name} <span className="num">{loss}</span>
+            </span>
+            {ready.includes(name) ? (
+              <span className="rise-ok">Готова за преглед</span>
+            ) : (
+              <button
+                type="button"
+                aria-label={`Нова версия, ${name}`}
+                onClick={() => setReady([...ready, name])}
+              >
+                Нова версия
+              </button>
+            )}
+          </div>
+        ))}
+        <div className="rise-row">
+          <span>
+            Още 5 оферти <span className="num">−2 147 €</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The receipt both sides get. After a "да" in the hero it carries the visitor's own time. */
+export function Receipt() {
+  const mine = useDecision();
+  const rows = [
+    ["Проект", mine?.project ?? "Кухня, ул. Шипка 9"],
+    ["Одобрил", mine ? "Ти, на пробната оферта" : "Георги Иванов"],
+    ["Версия", String(mine?.version ?? 2)],
+    ["Дата", mine ? day(mine.at) : "20.11.2026"],
+    ["Час", mine ? clock(mine.at) : "14:32:07"],
+    ["Потвърдено с", mine ? "един клик, на проба" : "код от имейла"],
+    ["Отпечатък", "9f2c 41d8 07be a35c"],
+  ];
+  return (
+    <figure className="receipt">
+      <figcaption>
+        <span>{mine?.firm ?? "Студио Линия"}</span>
+        <span>Пример</span>
+      </figcaption>
+      <div className="receipt-sum">
+        <span>Одобрено</span>
+        <b className="num">{mine?.total ?? "8 474 €"}</b>
+      </div>
+      <dl>
+        {rows.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd className={name === "Отпечатък" ? "mono" : "num"}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </figure>
+  );
+}
+
+/** The closing line; it remembers the visitor's "да" from the hero. */
+export function ClosingLine() {
+  const mine = useDecision();
+  return (
+    <div className="close-line" data-yes={mine ? "" : undefined}>
+      <h2>
+        {mine ? (
+          <>
+            Ти каза „да“ в <span className="num">{clock(mine.at)}</span>.
+          </>
+        ) : (
+          "Запиши следващото „да“."
+        )}
+      </h2>
+      <p>
+        {mine
+          ? "Така се записва и отговорът на твоя клиент. Създай първата си оферта и му я прати."
+          : "Създай проект, направи оферта и я прати на клиента."}{" "}
+        Безплатно, докато сме в бета, без банкова карта.
+      </p>
+    </div>
   );
 }
