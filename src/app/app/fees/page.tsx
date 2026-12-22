@@ -124,8 +124,8 @@ export default async function FeesPage() {
         <div className="border border-ink bg-card p-6">
           <p className="font-semibold">Още няма хонорари.</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Хонорарът се добавя от делото, в таба „Хонорари“: пишеш за какво е
-            и сумата.
+            Хонорарът се добавя от делото, в таба „Хонорари“: пишеш за какво е и
+            сумата.
           </p>
           <Link
             href="/app/projects"

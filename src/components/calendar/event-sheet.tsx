@@ -322,7 +322,12 @@ function EventDetails({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5 text-sm font-medium">
                 Нова дата
-                <DatePicker name="date" required aria-label="Нова дата" className="h-11" />
+                <DatePicker
+                  name="date"
+                  required
+                  aria-label="Нова дата"
+                  className="h-11"
+                />
               </div>
               <div className="grid gap-1.5 text-sm font-medium">
                 Час

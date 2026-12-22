@@ -319,9 +319,7 @@ export function NewProjectForm({
             </div>
           </>
         )}
-        <PanelSubmit>
-          {legal ? "Създай делото" : "Създай проекта"}
-        </PanelSubmit>
+        <PanelSubmit>{legal ? "Създай делото" : "Създай проекта"}</PanelSubmit>
       </ActionForm>
     </div>
   );

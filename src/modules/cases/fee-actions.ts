@@ -214,17 +214,15 @@ export async function requestFeeConfirmationAction(
       .update(paymentInstallments)
       .set({ confirmationRequestedAt: new Date(), updatedAt: new Date() })
       .where(where);
-    await db
-      .insert(timelineEvents)
-      .values({
-        organizationId: context.organizationId,
-        projectId,
-        actorType: "staff",
-        actorId: context.userId,
-        eventType: "fees_sent",
-        visibility: "client",
-        metadata: { count: open.length, total: total.toFixed(2) },
-      });
+    await db.insert(timelineEvents).values({
+      organizationId: context.organizationId,
+      projectId,
+      actorType: "staff",
+      actorId: context.userId,
+      eventType: "fees_sent",
+      visibility: "client",
+      metadata: { count: open.length, total: total.toFixed(2) },
+    });
     refresh(projectId);
   }, "Хонорарът не беше изпратен.");
 }
@@ -255,17 +253,15 @@ export async function confirmFeesAction(input: {
       .returning({ amount: paymentInstallments.amount });
     if (!confirmed.length) return;
     const total = confirmed.reduce((sum, item) => sum + Number(item.amount), 0);
-    await db
-      .insert(timelineEvents)
-      .values({
-        organizationId: session.organizationId,
-        projectId: session.projectId,
-        actorType: "portal_contact",
-        actorId: session.contactId,
-        eventType: "fees_confirmed",
-        visibility: "client",
-        metadata: { count: confirmed.length, total: total.toFixed(2) },
-      });
+    await db.insert(timelineEvents).values({
+      organizationId: session.organizationId,
+      projectId: session.projectId,
+      actorType: "portal_contact",
+      actorId: session.contactId,
+      eventType: "fees_confirmed",
+      visibility: "client",
+      metadata: { count: confirmed.length, total: total.toFixed(2) },
+    });
     await notifyProjectStaff(db, {
       organizationId: session.organizationId,
       projectId: session.projectId,

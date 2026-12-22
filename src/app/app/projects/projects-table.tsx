@@ -76,11 +76,7 @@ export async function ProjectsTable({
     if (legal)
       return (
         <EmptyState
-          title={
-            filtered
-              ? "Няма такива дела"
-              : "Добави първото дело"
-          }
+          title={filtered ? "Няма такива дела" : "Добави първото дело"}
           description={
             filtered
               ? "Пробвай с друго търсене или статус."

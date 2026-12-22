@@ -28,8 +28,16 @@ export function AppToaster() {
         position="bottom-right"
         visibleToasts={3}
         toastOptions={{
-          style: { borderRadius: 0, borderColor: "var(--ink)", boxShadow: "none" },
-          classNames: { success: "[&_[data-icon]]:text-ok", error: "[&_[data-icon]]:text-late", warning: "[&_[data-icon]]:text-warn" },
+          style: {
+            borderRadius: 0,
+            borderColor: "var(--ink)",
+            boxShadow: "none",
+          },
+          classNames: {
+            success: "[&_[data-icon]]:text-ok",
+            error: "[&_[data-icon]]:text-late",
+            warning: "[&_[data-icon]]:text-warn",
+          },
         }}
         mobileOffset={{ bottom: "6rem" }}
       />

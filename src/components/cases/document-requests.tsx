@@ -106,7 +106,12 @@ export function DocumentRequests({
           </label>
           <div className="grid gap-1.5 text-sm font-medium">
             До кога
-            <DatePicker name="dueOn" min={today} aria-label="До кога" className="h-11" />
+            <DatePicker
+              name="dueOn"
+              min={today}
+              aria-label="До кога"
+              className="h-11"
+            />
           </div>
           {hasClient ? (
             <label className="flex items-center gap-2 text-sm">

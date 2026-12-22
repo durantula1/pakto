@@ -488,7 +488,10 @@ export default async function WorkspaceLayout({
             (account.whatsNewSeen !== WHATS_NEW_VERSION || releases.length) ? (
               <WhatsNewDialog
                 owner={owner}
-                features={{ ...context.features, costs: can(context, "finance.view") }}
+                features={{
+                  ...context.features,
+                  costs: can(context, "finance.view"),
+                }}
                 seenVersion={account.whatsNewSeen}
                 releases={releases}
               />
