@@ -445,15 +445,18 @@ export function ClosingLine() {
   return (
     <div className="close-line" data-yes={mine ? "" : undefined}>
       <h2>
-        {mine ? (
-          <>
-            Ти каза „да“ в <span className="num">{clock(mine.at)}</span>.
-          </>
-        ) : (
-          <>
-            Запиши следващото <span className="close-yes">„да“.</span>
-          </>
-        )}
+        <span>
+          {mine ? (
+            <>
+              Ти каза в <span className="num">{clock(mine.at)}</span>
+            </>
+          ) : (
+            "Запиши следващото"
+          )}
+        </span>{" "}
+        <span className="close-yes">
+          „да“<i>.</i>
+        </span>
       </h2>
       <p>
         {mine

@@ -1493,6 +1493,12 @@
       font-size: 2.6em;
       line-height: 0.86;
       padding-bottom: 0.08em;
+
+      /* The full stop sits under the raised quote, not after it. */
+      i {
+        margin-left: -0.26em;
+        font-style: normal;
+      }
     }
     p {
       margin-top: 2rem;
@@ -1512,6 +1518,40 @@
     }
     :focus-visible {
       outline-color: #fff;
+    }
+  }
+  /* Two halves: what to do on the left, the "да" on the right, as tall as all of it. */
+  @media (min-width: 48.01rem) {
+    .close {
+      grid-template-rows: 1fr auto auto;
+      gap: 1.8rem 3rem;
+      align-items: center;
+
+      .close-line {
+        display: contents;
+      }
+      h2 {
+        display: grid;
+        grid-area: 1 / 1 / 4 / 3;
+        grid-template: subgrid / subgrid;
+        align-items: start;
+        font-size: clamp(2.6rem, 5.6vw, 5.1rem);
+      }
+      .close-yes {
+        grid-area: 1 / 2 / 4 / 3;
+        align-self: center;
+        margin: 0;
+        font-size: clamp(11rem, 25vw, 22.5rem);
+      }
+      p {
+        grid-area: 2 / 1;
+        max-width: 26rem;
+        margin: 0;
+      }
+      .btn {
+        grid-area: 3 / 1;
+        justify-self: start;
+      }
     }
   }
 
