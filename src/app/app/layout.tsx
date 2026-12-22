@@ -521,6 +521,7 @@ export default async function WorkspaceLayout({
                 features={{
                   ...context.features,
                   costs: can(context, "finance.view"),
+                  sends: can(context, "documents.send"),
                 }}
                 seenVersion={account.whatsNewSeen}
                 releases={releases}
