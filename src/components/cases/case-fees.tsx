@@ -10,6 +10,7 @@ import {
   markFeePaidAction,
   requestFeeConfirmationAction,
 } from "@/modules/cases/fee-actions";
+import { RemindPayment } from "@/components/finance/remind-payment";
 import { cn } from "@/lib/utils";
 
 export type CaseFee = {
@@ -19,6 +20,7 @@ export type CaseFee = {
   receivedMinor: number;
   requested: boolean;
   confirmedOn: string | null;
+  remindedOn: string | null;
 };
 
 const euro = new Intl.NumberFormat("bg-BG", {
@@ -138,6 +140,17 @@ export function CaseFees({
                 <span className="text-lg font-semibold tabular-nums">
                   {money(fee.amountMinor)}
                 </span>
+                {!done &&
+                canManage &&
+                portal &&
+                (fee.requested || fee.confirmedOn) ? (
+                  <RemindPayment
+                    projectId={projectId}
+                    installmentId={fee.id}
+                    remindedOn={fee.remindedOn}
+                    label="Напомни за плащане"
+                  />
+                ) : null}
                 {done ? (
                   <span className="inline-flex h-9 items-center gap-1.5 bg-ok px-3 text-sm font-medium text-white">
                     <Check className="size-4" /> Платен
@@ -177,8 +190,8 @@ export function CaseFees({
         </ul>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Още няма хонорар по това дело. Напишете за какво е и сумата, после
-          натиснете „Добави“.
+          Още няма хонорар по това дело. Напиши за какво е и сумата, после
+          натисни „Добави“.
         </p>
       )}
 

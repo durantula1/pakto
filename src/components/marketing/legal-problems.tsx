@@ -1,26 +1,9 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-
 /**
- * "01 / Проблемът" on /advokati: four everyday situations of a law firm, each with what happens
- * today and the same moment in Pakto. It scrolls sideways like "Процес" on the home page and uses
- * the same styles (`.hz`, `.panel`, `.ui` in site.css); on phones the panels stack.
+ * "Един обикновен ден в кантората." on /advokati: three everyday situations, each with what happens
+ * today and the same moment in Pakto. Static HTML: "today" is crossed out as the row scrolls in
+ * (law.css). The small screens reuse `.ui` from site.css.
  */
 const situations = [
-  {
-    title: "„Сроковете са ми в тефтера.“",
-    before: "Броите дните на ръка и се надявате да видите реда навреме.",
-    after:
-      "Въвеждате датата на връчване. Pakto изчислява последния ден, мести го след почивните дни и Ви пише седмица и ден преди него.",
-    head: ["Изчисли срок", "срок", "late"],
-    rows: [
-      ["Връчено", "10.11.2026"],
-      ["Срок", "1 месец"],
-      ["Напомняне", "03.12 и 09.12"],
-      ["Изтича", "чет, 10.12.2026", "b"],
-    ],
-  },
   {
     title: "„Клиентът пак звъни: има ли нещо ново?“",
     before: "Обяснявате по телефона за пети път кога е следващото заседание.",
@@ -63,88 +46,38 @@ const situations = [
 ] as const;
 
 export function LegalProblems() {
-  const hzRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const stickRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(1);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const hz = hzRef.current;
-      const track = trackRef.current;
-      const stick = stickRef.current;
-      if (!hz || !track || !stick) return;
-      if (innerWidth <= 768) {
-        track.style.transform = "";
-        return;
-      }
-      const total = hz.offsetHeight - stick.offsetHeight;
-      const p = Math.max(
-        0,
-        Math.min(1, -hz.getBoundingClientRect().top / total),
-      );
-      const max = track.scrollWidth - innerWidth;
-      track.style.transform = `translate3d(${-p * max}px,0,0)`;
-      stick.style.setProperty("--p", String(p));
-      setStep(Math.min(4, Math.floor(p * 3.999) + 1));
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    onScroll();
-    return () => {
-      removeEventListener("scroll", onScroll);
-      removeEventListener("resize", onScroll);
-    };
-  }, []);
-
   return (
-    <div ref={hzRef} className="hz">
-      <div ref={stickRef} className="stick">
-        <div className="hd pad mono">
-          <span>Един ден в кантората</span>
-          <div className="bar">
-            <i />
+    <ul className="law-day pad">
+      {situations.map((item) => (
+        <li key={item.title}>
+          <div>
+            <h3>{item.title}</h3>
+            <p>
+              <s>{item.before}</s>
+            </p>
+            <p>{item.after}</p>
           </div>
-          <span>{step} / 4</span>
-        </div>
-        <div ref={trackRef} className="track">
-          {situations.map((item, index) => (
-            <div className="panel" key={item.title}>
-              <div>
-                <div className="big">0{index + 1}</div>
-                <h3>{item.title}</h3>
-                <p className="lp-before">
-                  <span>Днес</span>
-                  <s>{item.before}</s>
-                </p>
-                <p className="lp-after">
-                  <span>С Pakto</span>
-                  {item.after}
-                </p>
-              </div>
-              <div className="ui" aria-hidden="true">
-                <div className="uh">
-                  <b>{item.head[0]}</b>
-                  <span className={`tag ${item.head[2]}`}>{item.head[1]}</span>
-                </div>
-                {item.rows.map((row) =>
-                  row.length === 3 ? (
-                    <div className="ur lp-key" key={row[0]}>
-                      <b>{row[0]}</b>
-                      <b>{row[1]}</b>
-                    </div>
-                  ) : (
-                    <div className="ur" key={row[0]}>
-                      <span>{row[0]}</span>
-                      <span>{row[1]}</span>
-                    </div>
-                  ),
-                )}
-              </div>
+          <div className="ui" aria-hidden="true">
+            <div className="uh">
+              <b>{item.head[0]}</b>
+              <span className={`tag ${item.head[2]}`}>{item.head[1]}</span>
             </div>
-          ))}
-        </div>
-      </div>
-    </div>
+            {item.rows.map((row) =>
+              row.length === 3 ? (
+                <div className="ur lp-key" key={row[0]}>
+                  <b>{row[0]}</b>
+                  <b>{row[1]}</b>
+                </div>
+              ) : (
+                <div className="ur" key={row[0]}>
+                  <span>{row[0]}</span>
+                  <span>{row[1]}</span>
+                </div>
+              ),
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -20,5 +20,28 @@ const Toaster = dynamic(() => import("./sonner").then((mod) => mod.Toaster), {
 export function AppToaster() {
   const pathname = usePathname();
   if (marketingPaths.has(pathname)) return null;
+  if (pathname === "/app" || pathname.startsWith("/app/")) {
+    // At the bottom: the top right corner holds the page's actions, and a "created" toast covered the next one.
+    return (
+      <Toaster
+        richColors={false}
+        position="bottom-right"
+        visibleToasts={3}
+        toastOptions={{
+          style: {
+            borderRadius: 0,
+            borderColor: "var(--ink)",
+            boxShadow: "none",
+          },
+          classNames: {
+            success: "[&_[data-icon]]:text-ok",
+            error: "[&_[data-icon]]:text-late",
+            warning: "[&_[data-icon]]:text-warn",
+          },
+        }}
+        mobileOffset={{ bottom: "6rem" }}
+      />
+    );
+  }
   return <Toaster richColors position="top-right" visibleToasts={3} />;
 }

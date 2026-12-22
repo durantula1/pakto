@@ -39,7 +39,7 @@ const amount = z
       .string()
       .regex(
         /^\d{1,10}(\.\d{1,2})?$/,
-        "Въведете сума, например 1200 или 1200,50.",
+        "Въведи сума, например 1200 или 1200,50.",
       ),
   )
   .refine((value) => Number(value) > 0, "Сумата трябва да е над нула.");
@@ -57,7 +57,7 @@ export async function addFeeAction(formData: FormData): Promise<ActionResult> {
         title: z
           .string()
           .trim()
-          .min(2, "Напишете за какво е хонорарът.")
+          .min(2, "Напиши за какво е хонорарът.")
           .max(180),
         amount,
         dueOn: z.union([z.literal(""), z.iso.date()]).optional(),
@@ -208,23 +208,21 @@ export async function requestFeeConfirmationAction(
     });
     if (!sent)
       throw new Error(
-        "Клиентът няма имейл. Добавете го от бутона с името му горе вдясно.",
+        "Клиентът няма имейл. Добави го от бутона с името му горе вдясно.",
       );
     await db
       .update(paymentInstallments)
       .set({ confirmationRequestedAt: new Date(), updatedAt: new Date() })
       .where(where);
-    await db
-      .insert(timelineEvents)
-      .values({
-        organizationId: context.organizationId,
-        projectId,
-        actorType: "staff",
-        actorId: context.userId,
-        eventType: "fees_sent",
-        visibility: "client",
-        metadata: { count: open.length, total: total.toFixed(2) },
-      });
+    await db.insert(timelineEvents).values({
+      organizationId: context.organizationId,
+      projectId,
+      actorType: "staff",
+      actorId: context.userId,
+      eventType: "fees_sent",
+      visibility: "client",
+      metadata: { count: open.length, total: total.toFixed(2) },
+    });
     refresh(projectId);
   }, "Хонорарът не беше изпратен.");
 }
@@ -255,17 +253,15 @@ export async function confirmFeesAction(input: {
       .returning({ amount: paymentInstallments.amount });
     if (!confirmed.length) return;
     const total = confirmed.reduce((sum, item) => sum + Number(item.amount), 0);
-    await db
-      .insert(timelineEvents)
-      .values({
-        organizationId: session.organizationId,
-        projectId: session.projectId,
-        actorType: "portal_contact",
-        actorId: session.contactId,
-        eventType: "fees_confirmed",
-        visibility: "client",
-        metadata: { count: confirmed.length, total: total.toFixed(2) },
-      });
+    await db.insert(timelineEvents).values({
+      organizationId: session.organizationId,
+      projectId: session.projectId,
+      actorType: "portal_contact",
+      actorId: session.contactId,
+      eventType: "fees_confirmed",
+      visibility: "client",
+      metadata: { count: confirmed.length, total: total.toFixed(2) },
+    });
     await notifyProjectStaff(db, {
       organizationId: session.organizationId,
       projectId: session.projectId,

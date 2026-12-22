@@ -9,6 +9,8 @@ import {
   projectDocuments,
   projects,
 } from "@/db/schema";
+import { dateOnly } from "@/lib/dates";
+import { PHOTO_FOLDER, photoCaption } from "@/modules/documents/config";
 
 export type ProjectDocument = {
   id: string;
@@ -151,4 +153,37 @@ export async function getDocumentAccess(documentId: string) {
     .where(eq(projectDocuments.id, documentId))
     .limit(1);
   return row && !row.deletedAt ? row : null;
+}
+
+/** "Снимки от работата", newest first. The portal gets only the ones shown to the client. */
+export async function listWorkPhotos(
+  organizationId: string,
+  projectId: string,
+  options: { clientOnly?: boolean } = {},
+) {
+  const rows = await getDatabase()
+    .select({
+      id: projectDocuments.id,
+      name: projectDocuments.name,
+      createdAt: projectDocuments.createdAt,
+    })
+    .from(projectDocuments)
+    .where(
+      and(
+        eq(projectDocuments.organizationId, organizationId),
+        eq(projectDocuments.projectId, projectId),
+        eq(projectDocuments.folder, PHOTO_FOLDER),
+        eq(projectDocuments.isLatest, true),
+        isNull(projectDocuments.deletedAt),
+        options.clientOnly
+          ? eq(projectDocuments.clientVisible, true)
+          : undefined,
+      ),
+    )
+    .orderBy(desc(projectDocuments.createdAt), desc(projectDocuments.name));
+  return rows.map((row) => ({
+    id: row.id,
+    caption: photoCaption(row.name),
+    day: dateOnly.format(row.createdAt),
+  }));
 }

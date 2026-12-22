@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { RemindPayment } from "@/components/finance/remind-payment";
 import { FeesSwitch } from "@/components/workspace/fees-switch";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { EmptyState, PageShell } from "@/components/workspace/page/page-shell";
@@ -36,11 +37,13 @@ export default async function FeesPage() {
         <PageHeader page="fees" />
         <EmptyState
           illustration={false}
-          title="Нямате достъп до хонорарите на кантората."
+          title="Нямаш достъп до хонорарите на кантората."
         />
       </PageShell>
     );
   const fees = await listFees(context);
+  const canRemind =
+    can(member, "payments.record") && context.features.portalMode !== "off";
   const total = fees.reduce((sum, fee) => sum + fee.amountMinor, 0);
   const paid = fees.reduce(
     (sum, fee) => sum + Math.min(fee.receivedMinor, fee.amountMinor),
@@ -52,9 +55,9 @@ export default async function FeesPage() {
 
   return (
     <PageShell className="gap-5">
-      <PageHeader page="fees" variant="hidden" />
+      <PageHeader page="fees" />
       <FeesSwitch current="fees" />
-      <div className="grid border border-ink bg-card sm:grid-cols-4">
+      <div className="grid grid-cols-2 border border-ink bg-card sm:grid-cols-4">
         {[
           ["Хонорари", money(total)],
           ["Платено", money(paid)],
@@ -63,7 +66,7 @@ export default async function FeesPage() {
         ].map(([label, value]) => (
           <div
             key={label}
-            className="border-b border-ink p-4 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0"
+            className="border-ink p-4 odd:border-r nth-[-n+2]:border-b sm:border-r sm:last:border-r-0 sm:nth-[-n+2]:border-b-0"
           >
             <p className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
               {label}
@@ -79,10 +82,13 @@ export default async function FeesPage() {
           {fees.map((fee) => {
             const done = fee.receivedMinor >= fee.amountMinor;
             return (
-              <li key={fee.id}>
+              <li
+                key={fee.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b hover:bg-muted"
+              >
                 <Link
                   href={`/app/projects/${fee.projectId}?tab=payments`}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-1 py-3 hover:bg-muted"
+                  className="flex min-w-60 flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-1 py-3"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{fee.title}</p>
@@ -116,6 +122,17 @@ export default async function FeesPage() {
                         : "Неплатен"}
                   </span>
                 </Link>
+                {!done && canRemind && (fee.requested || fee.confirmedAt) ? (
+                  <RemindPayment
+                    projectId={fee.projectId}
+                    installmentId={fee.id}
+                    remindedOn={
+                      fee.remindedAt ? day.format(fee.remindedAt) : null
+                    }
+                    label="Напомни за плащане"
+                    className="py-2 max-sm:pt-0"
+                  />
+                ) : null}
               </li>
             );
           })}
@@ -124,8 +141,8 @@ export default async function FeesPage() {
         <div className="border border-ink bg-card p-6">
           <p className="font-semibold">Още няма хонорари.</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Хонорарът се добавя от делото, в таба „Хонорари“: пишете за какво е
-            и сумата.
+            Хонорарът се добавя от делото, в таба „Хонорари“: пишеш за какво е и
+            сумата.
           </p>
           <Link
             href="/app/projects"

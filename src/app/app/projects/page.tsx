@@ -56,7 +56,7 @@ export default async function ProjectsPage({
                   >
                     Внеси от Excel
                   </Link>
-                  <NewProjectSheet label="Импорт от ЕПЕП" />
+                  <NewProjectSheet label="Импорт от ЕПЕП" variant="outline" />
                 </>
               ) : null}
               <NewProjectSheet defaultOpen={params.new === "1"} />

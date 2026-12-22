@@ -286,3 +286,8 @@ html:not([data-auth="in"]) .mf-when-in,
 html[data-auth="in"] .mf-when-out {
   display: none !important;
 }
+
+/* While the cookie banner waits for an answer, the page can scroll past it: no button stays underneath. */
+body:has([data-cookie-banner]) {
+  padding-bottom: 13rem;
+}

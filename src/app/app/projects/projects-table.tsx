@@ -19,7 +19,7 @@ import { nextCaseEvents } from "@/modules/calendar/queries";
 import { countProjects, listProjects } from "@/modules/projects/queries";
 import {
   projectStatusBadgeVariants,
-  projectStatusLabels,
+  projectStatusLabel,
 } from "./[projectId]/project-skeleton";
 
 const label = "Проекти";
@@ -71,26 +71,27 @@ export async function ProjectsTable({
     redirect(pageHref("/app/projects", searchState, "page", lastPage(total)));
   const linkClients = seesClients(context);
   const legal = context.features.vertical === "legal";
+  const filtered = Boolean(filters.query || filters.status || filters.clientId);
   if (!projects.length) {
     if (legal)
       return (
         <EmptyState
-          title={
-            filters.query || filters.status || filters.clientId
-              ? "Няма такива дела"
-              : "Добавете първото дело"
-          }
+          title={filtered ? "Няма такива дела" : "Добави първото дело"}
           description={
-            filters.query || filters.status || filters.clientId
-              ? "Пробвайте с друго търсене или статус."
-              : "Клиент, вид на делото, съд и номер. Заседанията и сроковете се добавят после в досието."
+            filtered
+              ? "Пробвай с друго търсене или статус."
+              : "Клиент, вид на делото, съд и номер. Заседанията и сроковете добавяш после в самото дело."
           }
         />
       );
     return (
       <EmptyState
-        title="Добави първия проект"
-        description="Преди да изпратиш оферта, ти трябват проект и одобряващ."
+        title={filtered ? "Няма такива проекти" : "Добави първия проект"}
+        description={
+          filtered
+            ? "Пробвай с друго търсене или статус."
+            : "Преди да изпратиш оферта, ти трябват проект и одобряващ."
+        }
       />
     );
   }
@@ -138,7 +139,7 @@ export async function ProjectsTable({
               ] ?? "secondary"
             }
           >
-            {projectStatusLabels[project.status] ?? project.status}
+            {projectStatusLabel(project.status, legal)}
           </Badge>,
           legal
             ? (() => {

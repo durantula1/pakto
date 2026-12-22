@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { sofiaTodayIso } from "@/lib/sofia-today";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Contact, Lock, MapPin, Plus } from "lucide-react";
@@ -71,7 +71,7 @@ import {
   projectStatLabels,
   projectStatsClassName,
   projectStatusBadgeVariants,
-  projectStatusLabels,
+  projectStatusLabel,
   projectTabLabels,
 } from "./project-skeleton";
 import { formatAmount } from "@/lib/money";
@@ -90,8 +90,9 @@ import {
   CaseProceedings,
 } from "@/components/cases/case-file";
 import { CaseParties } from "@/components/cases/case-parties";
-import { CaseLinks } from "@/components/cases/case-links";
 import { DocumentRequests } from "@/components/cases/document-requests";
+import { DocumentStatusBadge } from "@/components/change-orders/document-status-badge";
+import { WorkPhotos } from "@/components/documents/work-photos";
 import { DocumentStore } from "@/components/documents/document-store";
 import {
   hasClientLink,
@@ -104,6 +105,7 @@ import { listProjectEvents } from "@/modules/calendar/queries";
 import { eventFormOptions, toEventView } from "@/modules/calendar/view";
 import {
   listProjectDocuments,
+  listWorkPhotos,
   organizationStorageUsed,
 } from "@/modules/documents/queries";
 import {
@@ -179,6 +181,7 @@ export default async function ProjectPage({
     taskPeople,
     taskStages,
     choices,
+    workPhotos,
   ] = await Promise.all([
     orForbidden(requireProjectCapability(context, projectId, "view")),
     getProject(context.organizationId, projectId),
@@ -198,6 +201,9 @@ export default async function ProjectPage({
     listProjectChoices(context.organizationId, projectId, {
       includeCanceled: true,
     }),
+    context.features.vertical === "legal"
+      ? Promise.resolve([])
+      : listWorkPhotos(context.organizationId, projectId),
   ]);
   if (!project || !state) notFound();
   // A law firm's case has its own file ("Досие": proceedings, hearings, deadlines) and file store.
@@ -275,6 +281,9 @@ export default async function ProjectPage({
     requested: Boolean(item.confirmationRequestedAt),
     confirmedOn: item.clientConfirmedAt
       ? dateWithTime.format(item.clientConfirmedAt)
+      : null,
+    remindedOn: item.clientRemindedAt
+      ? dateOnly.format(item.clientRemindedAt)
       : null,
   }));
   const isOwner = member.role === "owner";
@@ -488,13 +497,7 @@ export default async function ProjectPage({
             }
             className="h-6 px-2.5"
           >
-            {(legal
-              ? {
-                  active: "Активно",
-                  completed: "Приключено",
-                  archived: "В архива",
-                }[project.status]
-              : projectStatusLabels[project.status]) ?? project.status}
+            {projectStatusLabel(project.status, legal)}
           </Badge>
         }
         metadata={
@@ -798,11 +801,6 @@ export default async function ProjectPage({
                   alerts={caseParties.alerts}
                   canManage={caseCanManage}
                 />
-                <CaseLinks
-                  projectId={projectId}
-                  links={caseLinkList}
-                  canManage={caseCanManage}
-                />
               </div>
             </TabsContent>
           </>
@@ -901,6 +899,12 @@ export default async function ProjectPage({
             handover={
               context.features.portalMode === "full" ? "portal" : "staff"
             }
+          />
+          <WorkPhotos
+            projectId={projectId}
+            photos={workPhotos}
+            canEdit={can(member, "changes.draft") && active}
+            portal={context.features.portalMode !== "off"}
           />
         </TabsContent>
         {showChoices ? (
@@ -1142,6 +1146,7 @@ function documentColumns(label: string): DataTableColumn[] {
   return [
     { id: "code", header: "Код" },
     { id: "title", header: label, mobile: "primary", skeleton: "stack" },
+    { id: "status", header: "Статус", skeleton: "badge" },
     { id: "total", header: "Сума", className: "text-right" },
   ];
 }
@@ -1180,6 +1185,7 @@ function DocumentTable({
     revisionNumber: number | null;
     total: string | null;
     currency: string | null;
+    revisionStatus: ComponentProps<typeof DocumentStatusBadge>["status"];
   }>;
 }) {
   if (!rows.length)
@@ -1215,6 +1221,7 @@ function DocumentTable({
               Версия {row.revisionNumber}
             </p>
           </div>,
+          <DocumentStatusBadge key="status" status={row.revisionStatus} />,
           <span key="total" className="font-semibold">
             {formatAmount(row.total ?? 0)} {currencySymbol(row.currency)}
           </span>,

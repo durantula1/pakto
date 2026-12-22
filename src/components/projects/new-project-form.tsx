@@ -15,7 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ActionForm, PanelSubmit } from "@/components/workspace/action-form";
 import {
   segmentClassName,
   segmentGroupClassName,
@@ -27,6 +27,7 @@ import {
 } from "@/components/cases/epep-finder";
 import { caseKindFor } from "@/modules/epep/kinds";
 import { ClientCombobox } from "@/components/clients/client-combobox";
+import { ConflictNotice } from "@/components/cases/conflict-notice";
 import { EikField } from "@/components/registry/eik-field";
 import type { ClientOption } from "@/modules/clients/queries";
 import { createProjectAction } from "@/modules/projects/actions";
@@ -50,6 +51,7 @@ export function NewProjectForm({
   const [mode, setMode] = useState<"new" | "existing">(
     defaultClient ? "existing" : "new",
   );
+  const [client, setClient] = useState<ClientOption | null>(defaultClient);
   const legal = useVertical() === "legal";
   // A law firm starts from ЕПЕП: the case found there fills court, number and kind and is linked on creation.
   const [manual, setManual] = useState(false);
@@ -198,7 +200,7 @@ export function NewProjectForm({
               />
             </Field>
           </>
-        ) : (
+        ) : legal ? null : (
           <Field>
             <FieldLabel htmlFor="project-address">Адрес</FieldLabel>
             <Input
@@ -217,7 +219,7 @@ export function NewProjectForm({
             id="project-reference"
             name="reference"
             className="h-11"
-            placeholder={legal ? "К-2026-014" : "OBJ-2026-04"}
+            placeholder={legal ? "К-2026-014" : "2026-04"}
           />
           <FieldDescription>
             По желание. Твой вътрешен номер или код.
@@ -270,10 +272,18 @@ export function NewProjectForm({
               id="client-id"
               defaultValue={defaultClient}
               isRequired
+              onChange={setClient}
             />
             <FieldDescription>
               Данните му се попълват от картата на клиента.
             </FieldDescription>
+            {legal && client ? (
+              <ConflictNotice
+                as="client"
+                client={client}
+                className="empty:hidden"
+              />
+            ) : null}
           </Field>
         ) : (
           <>
@@ -295,6 +305,14 @@ export function NewProjectForm({
                 className="h-11"
               />
             </Field>
+            {legal ? (
+              <ConflictNotice
+                as="client"
+                nameField="contactName"
+                eikField="contactEik"
+                className="empty:hidden"
+              />
+            ) : null}
             <div className="grid gap-5 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="contact-email">Имейл</FieldLabel>
@@ -319,9 +337,7 @@ export function NewProjectForm({
             </div>
           </>
         )}
-        <ActionSubmit className="h-11">
-          {legal ? "Създай делото" : "Създай проекта"}
-        </ActionSubmit>
+        <PanelSubmit>{legal ? "Създай делото" : "Създай проекта"}</PanelSubmit>
       </ActionForm>
     </div>
   );
@@ -357,10 +373,12 @@ function NewProjectPanel({
 export function NewProjectSheet({
   defaultClient = null,
   label,
+  variant = "default",
   defaultOpen = false,
 }: {
   defaultClient?: ClientOption | null;
   label?: string;
+  variant?: "default" | "outline";
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -377,6 +395,7 @@ export function NewProjectSheet({
     <SheetTrigger isOpen={open} onOpenChange={onOpenChange}>
       <Button
         type="button"
+        variant={variant}
         className="min-h-10 gap-2 rounded-xl px-4 font-semibold"
       >
         <Plus className="size-4" /> {label ?? terms.newProject}

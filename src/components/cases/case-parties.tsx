@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormSelect } from "@/components/ui/form-select";
 import { Input } from "@/components/ui/input";
+import { ConflictNotice } from "@/components/cases/conflict-notice";
 import { EikField } from "@/components/registry/eik-field";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import type { CasePartyRole, RegistryStatus } from "@/db/schema";
@@ -255,6 +256,13 @@ function PartyForm({
             className="h-11"
           />
         </Field>
+        <ConflictNotice
+          as="party"
+          nameField="name"
+          eikField="eik"
+          projectId={projectId}
+          className="empty:hidden sm:col-span-2"
+        />
         <Field className="sm:col-span-2">
           <FieldLabel htmlFor={`party-address-${id}`}>Адрес</FieldLabel>
           <Input

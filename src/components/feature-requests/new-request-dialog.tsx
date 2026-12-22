@@ -1,6 +1,6 @@
 "use client";
 
-import { Lightbulb, Paperclip, Plus } from "lucide-react";
+import { Paperclip, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -39,14 +39,13 @@ const legalModuleLabels: Partial<
 };
 
 /**
- * "Заяви функция": the same dialog behind every entry point (top bar, sidebar box, requests page,
- * dashboard card). `trigger` only changes how the button looks.
+ * "Заяви функция": the same dialog behind every entry point (the sidebar box and the requests page). `trigger` only changes how the button looks.
  */
 export function NewRequestDialog({
   trigger = "primary",
   className,
 }: {
-  trigger?: "primary" | "header" | "icon" | "box";
+  trigger?: "primary" | "box";
   className?: string;
 }) {
   const [fileName, setFileName] = useState<string | null>(null);
@@ -54,36 +53,16 @@ export function NewRequestDialog({
   const shownModules = legal ? legalModules : featureRequestModules;
   return (
     <DialogTrigger>
-      {trigger === "icon" ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Заяви функция"
-          className={cn("size-9 border-blue bg-blue-tint text-blue", className)}
-        >
-          <Lightbulb className="size-4" />
-        </Button>
-      ) : trigger === "header" ? (
-        <Button
-          type="button"
-          variant="outline"
-          className={cn("h-9 gap-2", className)}
-        >
-          <Lightbulb className="size-4" /> Липсва ти функция?
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          className={cn(
-            "h-10 gap-2",
-            trigger === "box" && "h-9 w-full",
-            className,
-          )}
-        >
-          <Plus className="size-4" /> Заяви функция
-        </Button>
-      )}
+      <Button
+        type="button"
+        className={cn(
+          "h-10 gap-2",
+          trigger === "box" && "h-9 w-full",
+          className,
+        )}
+      >
+        <Plus className="size-4" /> Заяви функция
+      </Button>
       <Dialog className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Заяви функция</DialogTitle>

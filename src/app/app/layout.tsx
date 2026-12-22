@@ -10,7 +10,6 @@ import {
   CalendarDays,
   CheckSquare,
   FolderKanban,
-  CirclePlus,
   FileText,
   Euro,
   Lightbulb,
@@ -22,6 +21,7 @@ import {
 import { AnalyticsIdentity } from "@/components/analytics/posthog-loader";
 import { Wordmark } from "@/components/brand/wordmark";
 import { LiveNotifications } from "@/components/workspace/live-notifications";
+import { QuickCreateLink } from "@/components/workspace/quick-create-link";
 import { NavLink } from "@/components/workspace/nav-link";
 import { seesClients } from "@/modules/clients/access";
 import { NavigationProgress } from "@/components/workspace/navigation-progress";
@@ -131,10 +131,20 @@ export default async function WorkspaceLayout({
         : can(context, "projects.create")
           ? { href: "/app/projects?new=1", label: terms.newProject }
           : null;
+  // A law firm adds hearings and deadlines more often than cases, so its "+" offers all three.
+  const lawFirm = context.features.vertical === "legal";
+  const quickCreateItems = [
+    ...(quickCreate ? [quickCreate] : []),
+    ...(lawFirm && calendar
+      ? [
+          { href: "/app/calendar?new=hearing", label: "Ново заседание" },
+          { href: "/app/calendar?new=deadline", label: "Нов срок" },
+        ]
+      : []),
+  ];
   const clients = seesClients(context);
   const finance = can(context, "finance.view") && context.features.finance;
   // A law firm reaches payments from "Хонорари" (proposals and payments are two views of it).
-  const lawFirm = context.features.vertical === "legal";
   const financeInMenu = finance && !lawFirm;
   // Modules the company switched off disappear from every menu (Settings → Company → Modules).
   const tasks = context.features.tasks;
@@ -253,17 +263,6 @@ export default async function WorkspaceLayout({
         },
       ],
     },
-    {
-      label: "Pakto",
-      links: [
-        {
-          href: "/app/requests",
-          label: "Заявки за функции",
-          icon: <Lightbulb className="size-4" />,
-          badge: requestNews,
-        },
-      ],
-    },
     // Админ (only for PLATFORM_ADMIN_EMAILS), Как работи and Връзка с нас live in the profile menu
     // at the bottom, so the sidebar fits a laptop screen without scrolling.
   ];
@@ -327,6 +326,20 @@ export default async function WorkspaceLayout({
             label: terms.newProject,
             icon: "projects" as const,
             command: "new-project" as const,
+          },
+        ]
+      : []),
+    ...(lawFirm && calendar
+      ? [
+          {
+            href: "/app/calendar?new=hearing",
+            label: "Ново заседание",
+            icon: "calendar" as const,
+          },
+          {
+            href: "/app/calendar?new=deadline",
+            label: "Нов срок",
+            icon: "calendar" as const,
           },
         ]
       : []),
@@ -433,8 +446,27 @@ export default async function WorkspaceLayout({
               готови.
             </p>
             <NewRequestDialog trigger="box" />
+            <Link
+              href="/app/requests"
+              className="mt-2.5 flex items-center gap-2 text-xs font-medium text-blue underline-offset-4 hover:underline"
+            >
+              <span className="relative inline-flex">
+                <Lightbulb className="size-4" />
+                {requestNews}
+              </span>
+              Твоите заявки
+            </Link>
           </div>
-          <div className="border-t border-ink p-3 lg:group-data-[sidebar=collapsed]/shell:mt-auto">
+          {/* The collapsed sidebar has no room for the box, only for its icon. */}
+          <div className="mt-auto mb-3 hidden lg:group-data-[sidebar=collapsed]/shell:block">
+            <NavLink
+              href="/app/requests"
+              label="Заяви функция"
+              icon={<Lightbulb className="size-4" />}
+              badge={requestNews}
+            />
+          </div>
+          <div className="border-t border-ink p-3">
             <UserMenu variant="sidebar" {...userMenu} />
           </div>
         </aside>
@@ -450,8 +482,6 @@ export default async function WorkspaceLayout({
               />
             </div>
             <div className="flex items-center gap-2">
-              <NewRequestDialog trigger="header" className="max-lg:hidden" />
-              <NewRequestDialog trigger="icon" className="lg:hidden" />
               <CommandPalette
                 pages={palettePages}
                 actions={paletteActions}
@@ -488,7 +518,11 @@ export default async function WorkspaceLayout({
             (account.whatsNewSeen !== WHATS_NEW_VERSION || releases.length) ? (
               <WhatsNewDialog
                 owner={owner}
-                features={{ ...context.features, costs: can(context, "finance.view") }}
+                features={{
+                  ...context.features,
+                  costs: can(context, "finance.view"),
+                  sends: can(context, "documents.send"),
+                }}
                 seenVersion={account.whatsNewSeen}
                 releases={releases}
               />
@@ -520,18 +554,7 @@ export default async function WorkspaceLayout({
             ) : (
               <span />
             )}
-            {quickCreate ? (
-              <Link
-                href={quickCreate.href}
-                prefetch={true}
-                aria-label={quickCreate.label}
-                className="mx-auto grid size-12 -translate-y-4 place-items-center bg-primary text-primary-foreground shadow-[6px_6px_0_var(--ink)] ring-4 ring-card"
-              >
-                <CirclePlus className="size-6" />
-              </Link>
-            ) : (
-              <span />
-            )}
+            <QuickCreateLink items={quickCreateItems} />
             {/* The bell in the header already opens notifications; members who see clients get them here instead. */}
             {clients ? (
               <NavLink

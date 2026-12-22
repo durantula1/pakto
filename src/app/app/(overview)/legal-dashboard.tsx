@@ -99,7 +99,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
     return (
       <EmptyState
         title="Още няма дела"
-        description="Започнете с първото дело: клиент, съд и номер. После добавете заседанията и сроковете, а Pakto ще напомня за тях по имейл."
+        description="Започни с първото дело: клиент, съд и номер. После добави заседанията и сроковете, а Pakto ще напомня за тях по имейл."
       >
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {can(context, "projects.create") ? (
@@ -303,7 +303,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
                 href="/app/calendar"
                 className="font-medium text-blue underline-offset-4 hover:underline"
               >
-                Добавете в календара
+                Добави в календара
               </Link>
             </p>
           )}
@@ -356,7 +356,7 @@ function EventRow({
         href={href}
         className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-muted"
       >
-        <span className="w-24 shrink-0 font-mono text-sm tabular-nums">
+        <span className="shrink-0 font-mono text-sm tabular-nums sm:w-24">
           {when}
         </span>
         <span
@@ -367,7 +367,7 @@ function EventRow({
         >
           {eventKindLabel(event.kind, true)}
         </span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 max-sm:order-1 max-sm:basis-full">
           <span className="font-medium">{event.title}</span>
           {event.projectName ? (
             <span className="text-muted-foreground">
@@ -377,7 +377,7 @@ function EventRow({
           ) : null}
         </span>
         {event.proceedingLabel ? (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground max-sm:order-2">
             {event.proceedingLabel}
           </span>
         ) : null}

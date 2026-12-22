@@ -54,6 +54,13 @@ export default async function CalendarPage({
   const openId =
     typeof query.event === "string" && isUuid(query.event) ? query.event : null;
 
+  const newKind =
+    query.new === "hearing" || query.new === "deadline" ? query.new : null;
+  const newProjectId =
+    typeof query.projectId === "string" && isUuid(query.projectId)
+      ? query.projectId
+      : null;
+
   // Week: Monday to Sunday of the anchor. Month: the Monday before the 1st to the Sunday after the last day.
   const weekStart = addDays(anchor, -weekday(anchor));
   const monthFirst = `${anchor.slice(0, 7)}-01`;
@@ -131,7 +138,14 @@ export default async function CalendarPage({
             <FeedPanel active={Boolean(feed)} />
             <NewEventButton
               options={options}
-              defaults={{ date: anchor >= today ? anchor : today }}
+              // A new link while the calendar is already open starts a fresh form.
+              key={`${newKind}-${newProjectId}`}
+              initiallyOpen={newKind !== null}
+              defaults={{
+                date: anchor >= today ? anchor : today,
+                kind: newKind ?? undefined,
+                projectId: newProjectId,
+              }}
             />
           </>
         }
@@ -310,7 +324,7 @@ export default async function CalendarPage({
         Напомнянията идват по имейл от info@pakto.net.{" "}
         {context.features.morningDigest
           ? "Сутрешният имейл „Днес и утре“ е пуснат за всеки работен ден в 7:30."
-          : "Сутрешният имейл „Днес и утре“ се пуска от Настройки → Фирма → Модули."}
+          : `Сутрешният имейл „Днес и утре“ се пуска от Настройки → ${context.features.vertical === "legal" ? "Кантора" : "Фирма"} → Модули.`}
       </p>
     </PageShell>
   );

@@ -7,7 +7,7 @@ import { PageShell } from "@/components/workspace/page/page-shell";
 export default function FeesLoading() {
   return (
     <PageShell loading className="gap-5">
-      <PageHeader page="fees" variant="hidden" />
+      <PageHeader page="fees" />
       <FeesSwitch current="fees" />
       <div className="grid border border-ink bg-card sm:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (

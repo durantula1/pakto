@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import {
   CalendarRange,
+  Camera,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
@@ -18,10 +19,13 @@ import {
   MessageCircleQuestion,
   Percent,
   Scale,
+  Send,
+  ShieldAlert,
   Sparkles,
   SlidersHorizontal,
   Stamp,
   TrendingDown,
+  Wallet,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -41,11 +45,67 @@ type Features = {
   catalog?: boolean;
   /** The person sees finances, so purchase prices and profit. */
   costs?: boolean;
+  /** The person may send offers to clients. */
+  sends?: boolean;
+  offers?: boolean;
+  calendar?: boolean;
+  approvalMode?: string;
   vertical?: "general" | "legal";
 };
 
 /** Each slide says what is new and where to find it; slides for a module that is off are left out. */
 const slides = [
+  {
+    icon: Wallet,
+    title: "Кой ти дължи",
+    text: "В „Плащания“ → „Кой ти дължи“ са просрочените и предстоящите вноски от всички проекти. С „Напомни“ клиентът получава имейл. Собственикът може да включи и автоматично напомняне от Настройки.",
+    show: (features: Features) =>
+      features.finance && !!features.costs && features.portalMode !== "off",
+    since: "2026-12-22",
+  },
+  {
+    icon: Camera,
+    title: "Покажи на клиента как върви работата",
+    text: "В проекта, раздел „Работа“, снимай с телефона или добави готови снимки. Клиентът ги вижда в портала и получава най-много едно писмо на ден.",
+    show: (features: Features) => features.portalMode !== "off",
+    since: "2026-12-22",
+  },
+  {
+    icon: Send,
+    title: "Създай и изпрати офертата наведнъж",
+    text: "В прегледа на новата оферта натисни „Създай и изпрати“ и клиентът я получава веднага по имейл. Ако още не си готов, избери „Запази като чернова“.",
+    show: (features: Features) =>
+      !!features.offers &&
+      !!features.sends &&
+      features.portalMode === "full" &&
+      features.approvalMode === "client",
+    since: "2026-12-22",
+  },
+  {
+    icon: ShieldAlert,
+    title: "Проверка за конфликт на интереси",
+    text: "Когато добавяш клиент, дело или страна, Pakto проверява дали името вече е от другата страна по друго твое дело и те предупреждава. Записът не се спира, решаваш ти.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-22",
+  },
+  {
+    icon: CalendarClock,
+    title: "Заседание или срок направо от „+“",
+    text: "На телефона „+“ вече предлага ново дело, ново заседание и нов срок. Ако си в дело, то е избрано вместо теб. На компютъра бутонът е на началната страница.",
+    show: (features: Features) => !!features.calendar,
+    legal: "only",
+    since: "2026-12-22",
+  },
+  {
+    icon: Wallet,
+    title: "Напомни за неплатен хонорар",
+    text: "В „Хонорари“ и в самото дело натисни „Напомни за плащане“ и клиентът получава имейл. Собственикът може да включи и автоматично напомняне от Настройки.",
+    show: (features: Features) =>
+      features.finance && !!features.costs && features.portalMode !== "off",
+    legal: "only",
+    since: "2026-12-22",
+  },
   {
     icon: TrendingDown,
     title: "Поскъпнал материал? Виж колко по-малко ще спечелиш",
@@ -99,7 +159,7 @@ const slides = [
   {
     icon: Lightbulb,
     title: "Липсва ти нещо? Заяви функция",
-    text: "Натисни „Заяви функция“ и опиши какво ти трябва. Отговаряме до 3 работни дни, одобрените идеи пускаме до месец, а в „Заявки за функции“ следиш докъде е стигнала твоята. Когато е готова, ти пишем.",
+    text: "Натисни „Заяви функция“ и опиши какво ти трябва. Отговаряме до 3 работни дни, одобрените идеи пускаме до месец, а там следиш и докъде е стигнала твоята. Когато е готова, ти пишем.",
     show: () => true,
     // The one release note that is not about offers or stages, so a law firm sees it too.
     legal: true,

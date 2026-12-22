@@ -27,6 +27,7 @@ import {
   projectSubject,
   sendEmail,
 } from "@/lib/email/send";
+import { PHOTO_FOLDER } from "@/modules/documents/config";
 import { getActivePortalLink } from "@/modules/change-portal/links";
 
 export type ClientMessage = {
@@ -105,6 +106,7 @@ const digestEvents = [
   "milestone_status_changed",
   "milestones_from_offer_schedule",
   "work_status_changed",
+  "document_uploaded",
 ] as const;
 const stageStatus: Record<string, string> = {
   planned: "предстои",
@@ -145,8 +147,8 @@ function digestLine(eventType: string, metadata: Record<string, unknown>) {
 }
 
 /**
- * Daily: one email per client covering every active project whose schedule moved since the last one
- * (stages added, moved, started, finished), one section per project. Each project keeps its own
+ * Daily: one email per client covering every active project with news since the last one
+ * (stages added, moved, started, finished, new photos of the work), one section per project. Each project keeps its own
  * watermark (`client_digest_at`). Decisions, payments and documents have their own immediate emails.
  */
 export async function sendClientDigests(now = new Date()) {
@@ -169,6 +171,14 @@ export async function sendClientDigests(now = new Date()) {
         eq(timelineEvents.visibility, "client"),
         eq(timelineEvents.actorType, "staff"),
         inArray(timelineEvents.eventType, [...digestEvents]),
+        // Of the files only a company's photos of the work are news here.
+        or(
+          ne(timelineEvents.eventType, "document_uploaded"),
+          and(
+            ne(organizations.vertical, "legal"),
+            sql`${timelineEvents.metadata} ->> 'folder' = ${PHOTO_FOLDER}`,
+          ),
+        ),
         gt(
           timelineEvents.createdAt,
           sql`coalesce(${projects.clientDigestAt}, ${projects.createdAt})`,
@@ -179,7 +189,13 @@ export async function sendClientDigests(now = new Date()) {
     .orderBy(asc(timelineEvents.createdAt))
     .limit(2000);
   const byProject = new Map<string, string[]>();
+  const photos = new Map<string, number>();
   for (const row of rows) {
+    // A photo of the work is a count, not a line each.
+    if (row.eventType === "document_uploaded") {
+      photos.set(row.projectId, (photos.get(row.projectId) ?? 0) + 1);
+      continue;
+    }
     const line = digestLine(
       row.eventType,
       (row.metadata ?? {}) as Record<string, unknown>,
@@ -190,6 +206,15 @@ export async function sendClientDigests(now = new Date()) {
         line,
       ]);
   }
+  const onlyPhotos = (projectId: string) =>
+    photos.has(projectId) && byProject.get(projectId)?.length === 1;
+  for (const [projectId, count] of photos)
+    byProject.set(projectId, [
+      ...(byProject.get(projectId) ?? []),
+      count === 1
+        ? "Нова снимка от работата"
+        : `${count} нови снимки от работата`,
+    ]);
   if (!byProject.size) return 0;
 
   // Who reads each project: its primary approver, grouped by the client behind them.
@@ -226,7 +251,12 @@ export async function sendClientDigests(now = new Date()) {
 
   let sent = 0;
   for (const group of byClient.values()) {
-    const sections: { name: string; lines: string[]; url: string }[] = [];
+    const sections: {
+      name: string;
+      lines: string[];
+      url: string;
+      photosOnly: boolean;
+    }[] = [];
     for (const reader of group) {
       // Claimed first, so a second run of the job does not send the same news again.
       const [claimed] = await db
@@ -249,6 +279,7 @@ export async function sendClientDigests(now = new Date()) {
           name: reader.projectName,
           lines: byProject.get(reader.projectId) ?? [],
           url,
+          photosOnly: onlyPhotos(reader.projectId),
         });
     }
     if (!sections.length) continue;
@@ -271,7 +302,7 @@ export async function sendClientDigests(now = new Date()) {
             .map((line) => `• ${line}`)
             .join(
               "\n",
-            )}${more(section.lines) ? `\n${more(section.lines)}` : ""}\nВижте графика: ${section.url}`,
+            )}${more(section.lines) ? `\n${more(section.lines)}` : ""}\n${section.photosOnly ? "Вижте снимките" : "Вижте проекта"}: ${section.url}`,
       )
       .join("\n\n");
     const html = sections
@@ -283,15 +314,18 @@ export async function sendClientDigests(now = new Date()) {
             .map((line) => `<li style="margin:4px 0">${escapeHtml(line)}</li>`)
             .join(
               "",
-            )}</ul>${more(section.lines) ? `<p style="color:#6d6d68">${escapeHtml(more(section.lines))}</p>` : ""}<p style="margin:12px 0 0"><a href="${section.url}" style="display:inline-block;padding:10px 16px;background:#1d36ff;color:#fff;text-decoration:none;font-weight:600">Вижте графика</a></p>`,
+            )}</ul>${more(section.lines) ? `<p style="color:#6d6d68">${escapeHtml(more(section.lines))}</p>` : ""}<p style="margin:12px 0 0"><a href="${section.url}" style="display:inline-block;padding:10px 16px;background:#1d36ff;color:#fff;text-decoration:none;font-weight:600">${section.photosOnly ? "Вижте снимките" : "Вижте проекта"}</a></p>`,
       )
       .join("");
     const subject = single
-      ? projectSubject(single.name, "Промени в графика на проекта")
-      : `Новости по графика на проектите Ви (${sections.length})`;
+      ? projectSubject(
+          single.name,
+          single.photosOnly ? "Нови снимки от работата" : "Новости по работата",
+        )
+      : `Новости по проектите Ви (${sections.length})`;
     const intro = single
-      ? "Ето какво се промени в графика на работата от последното ни писмо:"
-      : "Ето какво се промени в графика на работата по проектите Ви от последното ни писмо:";
+      ? "Ето какво ново има по работата от последното ни писмо:"
+      : "Ето какво ново има по проектите Ви от последното ни писмо:";
     try {
       await sendEmail({
         kind: "client_digest",

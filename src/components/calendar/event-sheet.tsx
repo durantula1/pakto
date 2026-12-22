@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DatePicker, TimePicker } from "@/components/ui/date-picker";
 import {
   SheetContent,
   SheetHeader,
@@ -96,13 +96,26 @@ export function NewEventButton({
   defaults,
   label = "Ново събитие",
   variant = "default",
+  initiallyOpen = false,
 }: {
   options: EventFormOptions;
   defaults?: EventFormValues;
   label?: string;
   variant?: "default" | "outline";
+  /** Opened by a link with `?new=…` ("+" on phones, the command palette); closing removes it from the address. */
+  initiallyOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(initiallyOpen);
+  const router = useRouter();
+  const params = useSearchParams();
+  function setOpen(value: boolean) {
+    setOpenState(value);
+    if (value || !params.has("new")) return;
+    const next = new URLSearchParams(params);
+    next.delete("new");
+    next.delete("projectId");
+    router.replace(`?${next}`, { scroll: false });
+  }
   return (
     <SheetTrigger isOpen={open} onOpenChange={setOpen}>
       <Button
@@ -320,19 +333,24 @@ function EventDetails({
               същите {legal ? "дело" : "проект"}, място, хора и напомняния.
             </p>
             <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1.5 text-sm font-medium">
+              <div className="grid gap-1.5 text-sm font-medium">
                 Нова дата
-                <Input name="date" type="date" required className="h-11" />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                Час
-                <Input
-                  name="time"
-                  type="time"
-                  defaultValue={event.time ?? ""}
+                <DatePicker
+                  name="date"
+                  required
+                  aria-label="Нова дата"
                   className="h-11"
                 />
-              </label>
+              </div>
+              <div className="grid gap-1.5 text-sm font-medium">
+                Час
+                <TimePicker
+                  name="time"
+                  defaultValue={event.time ?? ""}
+                  aria-label="Час"
+                  className="h-11"
+                />
+              </div>
             </div>
             <label className="grid gap-1.5 text-sm font-medium">
               Защо е отложено

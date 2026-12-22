@@ -23,6 +23,7 @@ import {
 } from "@/components/projects/offer-execution";
 import {
   InstallmentDialog,
+  payableInstallments,
   RecordPaymentDialog,
 } from "@/components/projects/project-controls";
 import { MilestoneDialog } from "@/components/projects/milestone-dialog";
@@ -367,7 +368,7 @@ export function ProjectWorkSummary({
               description={
                 offers.length
                   ? "Етапите на офертите са в самите оферти."
-                  : "Етапите на оферта се появяват след одобрението ѝ. Ако работите без оферта, добави етапите тук."
+                  : "Етапите на оферта се появяват след одобрението ѝ. Ако работиш без оферта, добави етапите тук."
               }
             />
           )}
@@ -450,6 +451,15 @@ export function ProjectPaymentsSummary({
   ) : null;
   const looseReceipts = state.receipts.filter((item) => !item.offerId);
   const looseInstallments = state.unassigned.installments;
+  const payable = payableInstallments(state.installments, (offerId) =>
+    several && offerId
+      ? documentCode(
+          "offer",
+          state.offers.find((offer) => offer.id === offerId)?.sequenceNumber ??
+            0,
+        )
+      : null,
+  );
   const installmentColumns: DataTableColumn[] = [
     { id: "title", header: "Вноска", mobile: "primary" },
     { id: "due", header: "Срок за плащане" },
@@ -515,7 +525,7 @@ export function ProjectPaymentsSummary({
           <section className="flex flex-col gap-3">
             <SectionHeader
               title="Плащания, които още не са към предложение"
-              description="Свържете ги с предложението, за да влязат в сметката му."
+              description="Свържи ги с предложението, за да влязат в сметката му."
             />
             <ReceiptsTable
               projectId={projectId}
@@ -545,21 +555,7 @@ export function ProjectPaymentsSummary({
                           }
                         : undefined
                     }
-                    installments={state.installments
-                      .filter((item) => item.remainingMinor > 0n)
-                      .map((item) => ({
-                        id: item.id,
-                        title: item.title,
-                        offerLabel:
-                          several && item.offerId
-                            ? documentCode(
-                                "offer",
-                                state.offers.find(
-                                  (offer) => offer.id === item.offerId,
-                                )?.sequenceNumber ?? 0,
-                              )
-                            : null,
-                      }))}
+                    installments={payable}
                   />
                 ) : null}
               </div>
@@ -672,21 +668,7 @@ export function ProjectPaymentsSummary({
                       }
                     : undefined
                 }
-                installments={state.installments
-                  .filter((item) => item.remainingMinor > 0n)
-                  .map((item) => ({
-                    id: item.id,
-                    title: item.title,
-                    offerLabel:
-                      several && item.offerId
-                        ? documentCode(
-                            "offer",
-                            state.offers.find(
-                              (offer) => offer.id === item.offerId,
-                            )?.sequenceNumber ?? 0,
-                          )
-                        : null,
-                  }))}
+                installments={payable}
               />
             ) : null
           }
@@ -748,7 +730,7 @@ export function ProjectPaymentsSummary({
             className="rounded-xl border border-dashed"
             title="Още няма договорено."
             description={t(
-              "Сумите и вноските се появяват след одобрена оферта. Ако работите без оферта, добави вноските по-долу.",
+              "Сумите и вноските се появяват след одобрена оферта. Ако работиш без оферта, добави вноските по-долу.",
             )}
           />
         )}

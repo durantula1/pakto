@@ -156,6 +156,10 @@ export const organizations = appSchema.table(
     clientExpiryWarningDays: integer("client_expiry_warning_days")
       .notNull()
       .default(2),
+    /** Days after an unpaid installment falls due that the client is reminded; 0 = never. */
+    clientPaymentReminderDays: integer("client_payment_reminder_days")
+      .notNull()
+      .default(0),
     clientScheduleDigestEnabled: boolean("client_schedule_digest_enabled")
       .notNull()
       .default(true),
@@ -1102,6 +1106,8 @@ export const paymentInstallments = appSchema.table(
       withTimezone: true,
     }),
     clientConfirmedAt: timestamp("client_confirmed_at", { withTimezone: true }),
+    /** When the client was last reminded that this installment is due. */
+    clientRemindedAt: timestamp("client_reminded_at", { withTimezone: true }),
     createdBy: uuid("created_by").notNull(),
     ...timestamps,
   },

@@ -6,16 +6,18 @@
 
 ## Публичен сайт
 
-- `src/app/page.tsx` — начална страница; съдържанието е в `src/components/marketing/landing.tsx` (Server Component), интерактивните части в `landing-islands.tsx`
-- `src/components/marketing/pricing.tsx` — ценоразпис на началната
-- `src/components/marketing/data-security.tsx` — секция „Сигурност“ (тъмната, с пръстовия отпечатък); `src/components/marketing/process-duo.tsx` — „Как работи“: скрол анимация фирма ↔ телефона на клиента; `process-video.tsx` — видеата (от 20.12 не са на началната, пазят се за реклами и други страници); `ticker.tsx` — лента
+- `src/app/page.tsx` — начална страница; съдържанието е в `src/components/marketing/landing.tsx` (Server Component), стиловете в `src/app/home.css`
+- `src/components/marketing/hero-offer.tsx` — hero с пробната оферта (посетителят е клиентът); `src/components/marketing/decision-store.ts` помни неговото „да“ за разписката и края на страницата; `src/components/marketing/trades.tsx` — „Каквото и да работиш“: деветте дейности, какво още иска клиентът и на каква цена; 3D хартията: `src/components/marketing/paper-scene.tsx` (кога се зарежда и рисува), `src/components/marketing/paper-layouts.ts` (сцените на началната и на /advokati), `src/components/marketing/law-calendar.tsx` + `src/components/marketing/law-term.ts` (календарът на /advokati: 15 дни от днешната дата), `src/components/marketing/paper3d.ts` (WebGL2, без библиотека); `src/components/marketing/safe.tsx` — 3D сейфът при сигурността (само CSS); `src/components/marketing/mobile-menu.tsx` — менюто на телефон; `landing-islands.tsx` — останалите интерактивни части (таблица с проекти, ключ за портала, нови цени, разписка)
+- `src/components/marketing/process-sides.tsx` — „Как работи“: фирмата на хартия, клиентът на синьо (само HTML и CSS)
+- `src/components/marketing/pricing.tsx` — ценоразпис на началната и /advokati
+- `src/components/marketing/process-video.tsx` — видеата (от 20.12 не са на началната, пазят се за реклами и други страници); `ticker.tsx` — лента
 - `src/components/marketing/platform-demos/` — миниатюри на продукта в началната (offer, portal, finance, …)
 - `src/components/marketing/site-chrome.tsx` — хедър/футър на публичните страници; `cookie-consent.tsx`, `mobile-cta-bar.tsx`
 - `src/app/advokati/page.tsx` — страница за адвокати; секции `legal-bento.tsx`, `legal-problems.tsx`, `legal-signup-link.tsx` (в `components/marketing/`)
 - `src/app/faq/page.tsx` — FAQ; текстовете в `src/components/marketing/faq-content.ts`, `faq.tsx`, `faq-item.tsx`
 - `src/app/(legal)/terms|privacy/page.tsx` — условия и поверителност (`legal-document.tsx`)
 - `src/app/contact/page.tsx` — контакт; `src/app/robots.ts`, `sitemap.ts`, `src/lib/seo/site.ts` — SEO
-- `src/app/globals.css`, `site.css` — токени на „Ясно“ и стилове на сайта
+- `src/app/globals.css`, `src/app/site.css` — токени на „Ясно“ и общите стилове на сайта; `src/app/home.css` — само за началната
 - `src/lib/analytics/`, `src/components/marketing/attribution-capture.tsx` — източник на регистрация, Google Ads
 - PostHog (EU): `src/lib/analytics/posthog.ts` (ключ, кои страници), `src/lib/analytics/posthog-client.ts` (браузър: след „Приемам“, маскиране), `src/lib/analytics/posthog-server.ts` (сървърни събития: фирма/проект/оферта и портала без лични данни), `src/app/lumen/[...path]/route.ts` (препраща браузърните заявки към PostHog), `src/components/analytics/posthog-loader.tsx`
 
@@ -34,11 +36,13 @@
 - Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` „Днес“ за адвокати), `src/modules/dashboard/queries.ts`
 - Проекти: `src/app/app/projects/` (списък, `new`, `import`, `[projectId]`), `src/modules/projects/`, `src/components/projects/`
 - Оферти и промени: `src/app/app/offers/` (`new`, `changes/new`, `[changeOrderId]`, `edit`), `src/modules/change-orders/` (pricing, revision-diff, reminders), `src/components/change-orders/`; PDF в `src/modules/pdf/` и `src/app/api/changes/[changeOrderId]/pdf`
+- Снимки от работата (фирми): `src/components/documents/work-photos.tsx`, `photo-grid.tsx`; файлове в папка `PHOTO_FOLDER` (`src/modules/documents/config.ts`), в портала и в дневното писмо
+- „+“ на телефон: `src/components/workspace/quick-create-link.tsx`; какво предлага решава `src/app/app/layout.tsx`
 - Етапи: `src/app/app/work/`, `src/modules/work/`, `src/components/work/`; приемане на етап `src/modules/projects/stage-acceptance.ts`
-- Финанси: `src/app/app/finance/`, `src/modules/finance/queries.ts`, `src/modules/projects/payment-inbox.ts`
+- Финанси: `src/app/app/finance/` (получени; `src/app/app/finance/expected/` „Кой ти дължи“), `src/modules/finance/queries.ts`, `src/modules/finance/receivables.ts` (неплатени вноски), напомняне за вноска или хонорар `src/modules/finance/payment-reminders.ts` + `src/components/finance/remind-payment.tsx`, Excel `src/app/api/finance/export/route.ts` (`writeXlsx` в `src/lib/spreadsheet.ts`), `src/modules/projects/payment-inbox.ts`
 - Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/`
 - Каталог: `src/app/app/catalog/`, `src/modules/catalog/`, `src/components/catalog/`
-- Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; секция на началната `src/components/marketing/profit-section.tsx`
+- Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; пример на началната: `PriceRise` в `src/components/marketing/landing-islands.tsx`
 - Клиенти: `src/app/app/clients/` (вкл. `duplicates`), `src/modules/clients/`, `src/components/clients/`
 - Въпроси/заявки от клиенти: `src/app/app/requests/`, `src/modules/messages/`; бележки `src/modules/notes/`; избори на клиента `src/modules/client-choices/`
 - Известия: `src/app/app/notifications/`, `src/modules/notifications/` (events, staff, client, preferences), `src/components/notifications/`; живо обновяване `src/lib/live/hub.ts` + `src/app/api/live/route.ts`
@@ -62,6 +66,7 @@
 - `src/modules/cases/` — заявки (`queries.ts`), действия, `search.ts` (търсене), `attention.ts` („Днес“), `import-actions.ts` (Excel), `labels.ts`
 - Свързани дела: `src/modules/cases/link-actions.ts`, `link-queries.ts`, `links.ts`; `src/components/cases/case-links.tsx`
 - Страни и ЕИК мониторинг: `src/modules/cases/party-*.ts`, `src/modules/registry/` (`monitor.ts`, `portal.ts` Търговски регистър, `watch.ts`), `src/lib/eik.ts`, `src/components/cases/case-parties.tsx`
+- Конфликт на интереси: `src/modules/cases/conflicts.ts`, `src/components/cases/conflict-notice.tsx` (в „Ново дело“, „Нов клиент“ и „Страни“)
 - Видове дела: `src/modules/cases/labels.ts`, `src/modules/cases/custom-kinds.ts` (собствените видове на кантората, „Друг вид…“), `src/components/cases/case-kind-field.tsx`
 - ЕПЕП: `src/modules/epep/` (`client.ts` справка, `sync.ts`, `kinds.ts`), `src/components/cases/epep-*.tsx`
 - „Изчисли срок“: `src/lib/legal-deadlines.ts`, `src/components/cases/deadline-calculator.tsx`; лихви `src/lib/legal-interest.ts`, `src/modules/interest/rates.ts`, `interest-calculator.tsx`

@@ -16,7 +16,11 @@ import {
   Link2,
   ListChecks,
   MessageCircleQuestion,
-  ToggleRight, TrendingDown,
+  Camera,
+  Send,
+  ToggleRight,
+  TrendingDown,
+  Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -24,7 +28,10 @@ import { DocumentStatusBadge } from "@/components/change-orders/document-status-
 import { ScenarioPlayer } from "@/components/guide/scenario-player";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
-import { requireTenantContext } from "@/lib/authz/tenant-context";
+import {
+  requireTenantContext,
+  type OrganizationFeatures,
+} from "@/lib/authz/tenant-context";
 import { LegalGuide } from "./legal-guide";
 
 const promises = [
@@ -63,11 +70,26 @@ const clientRules = [
   },
 ];
 
-const yourRules = [
+/** What needs a module says so in `show`, so a company does not read about buttons it does not have. */
+const yourRules: Array<{
+  icon: typeof Link2;
+  title: string;
+  text: string;
+  show?: (features: OrganizationFeatures) => boolean;
+}> = [
   {
     icon: Link2,
     title: "Клиентът потвърждава онлайн",
     text: "Получава линк и одобрява с името си и код от имейла. Не гониш отговор по телефона. В Настройки → Фирма избираш и друго: линк само за преглед, или без линк изобщо.",
+  },
+  {
+    icon: Send,
+    title: "Създай и изпрати наведнъж",
+    text: "В прегледа на новата оферта натисни „Създай и изпрати“ и клиентът я получава веднага по имейл. „Запази като чернова“ я оставя само при теб.",
+    show: (features) =>
+      features.offers &&
+      features.portalMode === "full" &&
+      features.approvalMode === "client",
   },
   {
     icon: Handshake,
@@ -78,6 +100,18 @@ const yourRules = [
     icon: ClipboardCheck,
     title: "Клиентът приема всеки етап",
     text: "Завършиш етап и клиентът го приема или пише какво да се поправи. Не спорите накрая какво е било готово.",
+  },
+  {
+    icon: Camera,
+    title: "Клиентът вижда как върви работата",
+    text: "В проекта, раздел „Работа“, снимаш с телефона или добавяш готови снимки. Клиентът ги вижда в портала и получава най-много едно писмо на ден.",
+    show: (features) => features.portalMode !== "off",
+  },
+  {
+    icon: Wallet,
+    title: "Виждаш кой ти дължи",
+    text: "„Плащания“ → „Кой ти дължи“ събира просрочените и предстоящите вноски от всички проекти. С „Напомни“ клиентът получава имейл, а от Настройки включваш и автоматично напомняне. Получените плащания изтегляш в Excel.",
+    show: (features) => features.finance && features.portalMode !== "off",
   },
   {
     icon: MessageCircleQuestion,
@@ -169,6 +203,7 @@ const visibility = [
       "До кога е валидна офертата",
       "PDF и разписка за всяко свое решение",
       "Етапите, които чакат да ги приеме",
+      "Снимките от работата",
       "Въпросите ти с варианти („Попитай клиента“)",
     ],
   },
@@ -209,6 +244,7 @@ export default async function GuidePage() {
       </PageShell>
     );
   }
+  const rules = yourRules.filter(({ show }) => !show || show(context.features));
   return (
     <PageShell>
       {header}
@@ -250,7 +286,7 @@ export default async function GuidePage() {
       <section className="rounded-2xl border bg-card p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Работиш по твоите правила</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {yourRules.map(({ icon: Icon, title, text }) => (
+          {rules.map(({ icon: Icon, title, text }) => (
             <div
               key={title}
               className="flex items-start gap-3 rounded-xl bg-muted/50 p-3"

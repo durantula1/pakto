@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 /**
  * Phone-only bottom bar with the main action. It appears once the hero button has scrolled away
  * and hides again while the final call to action is on screen, so the page never shows two at once.
+ * Reading down hides it, so it never covers the last lines of a section; scrolling back up brings it.
  * It also stays out of the way of `quietIds`: sections that need the bottom of the screen themselves.
  */
 export function MobileCtaBar({
@@ -18,7 +19,21 @@ export function MobileCtaBar({
   finalId: string;
   quietIds?: string[];
 }) {
-  const [visible, setVisible] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+  const [up, setUp] = useState(false);
+  const visible = allowed && up;
+
+  useEffect(() => {
+    let last = scrollY;
+    const follow = () => {
+      // A few pixels of play, so a resting finger does not flip it.
+      if (Math.abs(scrollY - last) < 8) return;
+      setUp(scrollY < last);
+      last = scrollY;
+    };
+    addEventListener("scroll", follow, { passive: true });
+    return () => removeEventListener("scroll", follow);
+  }, []);
 
   useEffect(() => {
     const hero = document.getElementById(heroId);
@@ -37,7 +52,7 @@ export function MobileCtaBar({
       for (const entry of entries) seen.set(entry.target, entry.isIntersecting);
       // Below the hero only: scrolling back up above it hides the bar too.
       const pastHero = !seen.get(hero) && hero.getBoundingClientRect().top < 0;
-      setVisible(
+      setAllowed(
         pastHero && !seen.get(final) && !quiet.some((node) => seen.get(node)),
       );
     });

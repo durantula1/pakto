@@ -4,6 +4,7 @@ import { and, desc, eq, exists, gte, inArray, lte, sql } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
+  clients,
   paymentInstallments,
   projectMembers,
   projectReceipts,
@@ -123,6 +124,8 @@ export async function listReceipts(
       receivedOn: projectReceipts.receivedOn,
       projectId: projectReceipts.projectId,
       projectName: projects.name,
+      clientName: clients.name,
+      note: projectReceipts.note,
       kind: projectReceipts.kind,
       method: projectReceipts.method,
       correctionOfId: projectReceipts.correctionOfId,
@@ -130,6 +133,7 @@ export async function listReceipts(
     })
     .from(projectReceipts)
     .innerJoin(projects, eq(projects.id, projectReceipts.projectId))
+    .leftJoin(clients, eq(clients.id, projects.clientId))
     .leftJoin(
       paymentInstallments,
       eq(paymentInstallments.id, projectReceipts.installmentId),

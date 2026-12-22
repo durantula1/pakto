@@ -38,6 +38,7 @@ export const eventLabels: Record<string, string> = {
   milestone_removed: "Премахнат етап",
   milestone_status_changed: "Обновен етап",
   milestones_from_offer_schedule: "Етапите от графика получиха дати",
+  payment_reminded: "Изпратено напомняне за плащане",
   payment_received: "Записано плащане",
   payment_corrected: "Коригирано плащане",
   fees_sent: "Хонорарът е изпратен за потвърждение",
