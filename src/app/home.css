@@ -1063,14 +1063,289 @@
   }
   .secure-top {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 1.2rem 3rem;
-    align-items: end;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: 2rem 3rem;
+    align-items: center;
 
     p {
       max-width: 28rem;
+      margin-top: 1.4rem;
       font-size: 1.15rem;
       line-height: 1.45;
+    }
+  }
+
+  /* The safe: --w is its side and everything else follows from it. Light comes from the upper left. */
+  .safe {
+    --w: clamp(15rem, 27vw, 24rem);
+    --d: calc(var(--w) * 0.72);
+    --rim: calc(var(--w) * 0.07);
+    --thick: calc(var(--w) * 0.09);
+    display: grid;
+    place-items: center;
+    height: calc(var(--w) * 1.62);
+    padding-right: calc(var(--w) * 0.16);
+    perspective: calc(var(--w) * 4.2);
+    view-timeline: --safe block;
+
+    i {
+      display: block;
+    }
+  }
+  .safe-body,
+  .safe-door,
+  .safe-lock {
+    transform-style: preserve-3d;
+  }
+  .safe-body {
+    position: relative;
+    width: var(--w);
+    height: var(--w);
+    transform: rotateX(-13deg) rotateY(-27deg);
+
+    > * {
+      position: absolute;
+    }
+  }
+  .safe-in,
+  .safe-out {
+    &.left,
+    &.right {
+      width: var(--d);
+      height: 100%;
+      top: 0;
+    }
+    &.top,
+    &.bottom {
+      width: 100%;
+      height: var(--d);
+      left: 0;
+    }
+    &.left {
+      left: 0;
+      transform-origin: left;
+      transform: rotateY(90deg);
+    }
+    &.right {
+      right: 0;
+      transform-origin: right;
+      transform: rotateY(-90deg);
+    }
+    &.top {
+      top: 0;
+      transform-origin: top;
+      transform: rotateX(-90deg);
+    }
+    &.bottom {
+      bottom: 0;
+      transform-origin: bottom;
+      transform: rotateX(90deg);
+    }
+  }
+  .safe-in {
+    background: #1c1c1b;
+
+    &.back {
+      inset: 0;
+      background: #262625;
+      transform: translateZ(calc(var(--d) * -1));
+    }
+    &.left {
+      background: #323230;
+    }
+    &.bottom {
+      background: #3a3a37;
+    }
+  }
+  .safe-out {
+    &.right {
+      background: #a9a79e;
+      margin-right: -1px;
+    }
+    &.top {
+      background: #fff;
+      margin-top: -1px;
+    }
+  }
+  .safe-frame {
+    inset: 0;
+    border: var(--rim) solid #dddbd2;
+    outline: 1px solid var(--ink);
+    outline-offset: calc(var(--rim) * -1);
+  }
+  .safe-paper {
+    left: 17%;
+    top: 24%;
+    width: 60%;
+    height: 62%;
+    padding: 7%;
+    background: #fff;
+    color: var(--ink);
+    outline: 1px solid var(--ink);
+    transform: translateZ(calc(var(--d) * -0.7));
+
+    span {
+      display: block;
+      font-size: calc(var(--w) * 0.042);
+    }
+    b {
+      display: block;
+      margin-top: 0.5em;
+      white-space: normal;
+      font-size: calc(var(--w) * 0.09);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1.05;
+    }
+  }
+  .safe-paper:nth-of-type(2) {
+    transform: translate3d(6%, 0, calc(var(--d) * -0.5));
+  }
+  .safe-paper:nth-of-type(3) {
+    transform: translate3d(12%, 0, calc(var(--d) * -0.3));
+  }
+  .safe-door {
+    inset: calc(var(--rim) * 0.45);
+    transform-origin: right;
+    transform: translateZ(2px);
+
+    > * {
+      position: absolute;
+    }
+  }
+  .safe-door-front {
+    inset: 0;
+    background: #f1f0eb;
+    transform: translateZ(var(--thick));
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 5%;
+      border: 1px solid var(--ink);
+    }
+    img {
+      position: absolute;
+      left: 11%;
+      top: 11%;
+      width: 24%;
+      height: auto;
+    }
+  }
+  .safe-door-back {
+    inset: 0;
+    background: #c9c7be;
+    box-shadow: inset 0 0 0 calc(var(--w) * 0.05) #b9b7ae;
+  }
+  .safe-door-edge {
+    &.left,
+    &.right {
+      top: 0;
+      width: var(--thick);
+      height: 100%;
+      background: #8f8d85;
+    }
+    &.left {
+      left: 0;
+      transform-origin: left;
+      transform: rotateY(-90deg);
+      background: #d4d2c9;
+    }
+    &.right {
+      right: 0;
+      transform-origin: right;
+      transform: rotateY(90deg);
+    }
+    &.top {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--thick);
+      background: #fff;
+      transform-origin: top;
+      transform: rotateX(90deg);
+    }
+  }
+  .safe-lock {
+    left: 50%;
+    top: 54%;
+    width: 46%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%) translateZ(calc(var(--thick) + 1px));
+
+    > * {
+      position: absolute;
+    }
+  }
+  .safe-dial {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: #fff;
+    stroke: var(--ink);
+    stroke-width: 1.6;
+  }
+  .safe-hub {
+    inset: 34%;
+    border-radius: 50%;
+    background: var(--ink);
+    transform: translateZ(calc(var(--w) * 0.07));
+  }
+  .safe-wheel {
+    inset: 20%;
+    transform: translateZ(calc(var(--w) * 0.06)) rotate(270deg);
+
+    i {
+      position: absolute;
+      left: 46%;
+      top: 0;
+      width: 8%;
+      height: 100%;
+      background: var(--blue);
+    }
+    i:nth-child(2) {
+      transform: rotate(60deg);
+    }
+    i:nth-child(3) {
+      transform: rotate(120deg);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .safe-body,
+      .safe-paper,
+      .safe-door,
+      .safe-wheel {
+        /* Longhands: the minifier drops "both" from a shorthand without a name. */
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --safe;
+      }
+      .safe-body {
+        animation-name: safe-turn;
+        animation-range: cover 10% cover 62%;
+      }
+      .safe-paper {
+        animation-name: safe-paper;
+        animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+        animation-range: cover 18% cover 34%;
+      }
+      .safe-paper:nth-of-type(2) {
+        animation-range: cover 22% cover 38%;
+      }
+      .safe-paper:nth-of-type(3) {
+        animation-range: cover 26% cover 42%;
+      }
+      .safe-door {
+        animation-name: safe-door;
+        animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+        animation-range: cover 41% cover 55%;
+      }
+      .safe-wheel {
+        animation-name: safe-wheel;
+        animation-range: cover 54% cover 63%;
+      }
     }
   }
   .views {
@@ -1552,5 +1827,26 @@
 @keyframes home-cross {
   from {
     transform: translateX(var(--from, 0));
+  }
+}
+@keyframes safe-turn {
+  from {
+    transform: rotateX(-18deg) rotateY(-40deg);
+  }
+}
+@keyframes safe-paper {
+  from {
+    transform: translate3d(-75%, -34%, calc(var(--w) * 0.75)) rotateY(24deg)
+      rotateZ(-7deg);
+  }
+}
+@keyframes safe-door {
+  from {
+    transform: translateZ(2px) rotateY(128deg);
+  }
+}
+@keyframes safe-wheel {
+  from {
+    transform: translateZ(calc(var(--w) * 0.06)) rotate(0deg);
   }
 }

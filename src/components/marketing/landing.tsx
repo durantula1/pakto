@@ -17,6 +17,7 @@ import { MobileCtaBar } from "./mobile-cta-bar";
 import { PaperScene } from "./paper-scene";
 import { Pricing } from "./pricing";
 import { ProcessSides } from "./process-sides";
+import { Safe } from "./safe";
 import { SiteFooter, SiteNav } from "./site-chrome";
 import { Trades } from "./trades";
 
@@ -379,12 +380,15 @@ export function Landing() {
 
       <section id="sigurnost" className="secure pad">
         <div className="secure-top">
-          <h2>Данните ти са защитени.</h2>
-          <p>
-            Клиентът вижда своята оферта, етапите и плащанията. Бележките и
-            печалбата ти остават само за теб. Ти решаваш и какво вижда всеки
-            служител.
-          </p>
+          <div>
+            <h2>Данните ти са защитени.</h2>
+            <p>
+              Клиентът вижда своята оферта, етапите и плащанията. Бележките и
+              печалбата ти остават само за теб. Ти решаваш и какво вижда всеки
+              служител.
+            </p>
+          </div>
+          <Safe />
         </div>
         <table className="views">
           <caption className="sr-only">
