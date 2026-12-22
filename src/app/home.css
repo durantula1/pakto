@@ -307,6 +307,11 @@
     color: var(--ok-ink);
     outline: none;
   }
+  .try-note {
+    margin-top: 1.4rem;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
   .try-log {
     /* Room for the three later lines, so nothing jumps while the visitor plays. */
     min-height: 7.8rem;
@@ -506,24 +511,6 @@
     border-top: 1px solid var(--ink);
     overflow-x: clip;
   }
-  .sides-top {
-    position: sticky;
-    top: 3.75rem;
-    z-index: 3;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    font-size: 1.15rem;
-    font-weight: 700;
-
-    padding: 0.8rem var(--gut);
-    background: linear-gradient(to right, var(--paper) 50%, var(--blue) 50%);
-    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 25%, transparent);
-
-    span + span {
-      padding-left: var(--half);
-      color: #fff;
-    }
-  }
   .sides,
   .turn {
     --half: clamp(1.5rem, 4vw, 4rem);
@@ -556,7 +543,8 @@
     }
   }
   .side-who {
-    display: none;
+    margin-right: 0.8rem;
+    font-weight: 700;
   }
   .by-client .side-text {
     grid-column: 2;
@@ -835,11 +823,19 @@
   .portal.on .portal-knob i {
     transform: translateX(2.2rem);
   }
+  .ways-lead {
+    text-wrap: balance;
+    margin-top: clamp(3.5rem, 6vw, 5.5rem);
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
   .ways-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 clamp(2rem, 4vw, 4rem);
-    margin-top: clamp(3.5rem, 6vw, 5.5rem);
+    margin-top: 1.6rem;
 
     > div {
       display: grid;
@@ -1656,9 +1652,6 @@
       background: none;
       border: 0;
     }
-    .sides-top {
-      display: none;
-    }
     .turn {
       grid-template-columns: minmax(0, 1fr);
       gap: 1.6rem;
@@ -1670,11 +1663,6 @@
     }
     .turn.by-client {
       background: var(--blue);
-    }
-    .side-who {
-      display: inline;
-      font-weight: 700;
-      margin-right: 0.8rem;
     }
     .by-client .side-text,
     .by-client .side-card,

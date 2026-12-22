@@ -88,7 +88,7 @@ const steps: {
     by: "client",
     date: "06.12, 09:20",
     title: "Плаща.",
-    text: "Натиска „Платих“, а ти потвърждаваш, че парите са дошли. Двамата виждате колко остава.",
+    text: "Парите идват директно при теб. Клиентът натиска „Платих“, ти потвърждаваш, а Pakto само го записва.",
     card: (
       <>
         <CardHead title="Плащания" tag="5 932 € от 8 474 €" />
@@ -134,10 +134,6 @@ function Line({
 export function ProcessSides() {
   return (
     <div className="sides">
-      <div className="sides-top" aria-hidden="true">
-        <span>Ти</span>
-        <span>Клиентът</span>
-      </div>
       <ol>
         {steps.map(({ by, date, title, text, card }) => (
           <li key={title} className={`turn by-${by}`}>

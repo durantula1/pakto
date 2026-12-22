@@ -12,6 +12,7 @@ import { LegalProblems } from "@/components/marketing/legal-problems";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
 import { Pricing } from "@/components/marketing/pricing";
 import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
+import { ACCOUNT_DELETION_GRACE_DAYS } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Pakto за адвокатски кантори",
@@ -37,12 +38,24 @@ const secrecy = [
     "Файловете не са публични",
     "Документ се отваря само от човек с достъп до делото. Препратеният линк не отваря нищо.",
   ],
+  [
+    "Връзката е защитена",
+    "Никой по пътя не може да прочете какво си пращате с клиента.",
+  ],
+  [
+    "Всяка нощ правим копие",
+    "Копието на делата и файловете е на отделно място, заключено с ключ, който имаме само ние.",
+  ],
+  [
+    "Данните са Ваши",
+    `Изтегляте цялото дело в един ZIP. Ако закриете кантората, данните се изтриват от приложението след ${ACCOUNT_DELETION_GRACE_DAYS} дни.`,
+  ],
 ] as const;
 
 const navLinks = [
   { href: "#vazmozhnosti", label: "Възможности" },
   { href: "#klientat", label: "Клиентът" },
-  { href: "#taina", label: "Тайна" },
+  { href: "#taina", label: "Сигурност" },
   { href: "#ceni", label: "Цени" },
   { href: "/faq", label: "Въпроси" },
 ];
@@ -131,7 +144,7 @@ export default function LawFirmsPage() {
                   <span className="from">
                     Адвокатски съвет <em>вчера</em>
                   </span>
-                  <b>Бюлетин, декември</b>
+                  <b>Бюлетин</b>
                 </li>
                 <li>
                   <span className="from">
@@ -156,7 +169,7 @@ export default function LawFirmsPage() {
                   </div>
                 </dl>
                 <p className="adv-email-subject">
-                  Срок: Отговор на исковата молба · четвъртък, 10 декември
+                  Срок: Отговор на исковата молба · утре
                 </p>
                 <div className="adv-email-body">
                   <span className="adv-email-kind">
@@ -166,7 +179,7 @@ export default function LawFirmsPage() {
                     <span>цял ден</span>
                     <div>
                       <b>Отговор на исковата молба</b>
-                      <small>четвъртък, 10 декември · т.д. 88/2026 · СГС</small>
+                      <small>утре · т.д. 88/2026 · СГС</small>
                     </div>
                   </div>
                   <span className="adv-email-link">Отвори в календара →</span>
@@ -295,8 +308,8 @@ export default function LawFirmsPage() {
             <div className="adv-final-copy">
               <h2>Сложете първия срок в календара още днес.</h2>
               <p>
-                Без банкова карта. Изберете „Адвокатска кантора“ при
-                регистрацията и Pakto се настройва за дела.
+                Без банкова карта. В последната стъпка на регистрацията
+                потвърждавате „Адвокатска кантора“ и Pakto се настройва за дела.
               </p>
               <div className="adv-final-ctas">
                 <LegalSignupLink className="btn">
@@ -317,8 +330,8 @@ export default function LawFirmsPage() {
               <div className="adv-card-date">
                 <b>14.12</b>
                 <span>
-                  понеделник
-                  <small>12.12 е събота, срокът се мести</small>
+                  работен ден
+                  <small>12.12 е почивен, срокът се мести</small>
                 </span>
               </div>
               <ul>

@@ -9,7 +9,7 @@ import { describeSender } from "@/modules/support/sender";
 export const metadata: Metadata = {
   title: "Връзка с нас",
   description:
-    "Съобщете за проблем, задайте въпрос или споделете идея с екипа на Pakto.",
+    "Съобщи за проблем, задай въпрос или сподели идея с екипа на Pakto.",
   // "?from=" only says which in-app page sent the visitor: one indexed address for all of them.
   alternates: { canonical: "/contact" },
 };
@@ -45,8 +45,14 @@ export default async function ContactPage({
               Връзка с нас
             </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Нещо не работи, имате въпрос или идея? Пишете ни. Отговаряме лично
-              на посочения имейл, обикновено до един работен ден.
+              Нещо не работи, имаш въпрос или идея? Пиши ни тук или направо на{" "}
+              <a
+                href="mailto:info@pakto.net"
+                className="font-semibold text-foreground underline underline-offset-4 hover:text-blue"
+              >
+                info@pakto.net
+              </a>
+              . Отговаряме лично, обикновено до един работен ден.
             </p>
           </div>
           <SupportForm knownEmail={sender.email} page={page} />

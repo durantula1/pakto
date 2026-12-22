@@ -309,6 +309,10 @@ export function HeroOffer({ children }: { children: ReactNode }) {
             </div>
           </Lean>
 
+          <p className="try-note">
+            Тук стига един клик. Истинският клиент пише и името си, и шестцифрен
+            код от имейла си.
+          </p>
           <ol className="try-log" aria-live="polite" aria-label="История">
             <li>
               <span>Версия 1 е изпратена и заключена</span>

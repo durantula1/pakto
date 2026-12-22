@@ -57,25 +57,30 @@ function hero([w, h]: [number, number]): Sheet[] {
   const random = randomizer(3);
   const size = phone ? 0.42 : 0.62;
   const s = phone ? w * 0.42 : h * 0.62;
-  const cx = phone ? 0 : -w * 0.12;
+  // On a wide screen the tick stands between the text and the offer, clear of the paragraph.
+  const cx = phone ? 0 : -w * 0.03;
+  const up = phone ? 0 : 0.18 * h;
   const tick = along(
     [
-      [cx - 1.5 * s, 0.05 * s],
-      [cx - 0.5 * s, -1.05 * s],
-      [cx + 1.55 * s, 1.3 * s],
+      [cx - (phone ? 1.5 : 1.1) * s, 0.05 * s + up],
+      [cx - (phone ? 0.5 : 0.3) * s, -1.05 * s + up],
+      [cx + 1.55 * s, 1.3 * s + up],
     ],
     n,
     0.62 * s,
   );
   return tick.map(({ x, y, angle }) => {
-    // Out of sight until the "да": it comes in from the left, the right or below.
+    // Out of sight until the "да". On a wide screen nothing crosses the paragraph on the left: the sheets
+    // come from the right, from above, or from below on the right.
     const z = -2 + random() * 4;
     const deep = (10 - z) / 10;
     const side = Math.floor(random() * 3);
     const [sx, sy] =
       side === 2
-        ? [random() * 2 - 1, -1.5 - random() * 0.6]
-        : [(side ? 1 : -1) * (1.35 + random() * 0.7), random() * 2.4 - 1.2];
+        ? [phone ? random() * 2 - 1 : 0.1 + random(), -1.5 - random() * 0.6]
+        : side === 0 && !phone
+          ? [random() * 1.6 - 0.6, 1.5 + random() * 0.6]
+          : [(side ? 1 : -1) * (1.35 + random() * 0.7), random() * 2.4 - 1.2];
     return {
       from: [sx * w * deep, sy * h * deep, z],
       to: [x, y, (random() - 0.5) * 0.7],
@@ -271,10 +276,11 @@ function saidAtlas(font: string) {
         } else line = line ? `${line} ${word}` : word;
       }
     }),
-    ...records.map(([label, value, one, two, paper, ink]) => (c: Paint) => {
+    ...records.map(([label, value, one, two, paper, ink], i) => (c: Paint) => {
       fill(c, paper);
-      write(c, label, 40, 84, 38, 500, ink);
+      write(c, `„${quotes[i][1]}“`, 38, 84, 34, 500, ink, -0.01);
       c.fillRect(0, 124, tileW, 3);
+      write(c, label, 40, 250, 42, 500, ink);
       write(c, value, 34, 400, 106, 700, ink, -0.05);
       write(c, one, 40, 590, 42, 500, ink);
       write(c, two, 40, 644, 42, 500, ink);

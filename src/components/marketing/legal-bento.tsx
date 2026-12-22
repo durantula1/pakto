@@ -28,7 +28,7 @@ export function LegalBento() {
           </p>
           <div className="lb-viz lb-wk" aria-hidden="true">
             <div>
-              <span className="lb-d">ПОН 07</span>
+              <span className="lb-d">ПОН</span>
               <span className="lb-e h">
                 <b>09:30 Заседание</b>гр.д. 1120 · СГС
               </span>
@@ -37,25 +37,25 @@ export function LegalBento() {
               </span>
             </div>
             <div>
-              <span className="lb-d on">ВТ 08 · днес</span>
+              <span className="lb-d on">ВТ</span>
               <span className="lb-e m">
                 <b>09:00 Среща</b>М. Колева
               </span>
               <span className="lb-e s">
-                <b>Срок днес</b>Отговор на иск
+                <b>Срок</b>Отговор на иск
               </span>
               <span className="lb-e h">
                 <b>14:00 Заседание</b>адм.д. 301
               </span>
             </div>
             <div>
-              <span className="lb-d">СР 09</span>
+              <span className="lb-d">СР</span>
               <span className="lb-e h">
                 <b>10:30 Заседание</b>т.д. 88 · СГС
               </span>
             </div>
             <div className="lb-x">
-              <span className="lb-d">ЧЕТ 10</span>
+              <span className="lb-d">ЧЕТ</span>
               <span className="lb-e s">
                 <b>Срок</b>Становище по СТЕ
               </span>
@@ -64,7 +64,7 @@ export function LegalBento() {
               </span>
             </div>
             <div className="lb-x">
-              <span className="lb-d">ПЕТ 11</span>
+              <span className="lb-d">ПЕТ</span>
               <span className="lb-e s">
                 <b>Срок</b>Въззивна жалба
               </span>
@@ -78,7 +78,7 @@ export function LegalBento() {
           </span>
           <h3>Денят Ви в 7:30.</h3>
           <div className="lb-viz lb-mail" aria-hidden="true">
-            <div className="lb-mh">Днес и утре · вторник, 8 декември</div>
+            <div className="lb-mh">Днес и утре</div>
             <div className="lb-row">
               <span className="mono">09:00</span>
               <span>Среща с М. Колева</span>
@@ -294,7 +294,7 @@ export function LegalBento() {
           <div className="lb-viz lb-dl" aria-hidden="true">
             <div>
               <span>Връчено</span>
-              <span>10.11.2026</span>
+              <span>10.11</span>
             </div>
             <div>
               <span>Срок</span>
@@ -302,7 +302,7 @@ export function LegalBento() {
             </div>
             <div className="res">
               <span>Изтича</span>
-              <span>10.12.2026</span>
+              <span>10.12</span>
             </div>
           </div>
         </div>
