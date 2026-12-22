@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { applyAuthHint, verifyAuthHint } from "@/lib/auth/session-hint";
 
@@ -165,12 +165,7 @@ export function ProjectsBoard() {
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<number | null>(0);
 
-  const tableRef = useRef<HTMLDivElement>(null);
-
   const pick = (id: Board["st"]) => {
-    tableRef.current
-      ?.closest("section")
-      ?.dispatchEvent(new CustomEvent("paper-kick"));
     const next = filter === id ? "all" : id;
     setFilter(next);
     setOpen(next === "all" ? 0 : board.findIndex((p) => p.st === next));
@@ -193,7 +188,7 @@ export function ProjectsBoard() {
           </span>
         ))}
       </p>
-      <div className="ptb" ref={tableRef} data-pick={filter}>
+      <div className="ptb">
         <div className="ph" aria-hidden="true">
           <span>Проект</span>
           <span>Клиент</span>
@@ -364,41 +359,8 @@ const hitOffers = [
 /** A supplier raises a price: which sent offers now earn less, and a new version of each with one button. */
 export function PriceRise() {
   const [ready, setReady] = useState<string[]>([]);
-  const [lost, setLost] = useState(2840);
-  const ref = useRef<HTMLDivElement>(null);
-
-  // The sum counts up while the offers fall (paper-scene.tsx says when).
-  useEffect(() => {
-    const section = ref.current?.closest("section");
-    if (!section) return;
-    let frame = 0;
-    const count = (event: Event) => {
-      cancelAnimationFrame(frame);
-      if (!(event as CustomEvent<boolean>).detail) return setLost(0);
-      const start = performance.now() + 700;
-      const tick = (now: number) => {
-        const p = Math.max(0, Math.min(1, (now - start) / 1900));
-        setLost(Math.round(2840 * p));
-        if (p < 1) frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-    };
-    section.addEventListener("paper-hit", count);
-    return () => {
-      cancelAnimationFrame(frame);
-      section.removeEventListener("paper-hit", count);
-    };
-  }, []);
-
-  const prepare = (name: string, index: number) => {
-    setReady((names) => [...names, name]);
-    ref.current
-      ?.closest("section")
-      ?.dispatchEvent(new CustomEvent("paper-raise", { detail: index }));
-  };
-
   return (
-    <div className="rise" ref={ref}>
+    <div className="rise">
       <div className="rise-prices">
         <h3>Нови цени от доставчика</h3>
         {prices.map(([name, from, to]) => (
@@ -411,15 +373,11 @@ export function PriceRise() {
         ))}
       </div>
       <div className="rise-sum">
-        <b className="num" aria-hidden="true">
-          {lost ? "−" : ""}
-          {String(lost).replace(/(\d)(\d{3})$/, "$1\u00a0$2")} €
-        </b>
-        <span className="sr-only">Минус 2 840 €, </span>
+        <b className="num">−2 840 €</b>
         <span>по-малко печалба в 7 изпратени оферти</span>
       </div>
       <div className="rise-offers" aria-live="polite">
-        {hitOffers.map(([name, loss], index) => (
+        {hitOffers.map(([name, loss]) => (
           <div className="rise-row" key={name}>
             <span>
               {name} <span className="num">{loss}</span>
@@ -430,7 +388,7 @@ export function PriceRise() {
               <button
                 type="button"
                 aria-label={`Нова версия, ${name}`}
-                onClick={() => prepare(name, index)}
+                onClick={() => setReady([...ready, name])}
               >
                 Нова версия
               </button>

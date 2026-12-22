@@ -50,9 +50,6 @@ export function PaperScene({
     let gone = false;
     let loading = false;
     let seen = false;
-    let kicked = false;
-    let wasHit = false;
-    const raised: number[] = [];
 
     const follow = () => {
       const scene = paper.current;
@@ -64,25 +61,6 @@ export function PaperScene({
         scene.scroll(Math.max(0, -box.top) / innerHeight);
       if (kind === "close")
         scene.progress(box.top < innerHeight * 0.55 ? 1 : 0);
-      if (kind === "projects")
-        scene.progress(
-          clamp(
-            (innerHeight * 0.75 - box.top) /
-              (innerHeight * (innerWidth < 768 ? 1.1 : 0.85)),
-          ) * (kicked ? 0.6 : 1),
-        );
-      if (kind === "prices") {
-        // It plays by itself, once the dominoes are well in view, and again on the next visit from above.
-        const { top, height } = canvas.getBoundingClientRect();
-        const middle =
-          height > innerHeight ? box.top + innerHeight * 0.5 : top + height / 2;
-        const hit = middle < innerHeight * 0.72;
-        scene.progress(hit ? 1 : 0, !hit);
-        if (hit !== wasHit) {
-          wasHit = hit;
-          section.dispatchEvent(new CustomEvent("paper-hit", { detail: hit }));
-        }
-      }
       if (kind === "said") {
         // It starts just before the section locks and ends just before it lets go: no scroll without a change.
         const p = clamp((innerHeight * 0.15 - box.top) / (travel * 0.92));
@@ -99,21 +77,6 @@ export function PaperScene({
         );
       }
     };
-    // From the page to the scene: "paper-kick" throws the sheets up, "paper-raise" puts an offer back up.
-    const kick = () => {
-      kicked = true;
-      follow();
-      setTimeout(() => {
-        kicked = false;
-        follow();
-      }, 420);
-    };
-    const raise = (event: Event) => {
-      raised.push((event as CustomEvent<number>).detail);
-      raised.forEach((slot) => paper.current?.raise(slot));
-    };
-    section.addEventListener("paper-kick", kick);
-    section.addEventListener("paper-raise", raise);
     const point = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || !seen) return;
       const box = canvas.getBoundingClientRect();
@@ -136,7 +99,6 @@ export function PaperScene({
         if (kind === "hero") scene.progress(gathered.current ? 1 : 0, true);
         if (kind === "law-hero") scene.progress(1, true);
         if (kind === "law-hero") scene.progress(0);
-        raised.forEach((slot) => scene.raise(slot));
         follow();
         scene.run(seen && !document.hidden);
         canvas.classList.add("in");
@@ -162,8 +124,6 @@ export function PaperScene({
       gone = true;
       near.disconnect();
       inView.disconnect();
-      section.removeEventListener("paper-kick", kick);
-      section.removeEventListener("paper-raise", raise);
       removeEventListener("scroll", follow);
       removeEventListener("pointermove", point);
       document.removeEventListener("visibilitychange", visibility);

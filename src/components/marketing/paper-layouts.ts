@@ -10,12 +10,10 @@ import {
 /*
  * The paper scenes of the marketing pages: what the sheets look like, where they float and what they form.
  * hero: blue and white sheets that gather into a tick; said: four messages that turn over into what Pakto has
- * on record; close: sheets that spell "да"; projects: loose sheets that end under the projects table;
- * prices: seven sent offers standing like dominoes and the new price that knocks them over; law-hero and law-days: the leaves of a tear-off calendar.
+ * on record; close: sheets that spell "да"; law-hero and law-days: the leaves of a tear-off calendar.
  */
 
-export type SceneKind =
-  "hero" | "said" | "close" | "projects" | "prices" | "law-hero" | "law-days";
+export type SceneKind = "hero" | "said" | "close" | "law-hero" | "law-days";
 
 type Rgb = [number, number, number];
 const rgb = (hex: string): Rgb =>
@@ -176,88 +174,6 @@ function said([w, h]: [number, number]): Sheet[] {
     };
   });
   return [...notes, ...rest];
-}
-
-/** Loose sheets in the status colours from every side; they end under the table, as the rows land on it. */
-function projects([w, h]: [number, number]): Sheet[] {
-  const phone = w < h;
-  const random = randomizer(31);
-  const colors = [
-    "#1d36ff",
-    "#0b7a42",
-    "#c2371f",
-    "#1d36ff",
-    "#ffffff",
-    "#ffffff",
-    "#d9ddff",
-  ].map(rgb);
-  return Array.from({ length: phone ? 60 : 96 }, () => {
-    const z = -5 + random() * 7;
-    const deep = (10 - z) / 10;
-    const color = pick(colors, random());
-    return {
-      from: [
-        (random() * 2.6 - 1.3) * w * deep,
-        (random() * 2.4 - 1.2) * h * deep,
-        z,
-      ],
-      to: [
-        (random() * 1.5 - 0.75) * w,
-        phone ? (0.1 - random() * 0.8) * h : (-0.05 - random() * 0.36) * h,
-        -0.6 - random(),
-      ],
-      turn: [0, 0, 0],
-      tumble: 1,
-      size: (phone ? 0.34 : 0.72) * (0.7 + random() * 0.7),
-      color,
-      colorTo: color,
-      tile: -1,
-      delay: random(),
-      swirl: 0.7,
-    };
-  });
-}
-
-/** The seven sent offers of the example; together they lose 2 840 €. The first two have a button on the page. */
-const hits = [
-  ["0142", "−231 €"],
-  ["0139", "−462 €"],
-  ["0136", "−518 €"],
-  ["0134", "−390 €"],
-  ["0129", "−447 €"],
-  ["0127", "−352 €"],
-  ["0125", "−440 €"],
-];
-
-const domino = { size: 2.9, gap: 1.75 };
-
-function prices(): Sheet[] {
-  const { size, gap } = domino;
-  const row = hits.map((_, i): Sheet => ({
-    from: [0, 0, (2 - i) * gap],
-    to: [0, 0, (2 - i) * gap],
-    turn: [0, 0, 0],
-    tumble: 0,
-    size,
-    color: white[0],
-    colorTo: white[0],
-    tile: i * 3,
-    fall: { angle: 1.4, slot: i },
-    delay: 0.3 + (i / 6) * 0.7,
-  }));
-  const price: Sheet = {
-    from: [-3, 7, 9],
-    to: [0.25, -size * 0.46, 2.85 * gap],
-    turn: [-1.5, 0, 0.12],
-    tumble: 1,
-    size: size * 0.86,
-    color: rgb("#c2371f"),
-    colorTo: rgb("#c2371f"),
-    tile: 21,
-    delay: 0,
-    swirl: 0,
-  };
-  return [...row, price];
 }
 
 /** From the day the act is served to the last day of the one-month term, the example used across the page. */
@@ -489,39 +405,6 @@ function saidAtlas(font: string) {
   ]);
 }
 
-function pricesAtlas(font: string, scale: number) {
-  const write = writer(font);
-  const offer =
-    (number: string, value: string, note: string, paper: string, ink: string) =>
-    (c: Paint) => {
-      fill(c, paper);
-      write(c, `Оферта ${number}`, 36, 84, 50, 600, ink);
-      c.fillRect(0, 122, tileW, 4);
-      write(c, value, 32, 250, 100, 700, ink, -0.055);
-      write(c, note, 36, 340, 42, 500, ink);
-      c.globalAlpha = 0.28;
-      for (let i = 0; i < 5; i++) {
-        c.fillRect(36, 430 + i * 50, 170 + ((i * 83) % 130), 12);
-        c.fillRect(tileW - 116, 430 + i * 50, 80, 12);
-      }
-      c.globalAlpha = 1;
-    };
-  return drawAtlas(8, scale, [
-    ...hits.flatMap(([number, loss]) => [
-      offer(number, "Изпратена", "", "#ffffff", "#0b0b0b"),
-      offer(number, loss, "по-малко печалба", "#c2371f", "#ffffff"),
-      offer(number, "Версия 2", "готова за преглед", "#0b7a42", "#ffffff"),
-    ]),
-    (c) => {
-      fill(c, "#c2371f");
-      write(c, "Нова цена", 36, 90, 50, 600, "#ffffff");
-      c.fillRect(0, 128, tileW, 4);
-      write(c, "689 €", 28, 370, 180, 700, "#ffffff", -0.06);
-      write(c, "Беше 612 €", 36, 640, 50, 500, "#ffffff");
-    },
-  ]);
-}
-
 function calendarAtlas(font: string, scale: number) {
   const write = writer(font);
   return drawAtlas(
@@ -596,34 +479,6 @@ export async function mountScene(
           quiet: (narrow) => (narrow ? [1.3, 0.72] : [1.3, 0.76]),
         },
         0.075,
-        "#0b0b0b",
-      );
-    case "projects":
-      return start(
-        {
-          layout: projects,
-          stagger: 0.8,
-          follow: 5,
-          quiet: (narrow) => (narrow ? [1.3, 0.72] : [0.55, 0.6]),
-        },
-        0.05,
-        "#f1f0eb",
-      );
-    case "prices":
-      return start(
-        {
-          layout: prices,
-          atlas: await pricesAtlas(font, phone ? 0.6 : 0.8),
-          stagger: 3.2,
-          follow: 1,
-          speed: 0.36,
-          // The narrower the canvas, the further away, so the whole row fits.
-          view: ([w]) => ({
-            turn: [0.42, -0.62, 0],
-            shift: [-0.15, 0.4, -4 - Math.max(0, 3.1 - w) * 5.5],
-          }),
-        },
-        0.032,
         "#0b0b0b",
       );
     case "law-hero":
