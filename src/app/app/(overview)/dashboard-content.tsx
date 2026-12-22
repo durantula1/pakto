@@ -16,6 +16,9 @@ import { formatAmount } from "@/lib/money";
 import { listStages } from "@/modules/work/queries";
 import { CostAlertsCard } from "@/components/catalog/cost-alerts-card";
 import { listCostAlerts } from "@/modules/catalog/costs";
+import { sofiaToday } from "@/modules/finance/queries";
+import { listReceivables } from "@/modules/finance/receivables";
+import { formatCents } from "@/modules/projects/state";
 import { currencySymbol } from "@/lib/money";
 
 const statsClassName = "grid grid-cols-2 gap-3 xl:grid-cols-4";
@@ -60,19 +63,26 @@ const columns: DataTableColumn[] = [
 ];
 
 export async function DashboardContent({ context }: { context: TenantContext }) {
-  const [counts, changes, stages, costAlerts] = await Promise.all([
+  const [counts, changes, stages, costAlerts, receivables] = await Promise.all([
     getDashboardStats(context),
     listChangeOrders({ context, limit: recentLimit }),
     listStages({ context, range: "attention", limit: stageLimit }),
     // A failure here must not take the whole dashboard down.
     listCostAlerts(context).catch((cause) => { console.error("[cost-alerts]", cause); return []; }),
+    context.features.finance && can(context, "finance.view") ? listReceivables(context).catch((cause) => { console.error("[receivables]", cause); return []; }) : [],
   ]);
   const hints: Partial<Record<(typeof stats)[number]["key"], string>> = {
     awaitingDecision: counts.waitingClients ? `от ${counts.waitingClients} ${counts.waitingClients === 1 ? "клиент" : "клиента"}` : undefined,
     overdueMilestones: counts.dueSoonMilestones ? `${counts.overdueMilestones ? "още " : ""}${counts.dueSoonMilestones} в следващите ${counts.stageWarningDays} дни` : undefined,
   };
+  const today = sofiaToday();
+  const latePayments = receivables.filter((row) => row.dueOn < today);
   return <>
     <CostAlertsCard alerts={costAlerts} />
+    {latePayments.length ? <Link href="/app/finance/expected" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border border-late bg-late-tint px-4 py-3 text-sm hover:underline">
+      <span className="font-semibold text-late">{latePayments.length === 1 ? "1 просрочена вноска" : `${latePayments.length} просрочени вноски`} за {formatCents(latePayments.filter((row) => row.currency === "EUR").reduce((sum, row) => sum + row.remainingMinor, 0n), "EUR")}</span>
+      <span className="font-medium">Кой ти дължи →</span>
+    </Link> : null}
     <div className={statsClassName}>
       {/* Every card reserves its hint line, so the row keeps one height whichever cards have a hint. */}
       {stats.map(({ key, label, icon: Icon, href }) => <StatCard key={key} size="xl" label={label} value={counts[key]} icon={<Icon className="size-5" />} href={href}

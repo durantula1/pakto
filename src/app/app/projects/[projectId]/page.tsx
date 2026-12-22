@@ -276,6 +276,9 @@ export default async function ProjectPage({
     confirmedOn: item.clientConfirmedAt
       ? dateWithTime.format(item.clientConfirmedAt)
       : null,
+    remindedOn: item.clientRemindedAt
+      ? dateOnly.format(item.clientRemindedAt)
+      : null,
   }));
   const isOwner = member.role === "owner";
   const today = sofiaTodayIso();

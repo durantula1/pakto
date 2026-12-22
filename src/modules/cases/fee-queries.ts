@@ -22,6 +22,7 @@ export type FeeRow = {
   dueOn: string;
   requested: boolean;
   confirmedAt: Date | null;
+  remindedAt: Date | null;
 };
 
 /** Every fee of the law firm's cases the caller can see: unpaid first, then by date. */
@@ -39,6 +40,7 @@ export async function listFees(context: TenantContext): Promise<FeeRow[]> {
       dueOn: paymentInstallments.dueOn,
       requestedAt: paymentInstallments.confirmationRequestedAt,
       confirmedAt: paymentInstallments.clientConfirmedAt,
+      remindedAt: paymentInstallments.clientRemindedAt,
     })
     .from(paymentInstallments)
     .innerJoin(
@@ -73,5 +75,6 @@ export async function listFees(context: TenantContext): Promise<FeeRow[]> {
     dueOn: row.dueOn,
     requested: Boolean(row.requestedAt),
     confirmedAt: row.confirmedAt,
+    remindedAt: row.remindedAt,
   }));
 }

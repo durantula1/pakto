@@ -26,6 +26,7 @@ import {
   updateStageWarningAction,
   updateWorkModesAction,
 } from "@/modules/organizations/actions";
+import { updatePaymentReminderAction } from "@/modules/finance/actions";
 import { stageWarningChoices } from "@/modules/work/labels";
 import { getOrganizationSettings } from "@/modules/organizations/queries";
 import { orForbidden } from "@/lib/authz/page-access";
@@ -56,6 +57,40 @@ export default async function OrganizationSettingsPage({
     { value: "on", label: "Включен" },
     { value: "off", label: "Изключен" },
   ];
+
+  // Payments are a module; without it, or without a portal, there is nothing to remind of.
+  const paymentReminder =
+    organization.financeEnabled && organization.portalMode !== "off" ? (
+      <SettingsRow
+        label={
+          legal ? "Напомняне за неплатен хонорар" : "Напомняне за неплатена вноска"
+        }
+        description={
+          legal
+            ? "Клиентът получава едно писмо, ако хонорар, който вече е видял, не е платен до избрания ден след датата му."
+            : "Клиентът получава едно писмо, ако вноската не е платена до избрания ден след срока ѝ. Не се праща, ако клиентът е отбелязал, че е платил."
+        }
+      >
+        <AutoSaveForm
+          action={updatePaymentReminderAction}
+          className="flex w-full flex-wrap items-center gap-2"
+        >
+          <AutoSaveSelect
+            label="Напомняне за плащане"
+            name="days"
+            value={String(organization.clientPaymentReminderDays)}
+            options={[
+              { value: "0", label: "Изключено" },
+              { value: "1", label: "След 1 ден" },
+              { value: "3", label: "След 3 дни" },
+              { value: "7", label: "След 7 дни" },
+              { value: "14", label: "След 14 дни" },
+            ]}
+          />
+          <AutoSaveStatus />
+        </AutoSaveForm>
+      </SettingsRow>
+    ) : null;
 
   // Each row saves on its own, so a typo in one field never blocks another.
   return (
@@ -421,6 +456,14 @@ export default async function OrganizationSettingsPage({
               остават и се връщат, щом го включиш отново.
             </p>
           </SettingsGroup>
+          {legal && paymentReminder ? (
+            <SettingsGroup
+              title="Автоматични писма към клиента"
+              description="Пращат се сутрин, само по активни дела."
+            >
+              {paymentReminder}
+            </SettingsGroup>
+          ) : null}
         </TabsContent>
         {legal ? null : (
           <TabsContent id="deadlines" className="flex flex-col gap-7 pt-4">
@@ -523,6 +566,7 @@ export default async function OrganizationSettingsPage({
                   <AutoSaveStatus />
                 </SettingsRow>
               </AutoSaveForm>
+              {paymentReminder}
             </SettingsGroup>
           </TabsContent>
         )}

@@ -1,4 +1,4 @@
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 /**
  * Reads the first sheet of an .xlsx file or a .csv file into rows of text, in the browser. Enough for
@@ -149,4 +149,74 @@ export function readXlsx(bytes: Uint8Array): string[][] {
     rows.push(row);
   }
   return rows;
+}
+
+export type SheetCell = string | number | { date: string } | null;
+
+function columnName(index: number) {
+  let name = "";
+  for (let rest = index + 1; rest > 0; rest = Math.floor((rest - 1) / 26))
+    name = String.fromCharCode(65 + ((rest - 1) % 26)) + name;
+  return name;
+}
+
+const escapeXml = (text: string) =>
+  text
+    // Control characters are not allowed in XML at all; one would make Excel refuse the file.
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/**
+ * A one-sheet .xlsx: a bold frozen header with filters, real dates (YYYY-MM-DD in `{ date }`) and numbers with
+ * two decimals, so they add up in Excel. Text is written as text, so a value that starts with "=" stays a value.
+ */
+export function writeXlsx(
+  sheetName: string,
+  columns: { header: string; width: number }[],
+  rows: SheetCell[][],
+): Uint8Array {
+  const cell = (value: SheetCell, column: number, row: number, style = 0) => {
+    const reference = `${columnName(column)}${row}`;
+    if (value === null || value === "") return "";
+    if (typeof value === "number")
+      return `<c r="${reference}" s="2"><v>${value}</v></c>`;
+    if (typeof value === "object") {
+      // Excel counts days from 30.12.1899.
+      const serial =
+        (Date.parse(`${value.date}T00:00:00Z`) - Date.UTC(1899, 11, 30)) /
+        86_400_000;
+      return `<c r="${reference}" s="3"><v>${serial}</v></c>`;
+    }
+    return `<c r="${reference}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(value)}</t></is></c>`;
+  };
+  const line = (values: SheetCell[], row: number, style = 0) =>
+    `<row r="${row}">${values.map((value, column) => cell(value, column, row, style)).join("")}</row>`;
+  const head = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
+  const main = `xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"`;
+  const relationships = `xmlns="http://schemas.openxmlformats.org/package/2006/relationships"`;
+  const office =
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const type = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  const last = `${columnName(columns.length - 1)}${rows.length + 1}`;
+  const files: Record<string, string> = {
+    "[Content_Types].xml": `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}.styles+xml"/></Types>`,
+    "_rels/.rels": `${head}<Relationships ${relationships}><Relationship Id="rId1" Type="${office}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `${head}<workbook ${main} xmlns:r="${office}"><sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `${head}<Relationships ${relationships}><Relationship Id="rId1" Type="${office}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${office}/styles" Target="styles.xml"/></Relationships>`,
+    // Styles by index: 0 text, 1 header, 2 money, 3 date.
+    "xl/styles.xml": `${head}<styleSheet ${main}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="4" applyNumberFormat="1"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>`,
+    "xl/worksheets/sheet1.xml": `${head}<worksheet ${main}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${columns.map(({ width }, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("")}</cols><sheetData>${line(
+      columns.map(({ header }) => header),
+      1,
+      1,
+    )}${rows.map((row, index) => line(row, index + 2)).join("")}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`,
+  };
+  return zipSync(
+    Object.fromEntries(
+      Object.entries(files).map(([name, text]) => [name, strToU8(text)]),
+    ),
+  );
 }
