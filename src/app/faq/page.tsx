@@ -74,8 +74,11 @@ export default function FaqPage() {
                 aria-labelledby={`${section.id}-title`}
                 className="scroll-mt-28"
               >
-                <h2 id={`${section.id}-title`} className="lbl mb-2 text-blue">
-                  {section.title.toUpperCase()}
+                <h2
+                  id={`${section.id}-title`}
+                  className="mb-4 text-3xl font-bold tracking-[-0.04em]"
+                >
+                  {section.title}
                 </h2>
                 <div className="border-t border-ink">
                   {section.questions.map(({ q, a }) => (

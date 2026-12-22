@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { CookieSettingsButton } from "@/components/marketing/cookie-consent";
+import { MobileMenu } from "@/components/marketing/mobile-menu";
 import { LEGAL_DOCUMENTS } from "@/lib/legal";
 import { productDefinition } from "@/lib/seo/site";
 
@@ -60,6 +61,17 @@ export function SiteNav({
               Започни безплатно
             </Link>
           )}
+          <MobileMenu
+            links={
+              links.length > 0
+                ? links
+                : [
+                    { href: "/", label: "Начало" },
+                    { href: "/faq", label: "Въпроси" },
+                    { href: "/advokati", label: "За адвокати" },
+                  ]
+            }
+          />
         </div>
       </div>
     </header>

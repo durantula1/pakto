@@ -479,6 +479,10 @@
     .trades li:hover::before {
       transform: none;
     }
+    /* Green on blue is unreadable, so the price under the pointer is always filled. */
+    .trades li:hover b {
+      animation: none;
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     .hero2 .lean {

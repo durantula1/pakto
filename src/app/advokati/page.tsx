@@ -24,27 +24,22 @@ export const metadata: Metadata = {
  * The landing page for law firms (plan 01.12.2026, mockup legal/src/advokati.html). It speaks to the
  * reader as "Вие" and names only what the product does today.
  */
-const secrecy: [string, string, string][] = [
+const secrecy = [
   [
-    "01",
     "Колегите виждат само своите дела",
     "Всеки адвокат и сътрудник вижда делата, до които сте му дали достъп.",
   ],
   [
-    "02",
     "Клиентът вижда само своето дело",
     "И само това, което сте му споделили. Линкът е личен и можете да го спрете по всяко време.",
   ],
   [
-    "03",
     "Файловете не са публични",
     "Документ се отваря само от човек с достъп до делото. Препратеният линк не отваря нищо.",
   ],
-];
+] as const;
 
 const navLinks = [
-  { href: "/", label: "Начало" },
-  { href: "#problem", label: "Проблемът" },
   { href: "#vazmozhnosti", label: "Възможности" },
   { href: "#klientat", label: "Клиентът" },
   { href: "#taina", label: "Тайна" },
@@ -52,38 +47,9 @@ const navLinks = [
   { href: "/faq", label: "Въпроси" },
 ];
 
-function Rows({
-  rows,
-  label,
-}: {
-  rows: [string, string, string][];
-  label: string;
-}) {
+function Head({ title, text }: { title: string; text: string }) {
   return (
-    <div className="bl rows-list" role="list" aria-label={label}>
-      {rows.map(([key, title, text]) => (
-        <div className="br blue" role="listitem" key={title}>
-          <span className="k">{key}</span>
-          <h3>{title}</h3>
-          <p className="d">{text}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Head({
-  num,
-  title,
-  text,
-}: {
-  num: string;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="g12 sh">
-      <div className="num lbl">{num}</div>
+    <div className="law-head pad">
       <h2>{title}</h2>
       <p>{text}</p>
     </div>
@@ -94,7 +60,7 @@ export default function LawFirmsPage() {
   return (
     <>
       <AuthHint />
-      <main className="ys">
+      <main className="ys law">
         <SiteNav
           links={navLinks}
           signup={
@@ -106,13 +72,7 @@ export default function LawFirmsPage() {
 
         <section className="adv-hero pad">
           <div className="adv-hero-copy">
-            <span className="lbl adv-kicker">
-              <i aria-hidden="true" /> Pakto за адвокатски кантори
-            </span>
-            <h1>
-              Пропуснат срок не се поправя. Pakto Ви напомня{" "}
-              <span className="adv-blue">преди него.</span>
-            </h1>
+            <h1>Пропуснат срок не се поправя. Pakto Ви напомня преди него.</h1>
             <p>
               Заседанията, сроковете и документите на кантората, подредени по
               дела. Pakto праща имейл на отговорника седмица и ден преди всеки
@@ -226,7 +186,6 @@ export default function LawFirmsPage() {
 
         <section id="problem" className="sec tight lp">
           <Head
-            num="01 / Проблемът"
             title="Един обикновен ден в кантората."
             text="Тефтерът, пощата и паметта вършат работа, докато делата са малко. Ето три момента и как изглеждат в Pakto."
           />
@@ -237,7 +196,6 @@ export default function LawFirmsPage() {
 
         <section id="klientat" className="sec">
           <Head
-            num="03 / Клиентът"
             title="Клиентът знае какво става. И не Ви звъни."
             text="Получава личен линк по имейл. Без регистрация и без парола вижда своето дело, документите и хонорара, които сте му изпратили."
           />
@@ -276,7 +234,6 @@ export default function LawFirmsPage() {
             </div>
             <ol className="adv-client-list">
               <li>
-                <span>01</span>
                 <div>
                   <h3>Вижда делото си</h3>
                   <p>
@@ -286,7 +243,6 @@ export default function LawFirmsPage() {
                 </div>
               </li>
               <li>
-                <span>02</span>
                 <div>
                   <h3>Потвърждава хонорара</h3>
                   <p>
@@ -296,7 +252,6 @@ export default function LawFirmsPage() {
                 </div>
               </li>
               <li>
-                <span>03</span>
                 <div>
                   <h3>Праща документи сам</h3>
                   <p>
@@ -306,7 +261,6 @@ export default function LawFirmsPage() {
                 </div>
               </li>
               <li>
-                <span>04</span>
                 <div>
                   <h3>Не пропуска срещата</h3>
                   <p>
@@ -319,25 +273,27 @@ export default function LawFirmsPage() {
           </div>
         </section>
 
-        <section id="taina" className="sec">
-          <Head
-            num="04 / Тайна"
-            title="Делата на кантората са само Ваши."
-            text="Нищо не излиза извън кантората, докато не решите да го споделите."
-          />
-          <Rows rows={secrecy} label="Данни" />
+        <section id="taina" className="law-secrecy pad">
+          <h2>Делата на кантората са само Ваши.</h2>
+          <p>
+            Нищо не излиза извън кантората, докато не решите да го споделите.
+          </p>
+          <ul>
+            {secrecy.map(([title, text]) => (
+              <li key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <Pricing num="05 / Цени" legal />
+        <Pricing num="" legal />
 
         <section id="beta" className="final adv-final">
           <div className="adv-final-in">
             <div className="adv-final-copy">
-              <span className="lbl">Бета · безплатно</span>
-              <h2>
-                Сложете първия срок в календара още днес
-                <span className="opacity-50">.</span>
-              </h2>
+              <h2>Сложете първия срок в календара още днес.</h2>
               <p>
                 Без банкова карта. Изберете „Адвокатска кантора“ при
                 регистрацията и Pakto се настройва за дела.

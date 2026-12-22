@@ -9,12 +9,8 @@ import { ArrowRight } from "lucide-react";
 export function LegalBento() {
   return (
     <section id="vazmozhnosti" className="sec lb">
-      <div className="g12 sh">
-        <div className="num lbl">02 / Възможности</div>
-        <h2>
-          Делата, сроковете, клиентите.{" "}
-          <span className="lb-blue">В едно приложение.</span>
-        </h2>
+      <div className="law-head pad">
+        <h2>Дела, срокове и клиенти в едно приложение.</h2>
         <p>
           Календар с напомняния, дела от ЕПЕП, досие с файлове, хонорари и личен
           линк за клиента.
@@ -23,7 +19,7 @@ export function LegalBento() {
       <div className="lb-grid">
         <div className="lb-t lb-white lb-c7 lb-r2">
           <span className="lb-n">
-            <span>01 · Календар</span>
+            <span>Календар</span>
             <span>Седмица · Месец</span>
           </span>
           <h3>Седмицата на кантората с един поглед.</h3>
@@ -77,7 +73,7 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-blue-t lb-c5">
           <span className="lb-n">
-            <span>02 · Сутрешен имейл</span>
+            <span>Сутрешен имейл</span>
             <span>по желание</span>
           </span>
           <h3>Денят Ви в 7:30.</h3>
@@ -99,7 +95,7 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-c5">
           <span className="lb-n">
-            <span>03 · Напомняния</span>
+            <span>Напомняния</span>
             <span>по имейл</span>
           </span>
           <h3>Имейл преди всеки срок и заседание.</h3>
@@ -125,7 +121,7 @@ export function LegalBento() {
 
         <div className="lb-t lb-c5">
           <span className="lb-n">
-            <span>04 · Производства</span>
+            <span>Производства</span>
             <span>едно дело, много номера</span>
           </span>
           <h3>От районния съд до ВКС. В едно дело.</h3>
@@ -154,7 +150,7 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-white lb-c4">
           <span className="lb-n">
-            <span>05 · Хранилище</span>
+            <span>Хранилище</span>
             <span>файлове по дело</span>
           </span>
           <h3>Документите са в делото, не в пощата.</h3>
@@ -180,7 +176,7 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-c3">
           <span className="lb-n">
-            <span>06 · Свързване</span>
+            <span>Свързване</span>
           </span>
           <h3>Заседанията и в телефона Ви.</h3>
           <p>Свързвате Google, Apple или Outlook. Промените идват до час.</p>
@@ -193,7 +189,7 @@ export function LegalBento() {
 
         <div className="lb-t lb-ink lb-c4">
           <span className="lb-n">
-            <span>07 · Клиентски портал</span>
+            <span>Клиентски портал</span>
             <span>без регистрация</span>
           </span>
           <h3>Клиентът проверява сам, вместо да звъни.</h3>
@@ -217,7 +213,7 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-white lb-c4">
           <span className="lb-n">
-            <span>08 · Хонорари</span>
+            <span>Хонорари</span>
             <span>потвърдени от клиента</span>
           </span>
           <h3>Клиентът потвърждава хонорара с едно натискане.</h3>
@@ -235,7 +231,7 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-c4">
           <span className="lb-n">
-            <span>09 · ЕПЕП</span>
+            <span>ЕПЕП</span>
             <span>публична справка</span>
           </span>
           <h3>Делото се зарежда от ЕПЕП.</h3>
@@ -261,7 +257,7 @@ export function LegalBento() {
 
         <div className="lb-t lb-c8">
           <span className="lb-n">
-            <span>10 · Страни</span>
+            <span>Страни</span>
             <span>по ЕИК</span>
           </span>
           <h3>Насрещната страна е под око.</h3>
@@ -287,7 +283,7 @@ export function LegalBento() {
         </div>
         <div className="lb-t lb-white lb-c4">
           <span className="lb-n">
-            <span>11 · Изчисли срок</span>
+            <span>Изчисли срок</span>
             <span>с почивните дни</span>
           </span>
           <h3>Последният ден, сметнат вместо Вас.</h3>
@@ -321,7 +317,6 @@ export function LegalTeaser() {
     <section id="advokati" className="pad lt">
       <div className="lt-box">
         <div>
-          <span className="lbl">За адвокати</span>
           <h2>
             Адвокат ли си? <span className="lb-blue">Pakto води и дела.</span>
           </h2>
