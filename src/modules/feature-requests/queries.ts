@@ -164,7 +164,7 @@ export async function getOrganizationRequest(
   };
 }
 
-/** The company's requests released in the last week, for the "Готово е" card on the dashboard. */
+/** The company's requests released in the last week and not opened yet, for the "Готово е" card on the dashboard. */
 export async function recentReleasesForOrganization(context: TenantContext) {
   const rows = await getDatabase()
     .select({
@@ -178,6 +178,8 @@ export async function recentReleasesForOrganization(context: TenantContext) {
         eq(featureRequests.organizationId, context.organizationId),
         eq(featureRequests.status, "released"),
         gt(featureRequests.releasedAt, sql`now() - interval '7 days'`),
+        // Opening the request (markRequestSeen) dismisses the card.
+        sql`${featureRequests.updatedAt} > ${featureRequests.seenAt}`,
       ),
     )
     .orderBy(desc(featureRequests.releasedAt))
