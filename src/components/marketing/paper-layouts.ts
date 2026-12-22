@@ -102,11 +102,11 @@ function hero([w, h]: [number, number]): Sheet[] {
 function said([w, h]: [number, number]): Sheet[] {
   const phone = w < h;
   const size = phone
-    ? Math.min(h * 0.5, w * 1.15)
+    ? Math.min(h * 0.46, w * 1.1)
     : Math.min(h * 0.98, w * 0.58);
   const width = size * 0.72;
   const cols = phone ? 2 : 4;
-  const middle = phone ? -0.3 * h : -0.33 * h;
+  const middle = phone ? -0.41 * h : -0.33 * h;
   const spot = (i: number): [number, number] => [
     ((i % cols) - (cols - 1) / 2) * width,
     middle + (phone ? (0.5 - Math.floor(i / 2)) * size : 0),
@@ -191,18 +191,18 @@ function lawDays([w, h]: [number, number], days: Leaf[]): Sheet[] {
 }
 
 const quotes = [
-  ["Viber, Мария", "Нали се разбрахме?", "#ffffff", "#0b0b0b"],
-  ["SMS, 19:40", "Не помня такава цена.", "#1d36ff", "#ffffff"],
+  ["SMS, 19:40", "Не помня такава цена.", "#ffffff", "#0b0b0b"],
+  ["Пропуснато обаждане", "Кога ще е готово?", "#1d36ff", "#ffffff"],
   ["Имейл", "Това не беше в офертата.", "#ffffff", "#0b0b0b"],
-  ["Пропуснато обаждане", "Кога ще е готово?", "#e3e7ff", "#0b0b0b"],
+  ["Viber, Мария", "Мислех, че съм ти платил.", "#e3e7ff", "#0b0b0b"],
 ];
 
 /** What Pakto has on the back of each message, in the same order as the quotes. */
 const records = [
-  ["Оферта", "Версия 2", "Одобрена на", "20.11 в 14:32", "#0b7a42", "#ffffff"],
-  ["Цена", "8 474 €", "Изпратена", "и заключена", "#ffffff", "#0b0b0b"],
-  ["Промяна 3", "+540 €", "Одобрена", "от клиента", "#0b7a42", "#ffffff"],
+  ["Цена", "8 474 €", "Одобрена на", "20.11 в 14:32", "#0b7a42", "#ffffff"],
   ["Срок", "12.12", "Етап 2 от 3", "", "#ffffff", "#0b0b0b"],
+  ["Промяна 3", "+540 €", "Одобрена", "от клиента", "#0b7a42", "#ffffff"],
+  ["Остават", "2 542 €", "Платени", "5 932 € от 8 474 €", "#ffffff", "#0b0b0b"],
 ];
 
 const [tileW, tileH] = [512, 704];

@@ -65,7 +65,7 @@ export function PaperScene({
         // It starts just before the section locks and ends just before it lets go: no scroll without a change.
         const p = clamp((innerHeight * 0.15 - box.top) / (travel * 0.92));
         scene.progress(p);
-        section.toggleAttribute("data-filed", p > 0.8);
+        section.toggleAttribute("data-filed", p > 0.5);
       }
       if (kind === "law-days") {
         // Leaf N starts to leave at day N and is gone two days later; the last one stays.
