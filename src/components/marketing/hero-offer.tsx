@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { clock, setDecision } from "./decision-store";
+import { Lean, PaperScene } from "./paper-scene";
 
 /*
  * The hero of the home page: the visitor plays the client on a sample offer. Asking for a change brings
@@ -194,8 +195,9 @@ export function HeroOffer({ children }: { children: ReactNode }) {
   };
 
   return (
-    <header ref={heroRef} className={yes ? "hero2 yes" : "hero2"}>
+    <header ref={heroRef} data-scene className={yes ? "hero2 yes" : "hero2"}>
       <div className="hero2-flood" aria-hidden="true" />
+      <PaperScene kind="hero" on={yes} />
       <div className="hero2-in">
         <div className="hero2-copy">
           <h1>
@@ -230,80 +232,82 @@ export function HeroOffer({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="sheet" data-step={step}>
-            <div className="sheet-head">
-              <span>
-                {sample.firm}, оферта {sample.number}
-              </span>
-              <span className="sheet-v" key={version}>
-                Версия {version + 1}
-              </span>
-            </div>
-            <div className="sheet-title">
-              <h2>{sample.project}</h2>
-              <p>
-                За {sample.client}, срок {offer.term}
-              </p>
-            </div>
-            <ul className="sheet-rows">
-              {offer.rows.map((row) => (
-                <li
-                  key={`${picked}-${row.name}`}
-                  className={row.added || row.was ? "diff" : undefined}
-                >
-                  <span>
-                    {row.added ? <em>Ново</em> : null}
-                    {row.name}
-                  </span>
-                  <span className="num">
-                    {row.was ? <s>{row.was}</s> : null} {row.sum}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {step === "asked" ? (
-              <p className="sheet-ask">{sample.ask}</p>
-            ) : null}
-            <div className="sheet-total">
-              <span>
-                Общо без ДДС
-                {offer.diff ? (
-                  <small>{offer.diff} спрямо версия 1</small>
-                ) : null}
-              </span>
-              <b className="num">{offer.total}</b>
-            </div>
-            <div className="sheet-act">
-              {yes ? (
-                <>
-                  <p ref={doneRef} tabIndex={-1} className="sheet-done">
-                    Одобрено в {log.at(-1)?.at}
-                  </p>
-                  <button type="button" onClick={() => reset()}>
-                    Отначало
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="sheet-yes"
-                    disabled={step === "asked"}
-                    onClick={approve}
+          <Lean>
+            <div className="sheet" data-step={step}>
+              <div className="sheet-head">
+                <span>
+                  {sample.firm}, оферта {sample.number}
+                </span>
+                <span className="sheet-v" key={version}>
+                  Версия {version + 1}
+                </span>
+              </div>
+              <div className="sheet-title">
+                <h2>{sample.project}</h2>
+                <p>
+                  За {sample.client}, срок {offer.term}
+                </p>
+              </div>
+              <ul className="sheet-rows">
+                {offer.rows.map((row) => (
+                  <li
+                    key={`${picked}-${row.name}`}
+                    className={row.added || row.was ? "diff" : undefined}
                   >
-                    {step === "asked"
-                      ? "Фирмата подготвя версия 2…"
-                      : "Одобрявам"}
-                  </button>
-                  {step === "v1" ? (
-                    <button type="button" onClick={ask}>
-                      Искам промяна
-                    </button>
+                    <span>
+                      {row.added ? <em>Ново</em> : null}
+                      {row.name}
+                    </span>
+                    <span className="num">
+                      {row.was ? <s>{row.was}</s> : null} {row.sum}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {step === "asked" ? (
+                <p className="sheet-ask">{sample.ask}</p>
+              ) : null}
+              <div className="sheet-total">
+                <span>
+                  Общо без ДДС
+                  {offer.diff ? (
+                    <small>{offer.diff} спрямо версия 1</small>
                   ) : null}
-                </>
-              )}
+                </span>
+                <b className="num">{offer.total}</b>
+              </div>
+              <div className="sheet-act">
+                {yes ? (
+                  <>
+                    <p ref={doneRef} tabIndex={-1} className="sheet-done">
+                      Одобрено в {log.at(-1)?.at}
+                    </p>
+                    <button type="button" onClick={() => reset()}>
+                      Отначало
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="sheet-yes"
+                      disabled={step === "asked"}
+                      onClick={approve}
+                    >
+                      {step === "asked"
+                        ? "Фирмата подготвя версия 2…"
+                        : "Одобрявам"}
+                    </button>
+                    {step === "v1" ? (
+                      <button type="button" onClick={ask}>
+                        Искам промяна
+                      </button>
+                    ) : null}
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          </Lean>
 
           <ol className="try-log" aria-live="polite" aria-label="История">
             <li>

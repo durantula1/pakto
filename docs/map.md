@@ -7,7 +7,7 @@
 ## Публичен сайт
 
 - `src/app/page.tsx` — начална страница; съдържанието е в `src/components/marketing/landing.tsx` (Server Component), стиловете в `src/app/home.css`
-- `src/components/marketing/hero-offer.tsx` — hero с пробната оферта (посетителят е клиентът); `src/components/marketing/decision-store.ts` помни неговото „да“ за разписката и края на страницата; `landing-islands.tsx` — останалите интерактивни части (таблица с проекти, ключ за портала, нови цени, разписка)
+- `src/components/marketing/hero-offer.tsx` — hero с пробната оферта (посетителят е клиентът); `src/components/marketing/decision-store.ts` помни неговото „да“ за разписката и края на страницата; 3D хартията: `src/components/marketing/paper-scene.tsx` (кога се зарежда и рисува), `src/components/marketing/paper-layouts.ts` (трите сцени), `src/components/marketing/paper3d.ts` (WebGL2, без библиотека); `landing-islands.tsx` — останалите интерактивни части (таблица с проекти, ключ за портала, нови цени, разписка)
 - `src/components/marketing/process-sides.tsx` — „Как работи“: фирмата на хартия, клиентът на синьо (само HTML и CSS)
 - `src/components/marketing/pricing.tsx` — ценоразпис на началната и /advokati
 - `src/components/marketing/process-video.tsx` — видеата (от 20.12 не са на началната, пазят се за реклами и други страници); `ticker.tsx` — лента

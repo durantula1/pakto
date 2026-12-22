@@ -115,6 +115,22 @@
     outline-color: #fff;
   }
 
+  /* The 3D sheets (paper-scene.tsx) sit between the field and the content. */
+  .paper3d {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.9s;
+
+    &.in {
+      opacity: 1;
+    }
+  }
+
   /* The sample offer */
   .try {
     color: #fff;
@@ -149,13 +165,38 @@
       color: var(--ink);
     }
   }
+  .lean {
+    perspective: 70rem;
+  }
   .sheet {
+    position: relative;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.25s ease-out;
     background: #fff;
     color: var(--ink);
 
     :focus-visible {
       outline-color: var(--blue);
     }
+  }
+  /* Version 2 lands on version 1, which stays underneath. */
+  .lean {
+    position: relative;
+  }
+  .lean:has([data-step="v2"], [data-step="yes"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #cfd5ff;
+    transform: translate(0.9rem, 0.9rem) rotateX(var(--rx, 0deg))
+      rotateY(var(--ry, 0deg)) rotate(1.6deg);
+    pointer-events: none;
+  }
+  .sheet[data-step="v2"] {
+    animation: home-land 0.75s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+  .sheet[data-step="yes"] {
+    animation: home-press 0.5s ease-out;
   }
   .sheet-head {
     display: flex;
@@ -297,6 +338,60 @@
     li + li {
       animation: home-in 0.35s ease-out;
     }
+  }
+
+  /* The mess of messages that files itself while the visitor scrolls. "data-flat": no 3D on this device. */
+  .mess {
+    background: var(--ink);
+    color: var(--paper);
+
+    h2 {
+      max-width: 13ch;
+    }
+    p {
+      max-width: 25rem;
+      margin-top: 1.4rem;
+      font-size: 1.25rem;
+      line-height: 1.4;
+      transition: opacity 0.5s;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .mess:not([data-flat]) {
+      height: 300svh;
+
+      .mess-stage {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        min-height: 34rem;
+        overflow: hidden;
+      }
+      p {
+        grid-area: 2 / 1;
+      }
+      .mess-after {
+        opacity: 0;
+      }
+      &[data-filed] .mess-before {
+        opacity: 0;
+      }
+      &[data-filed] .mess-after {
+        opacity: 1;
+      }
+    }
+    .close:not([data-flat]) {
+      min-height: 100svh;
+      align-content: end;
+      padding-top: 50svh;
+    }
+  }
+  .mess-stage {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: start;
+    padding-block: clamp(5.5rem, 14svh, 9rem) 4rem;
   }
 
   /* What was said, and what is on record */
@@ -959,6 +1054,9 @@
 
   /* The end remembers the visitor's "да" */
   .close {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2.5rem;
@@ -1137,6 +1235,18 @@
   }
 }
 
+@keyframes home-land {
+  from {
+    opacity: 0;
+    transform: translate3d(6rem, -9rem, 22rem) rotateX(38deg) rotateY(-28deg)
+      rotate(9deg);
+  }
+}
+@keyframes home-press {
+  35% {
+    transform: translateZ(-5rem) rotateX(5deg);
+  }
+}
 @keyframes home-in {
   from {
     opacity: 0;

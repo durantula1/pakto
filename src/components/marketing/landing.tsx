@@ -14,6 +14,7 @@ import {
 } from "./landing-islands";
 import { LegalTeaser } from "./legal-bento";
 import { MobileCtaBar } from "./mobile-cta-bar";
+import { PaperScene } from "./paper-scene";
 import { Pricing } from "./pricing";
 import { ProcessSides } from "./process-sides";
 import { SiteFooter, SiteNav } from "./site-chrome";
@@ -246,21 +247,35 @@ export function Landing() {
         </p>
       </HeroOffer>
 
-      <section id="problem" className="said pad">
-        <h2>Устните уговорки ти струват пари.</h2>
-        <dl>
-          {phrases.map(([quote, record]) => (
-            <div key={quote}>
-              <dt>{quote}</dt>
-              <dd>{record}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="said-who">
-          За ремонти, обзавеждане, интериор, сайтове, реклама, събития,
-          автосервизи, поддръжка, фотография. За всяка работа, която започва с
-          оферта.
-        </p>
+      <section id="problem">
+        <div className="mess" data-scene>
+          <div className="mess-stage pad">
+            <PaperScene kind="said" />
+            <h2>Устните уговорки ти струват пари.</h2>
+            <p className="mess-before">
+              Цената е в чата, промяната е казана по телефона, а срока всеки го
+              помни различно.
+            </p>
+            <p className="mess-after">
+              В Pakto всяка уговорка има версия, цена, дата и час.
+            </p>
+          </div>
+        </div>
+        <div className="said pad">
+          <dl>
+            {phrases.map(([quote, record]) => (
+              <div key={quote}>
+                <dt>{quote}</dt>
+                <dd>{record}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="said-who">
+            За ремонти, обзавеждане, интериор, сайтове, реклама, събития,
+            автосервизи, поддръжка, фотография. За всяка работа, която започва с
+            оферта.
+          </p>
+        </div>
       </section>
 
       <section id="process" className="process">
@@ -361,7 +376,8 @@ export function Landing() {
         </div>
       </section>
 
-      <section id="beta" className="close pad">
+      <section id="beta" className="close pad" data-scene>
+        <PaperScene kind="close" />
         <ClosingLine />
         <StartButtons className="btn" />
       </section>
