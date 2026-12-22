@@ -18,14 +18,20 @@ export type Sheet = {
   size: number;
   color: Rgb;
   colorTo: Rgb;
-  /** Picture in the atlas (0–7), or -1 for a plain sheet. */
+  /** Picture in the atlas, or -1 for a plain sheet. */
   tile: number;
+  /** With a picture on the back, the sheet turns over on its way and lands showing it. */
+  back?: number;
+  /** When it leaves, 0–1; in order of the list when missing. Below 0 it is already there. */
+  delay?: number;
+  /** How far it circles on its way; 1 when missing. Below 0 it also lifts toward the viewer first. */
+  swirl?: number;
 };
 
 export type PaperOptions = {
   /** Lays the sheets out for the canvas; `half` is half the visible width and height at depth 0. */
   layout: (half: [number, number]) => Sheet[];
-  atlas?: HTMLCanvasElement;
+  atlas?: { canvas: HTMLCanvasElement; cols: number; rows: number };
   /** How far apart in time the sheets land, 0–1. */
   stagger: number;
   /** How fast the drawn progress follows the target, per second. */
@@ -49,16 +55,16 @@ const HALF_FOV = Math.tan((17.5 * Math.PI) / 180);
 const vertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 corner;
-layout(location=1) in vec3 from;
+layout(location=1) in vec4 from;
 layout(location=2) in vec3 to;
 layout(location=3) in vec4 turn;
 layout(location=4) in vec4 seed;
 layout(location=5) in vec4 look;
 layout(location=6) in vec3 color;
 layout(location=7) in vec3 colorTo;
-uniform float time, progress, stagger, aspect, scroll;
+uniform float time, progress, stagger, aspect, scroll, push;
 uniform vec2 pointer, halfView;
-out vec2 uv; out vec3 world, tint, normal; flat out float tile;
+out vec2 uv; out vec3 world, tint, normal; flat out vec2 tile;
 vec4 mul(vec4 a, vec4 b){return vec4(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}
 vec4 axis(vec3 v,float a){return vec4(v*sin(a*.5),cos(a*.5));}
 vec3 spin(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
@@ -66,7 +72,7 @@ void main(){
   float k=clamp(progress*(1.+stagger)-seed.x*stagger,0.,1.);
   k=k*k*k*(k*(k*6.-15.)+10.);
   float loose=1.-k, tumble=look.x, size=look.y;
-  tile=look.z; uv=corner+.5; tint=mix(color,colorTo,k);
+  tile=look.zw; uv=corner+.5; tint=mix(color,colorTo,k);
 
   float t=time*(.12+.16*seed.y)+seed.z*6.283;
   vec4 a=mul(axis(vec3(0,1,0),mix(sin(t)*.35,t*1.7+seed.y*6.,tumble)),
@@ -74,20 +80,22 @@ void main(){
   a=mul(axis(vec3(0,0,1),mix((seed.w-.5)*.7,seed.w*6.283,tumble)),a);
   vec4 b=turn; if(dot(a,b)<0.)b=-b;
   vec4 q=normalize(mix(a,b,k));
+  bool flips=look.w>=0.;
+  if(flips)q=mul(axis(vec3(0,1,0),k*3.14159),q);
 
   /* Paper is never flat: it curls while it falls and straightens when it lands. */
   vec3 p=vec3(corner.x*.72,corner.y,0.)*size;
-  float bend=mix(.22,.75,tumble)*loose+.04;
+  float bend=mix(.22,.75,tumble)*loose+.04*tumble+(flips?sin(k*3.1416)*.7:0.);
   float e=sin(t*2.+seed.x*9.)*bend, g=cos(t*1.6+seed.y*9.)*bend;
   p.z+=(corner.x*corner.x*e+corner.x*corner.y*g)*size;
   normal=spin(q,normalize(vec3(-(2.*corner.x*e+corner.y*g)/.72,-corner.x*g,1.)));
 
-  vec3 c=mix(from+vec3(sin(t*1.3),cos(t),sin(t*.9))*vec3(.35,.4,.5)*mix(.5,1.,tumble),to,k);
-  float swirl=sin(k*3.1416)*(.7+seed.y*1.4);
+  vec3 c=mix(from.xyz+vec3(sin(t*1.3),cos(t),sin(t*.9))*vec3(.35,.4,.5)*mix(.5,1.,tumble),to,k);
+  float swirl=sin(k*3.1416)*(.7+seed.y*1.4)*abs(from.w);
   c.xz=mat2(cos(swirl),-sin(swirl),sin(swirl),cos(swirl))*c.xz;
-  c.z+=sin(k*3.1416)*(seed.w-.2)*3.;
+  c.z+=sin(k*3.1416)*(flips?1.6:from.w<0.?5.:(seed.w-.2)*3.*from.w);
   vec2 d=c.xy-pointer*halfView;
-  c+=vec3(normalize(d+1e-4),.8)*exp(-dot(d,d)*.7)*.9*(loose+.12);
+  c+=vec3(normalize(d+1e-4),.8)*exp(-dot(d,d)*.7)*.9*(loose+.12)*push;
   c.y+=scroll*(2.2+c.z*.5);
 
   world=c+spin(q,p);
@@ -97,10 +105,10 @@ void main(){
 
 const fragment = `#version 300 es
 precision highp float;
-in vec2 uv; in vec3 world, tint, normal; flat in float tile;
+in vec2 uv; in vec3 world, tint, normal; flat in vec2 tile;
 uniform sampler2D atlas; uniform float fog;
 uniform vec3 fogColor;
-uniform vec2 quiet, pixels;
+uniform vec2 quiet, pixels, grid;
 out vec4 result;
 void main(){
   vec3 n=normalize(gl_FrontFacing?normal:-normal);
@@ -108,10 +116,10 @@ void main(){
   float lit=.6+.46*max(dot(n,light),0.);
   float shine=pow(max(dot(n,normalize(light+view)),0.),28.)*.14;
   vec3 c=tint;
-  if(tile>=0.){
-    vec2 at=(vec2(mod(tile,4.),floor(tile/4.))+clamp(vec2(gl_FrontFacing?uv.x:1.-uv.x,1.-uv.y),.004,.996))/vec2(4.,2.);
-    vec3 ink=textureGrad(atlas,at,dFdx(uv)/vec2(4.,2.),dFdy(uv)/vec2(4.,2.)).rgb;
-    if(gl_FrontFacing)c=ink;
+  float face=gl_FrontFacing?tile.x:tile.y;
+  if(face>=0.){
+    vec2 at=(vec2(mod(face,grid.x),floor(face/grid.x))+clamp(vec2(gl_FrontFacing?uv.x:1.-uv.x,1.-uv.y),.004,.996))/grid;
+    c=textureGrad(atlas,at,dFdx(uv)/grid,dFdy(uv)/grid).rgb;
   }
   c=c*lit+shine;
   /* The light falls away behind the heading, so the text over the sheets stays readable. */
@@ -139,7 +147,7 @@ function quaternion([x, y, z]: Vec3) {
   ];
 }
 
-const pause = () => new Promise((done) => setTimeout(done, 16));
+export const pause = () => new Promise((done) => setTimeout(done, 16));
 
 export async function createPaper(
   canvas: HTMLCanvasElement,
@@ -183,6 +191,7 @@ export async function createPaper(
     progress: at("progress"),
     aspect: at("aspect"),
     scroll: at("scroll"),
+    push: at("push"),
     pointer: at("pointer"),
     halfView: at("halfView"),
     quiet: at("quiet"),
@@ -213,7 +222,7 @@ export async function createPaper(
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  const widths = [3, 3, 4, 4, 4, 3, 3];
+  const widths = [4, 3, 4, 4, 4, 3, 3];
   const stride = widths.reduce((a, b) => a + b);
   let offset = 0;
   widths.forEach((width, index) => {
@@ -231,6 +240,7 @@ export async function createPaper(
   });
 
   if (options.atlas) {
+    gl.uniform2f(at("grid"), options.atlas.cols, options.atlas.rows);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(
       gl.TEXTURE_2D,
@@ -238,7 +248,7 @@ export async function createPaper(
       gl.RGBA,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
-      options.atlas,
+      options.atlas.canvas,
     );
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(
@@ -277,16 +287,17 @@ export async function createPaper(
       new Float32Array(
         sheets.flatMap((s, i) => [
           ...s.from,
+          s.swirl ?? 1,
           ...s.to,
           ...quaternion(s.turn),
-          i / count,
+          s.delay ?? i / count,
           random(),
           random(),
           random(),
           s.tumble,
           s.size,
           s.tile,
-          0,
+          s.back ?? -1,
           ...s.color,
           ...s.colorTo,
         ]),
@@ -304,6 +315,9 @@ export async function createPaper(
   let target = 0;
   let shown = 0;
   let scrolled = 0;
+  // The pointer pushes sheets away only once there is one.
+  let pushing = 0;
+  let push = 0;
   const aim = [0, 0];
   const mouse = [0, 0];
 
@@ -322,11 +336,13 @@ export async function createPaper(
     }
     if (dirty) measure();
     shown += (target - shown) * (1 - Math.exp(-step * options.follow));
+    push += (pushing - push) * (1 - Math.exp(-step * 3));
     mouse[0] += (aim[0] - mouse[0]) * (1 - Math.exp(-step * 5));
     mouse[1] += (aim[1] - mouse[1]) * (1 - Math.exp(-step * 5));
     gl.uniform1f(u.time, time);
     gl.uniform1f(u.progress, shown);
     gl.uniform1f(u.scroll, scrolled);
+    gl.uniform1f(u.push, push);
     gl.uniform2f(u.pointer, mouse[0], mouse[1]);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, nx * ny * 6, count);
@@ -341,6 +357,7 @@ export async function createPaper(
       scrolled = value;
     },
     pointer: (x, y) => {
+      pushing = 1;
       aim[0] = x;
       aim[1] = y;
     },

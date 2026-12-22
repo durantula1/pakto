@@ -1,12 +1,19 @@
-import { createPaper, randomizer, type Paper, type Sheet } from "./paper3d";
+import {
+  createPaper,
+  pause,
+  randomizer,
+  type Paper,
+  type PaperOptions,
+  type Sheet,
+} from "./paper3d";
 
 /*
- * The three paper scenes of the home page: what the sheets look like, where they float and what they form.
- * hero: blue and white sheets that gather into a tick; said: a mess of messages that files itself;
- * close: sheets that spell "да".
+ * The paper scenes of the marketing pages: what the sheets look like, where they float and what they form.
+ * hero: blue and white sheets that gather into a tick; said: four messages that turn over into what Pakto has
+ * on record; close: sheets that spell "да"; law-hero and law-days: the leaves of a tear-off calendar.
  */
 
-export type SceneKind = "hero" | "said" | "close";
+export type SceneKind = "hero" | "said" | "close" | "law-hero" | "law-days";
 
 type Rgb = [number, number, number];
 const rgb = (hex: string): Rgb =>
@@ -112,52 +119,161 @@ function hero([w, h]: [number, number]): Sheet[] {
   });
 }
 
+/** Four loose messages; each turns over in its turn and they end edge to edge, as one project. */
 function said([w, h]: [number, number]): Sheet[] {
   const phone = w < h;
-  const n = phone ? 80 : 130;
   const random = randomizer(21);
-  const size = phone ? 1.5 : 2.5;
-  // The file: from the approved offer in front to the oldest sheet far behind.
-  const front = phone ? [0.25, -1.15, 1.4] : [w * 0.44, -0.55, 1.6];
-  const back = phone ? [-w * 2.4, 0.4, -18] : [-w * 2.7, 1.1, -20];
-  return Array.from({ length: n }, (_, i) => {
-    const t = i / (n - 1);
-    const note = i > 0 && i <= (phone ? 5 : 9);
-    const spot = i - 1;
-    const from: [number, number, number] = note
-      ? phone
-        ? [
-            ((spot % 2) - 0.5) * w * 0.95,
-            h * (0.28 - spot * 0.27),
-            0.6 + (spot % 3) * 0.7,
-          ]
-        : [
-            w * (-0.72 + (spot % 5) * 0.37),
-            h * (spot < 5 ? 0.02 : -0.62) + (random() - 0.5) * 0.9,
-            0.2 + random() * 1.7,
-          ]
-      : [
-          (random() * 2 - 1) * w * 1.5,
-          (random() * 2 - 1) * h * 1.35,
-          -7 + random() * 6,
-        ];
+  const size = phone
+    ? Math.min(h * 0.5, w * 1.15)
+    : Math.min(h * 0.98, w * 0.58);
+  const width = size * 0.72;
+  const cols = phone ? 2 : 4;
+  const middle = phone ? -0.3 * h : -0.33 * h;
+  const spot = (i: number): [number, number] => [
+    ((i % cols) - (cols - 1) / 2) * width,
+    middle + (phone ? (0.5 - Math.floor(i / 2)) * size : 0),
+  ];
+  const notes = quotes.map((_, i): Sheet => {
+    const [x, y] = spot(i);
     return {
-      from,
-      to: [0, 1, 2].map((a) => front[a] + (back[a] - front[a]) * t) as [
-        number,
-        number,
-        number,
+      from: [
+        x * (phone ? 0.98 : 1.03) + [-0.05, 0.12, 0.02, 0.05][i] * size,
+        y + (i % 2 ? 0.16 : -0.1) * size * (phone ? 0.4 : 1),
+        [0.4, 0.1, 0.4, 0.2][i],
       ],
-      turn: [-0.06, phone ? -0.42 : -0.5, 0],
-      tumble: note ? 0.04 : 1,
-      size: note ? size * (phone ? 0.95 : 0.78) : size * 0.7,
+      to: [x, y, 0],
+      turn: [0, 0, 0],
+      tumble: 0,
+      size: size * (phone ? 0.98 : 1),
       color: white[0],
       colorTo: white[0],
-      tile: i === 0 ? 6 : note ? spot % 4 : 4 + (i % 2),
-    } satisfies Sheet;
-  })
-    .map((sheet, i) => (i ? sheet : { ...sheet, size }))
-    .reverse(); // the approved offer lands last, on top
+      tile: i,
+      back: 4 + i,
+      delay: i / 3,
+      swirl: 0,
+    };
+  });
+  // The other loose papers, far behind, that end under the project.
+  const rest = Array.from({ length: phone ? 26 : 60 }, (): Sheet => {
+    const [x, y] = spot(Math.floor(random() * 4));
+    return {
+      from: [
+        (random() * 2 - 1) * w * 1.9,
+        (random() * 2 - 1) * h * 1.6,
+        -9 + random() * 5,
+      ],
+      to: [x, y, -0.5 - random() * 0.4],
+      turn: [0, 0, 0],
+      tumble: 1,
+      size: size * 0.6,
+      color: white[0],
+      colorTo: white[0],
+      tile: 8,
+      delay: random(),
+      swirl: 0,
+    };
+  });
+  return [...notes, ...rest];
+}
+
+/** From the day the act is served to the last day of the one-month term, the example used across the page. */
+const days = Array.from({ length: 31 }, (_, i) => {
+  const date = new Date(Date.UTC(2026, 10, 10 + i));
+  return {
+    day: date.getUTCDate(),
+    month: date.getUTCMonth() === 10 ? "ноември" : "декември",
+    weekday: [
+      "неделя",
+      "понеделник",
+      "вторник",
+      "сряда",
+      "четвъртък",
+      "петък",
+      "събота",
+    ][date.getUTCDay()],
+    rest: date.getUTCDay() % 6 === 0,
+  };
+});
+
+/** The leaves burst out from behind the inbox and stay in the air around it. */
+function lawHero([w, h]: [number, number]): Sheet[] {
+  const phone = w < h;
+  const random = randomizer(17);
+  return Array.from({ length: phone ? 34 : 62 }, (_, i) => {
+    const z = -5 + random() * 5.6;
+    const deep = (10 - z) / 10;
+    // Mostly around the inbox on the right; on a phone, mostly in the lower half where it stands.
+    const x = phone ? random() * 2.2 - 1.1 : -1.1 + 2.2 * Math.sqrt(random());
+    const y = phone ? 1.1 - 2.2 * Math.sqrt(random()) : random() * 2.3 - 1.15;
+    return {
+      from: [x * w * deep, y * h * deep, z],
+      to: phone ? [0, -h * 0.45, -1] : [w * 0.5, 0, -1],
+      turn: [0, 0, 0],
+      tumble: 0.75,
+      size: (phone ? 0.85 : 1.5) * (0.75 + random() * 0.5),
+      color: white[0],
+      colorTo: white[0],
+      tile: (i * 7) % 31,
+      delay: random(),
+      swirl: 0.5,
+    };
+  });
+}
+
+/**
+ * The calendar itself. It runs backwards: at progress 1 all leaves are on the block, and as it falls to 0 the
+ * days leave one by one, front first, and stay in the air behind. The last day never leaves.
+ */
+function lawDays([w, h]: [number, number]): Sheet[] {
+  const phone = w < h;
+  const random = randomizer(29);
+  const size = phone
+    ? Math.min(h * 0.72, w * 1.55)
+    : Math.min(h * 1.35, w * 0.95);
+  const [x, y] = phone ? [0, -h * 0.42] : [w * 0.46, -h * 0.04];
+  const turn: [number, number, number] = [-0.1, phone ? -0.3 : -0.42, 0.02];
+  const leaves = days.map((_, i): Sheet => {
+    const last = i === days.length - 1;
+    const back = i * 0.022;
+    const place: [number, number, number] = [
+      x + back * Math.sin(-turn[1]) * 1,
+      y,
+      0.6 - back,
+    ];
+    const z = -10 + random() * 5;
+    const deep = (10 - z) / 10;
+    return {
+      from: last
+        ? place
+        : [
+            (random() * 2.1 - 1.05) * w * deep,
+            (random() * 2.1 - 1.05) * h * deep,
+            z,
+          ],
+      to: place,
+      turn,
+      tumble: last ? 0 : 1,
+      size,
+      color: white[0],
+      colorTo: white[0],
+      tile: i,
+      delay: last ? -0.2 : 1 - i / 30,
+      swirl: last ? 0 : -0.3,
+    };
+  });
+  const board: Sheet = {
+    from: [x + 0.1, y + size * 0.03, -0.25],
+    to: [x + 0.1, y + size * 0.03, -0.25],
+    turn,
+    tumble: 0,
+    size: size * 1.12,
+    color: rgb("#1d36ff"),
+    colorTo: rgb("#1d36ff"),
+    tile: -1,
+    delay: -0.2,
+    swirl: 0,
+  };
+  return [...leaves, board];
 }
 
 function close([w, h]: [number, number], font: string): Sheet[] {
@@ -193,85 +309,137 @@ const quotes = [
   ["Пропуснато обаждане", "Кога ще е готово?", "#e3e7ff", "#0b0b0b"],
 ];
 
-/** Eight small pictures for the sheets: four messages, two offers, the approved one and an empty one. */
-function drawAtlas(font: string) {
-  const [tw, th] = [512, 704];
+/** What Pakto has on the back of each message, in the same order as the quotes. */
+const records = [
+  ["Оферта", "Версия 2", "Одобрена на", "20.11 в 14:32", "#0b7a42", "#ffffff"],
+  ["Цена", "8 474 €", "Изпратена", "и заключена", "#ffffff", "#0b0b0b"],
+  ["Промяна 3", "+540 €", "Одобрена", "от клиента", "#0b7a42", "#ffffff"],
+  ["Срок", "12.12", "Етап 2 от 3", "", "#ffffff", "#0b0b0b"],
+];
+
+const [tileW, tileH] = [512, 704];
+type Paint = CanvasRenderingContext2D;
+
+/** Draws the pictures of a scene side by side; every painter works in the same 512 × 704 units. */
+async function drawAtlas(
+  cols: number,
+  scale: number,
+  tiles: ((c: Paint) => void)[],
+) {
+  const rows = Math.ceil(tiles.length / cols);
   const canvas = document.createElement("canvas");
-  canvas.width = tw * 4;
-  canvas.height = th * 2;
+  canvas.width = tileW * scale * cols;
+  canvas.height = tileH * scale * rows;
   const c = canvas.getContext("2d")!;
-  const text = (
+  for (const [index, paint] of tiles.entries()) {
+    // A few at a time, so the page stays responsive while they are drawn.
+    if (index % 4 === 0) await pause();
+    c.save();
+    c.scale(scale, scale);
+    c.translate((index % cols) * tileW, Math.floor(index / cols) * tileH);
+    c.beginPath();
+    c.rect(0, 0, tileW, tileH);
+    c.clip();
+    paint(c);
+    c.restore();
+  }
+  return { canvas, cols, rows };
+}
+
+const fill = (c: Paint, color: string) => {
+  c.fillStyle = color;
+  c.fillRect(0, 0, tileW, tileH);
+};
+
+const writer =
+  (font: string) =>
+  (
+    c: Paint,
     value: string,
     x: number,
     y: number,
     size: number,
     weight: number,
     color: string,
+    spacing = 0,
   ) => {
     c.font = `${weight} ${size}px ${font}`;
+    c.letterSpacing = `${spacing * size}px`;
     c.fillStyle = color;
     c.fillText(value, x, y);
+    return c.measureText(value).width;
   };
-  const tile = (index: number, fill: string, paint: () => void) => {
-    c.save();
-    c.translate((index % 4) * tw, Math.floor(index / 4) * th);
-    c.beginPath();
-    c.rect(0, 0, tw, th);
-    c.clip();
-    c.fillStyle = fill;
-    c.fillRect(0, 0, tw, th);
-    paint();
-    c.restore();
-  };
-  quotes.forEach(([from, quote, fill, ink], index) =>
-    tile(index, fill, () => {
-      text(from, 40, 72, 30, 500, ink);
+
+function saidAtlas(font: string) {
+  const write = writer(font);
+  return drawAtlas(4, 1, [
+    ...quotes.map(([from, quote, paper, ink]) => (c: Paint) => {
+      fill(c, paper);
+      write(c, from, 40, 84, 38, 500, ink);
       let line = "";
-      let y = 210;
-      c.letterSpacing = "-3px";
+      let y = 250;
       for (const word of [...quote.split(" "), ""]) {
-        c.font = `700 82px ${font}`;
-        if (!word || c.measureText(`${line} ${word}`).width > tw - 70) {
-          text(line, 38, y, 82, 700, ink);
-          y += 88;
+        c.font = `700 84px ${font}`;
+        c.letterSpacing = "-3px";
+        if (!word || c.measureText(`${line} ${word}`).width > tileW - 70) {
+          write(c, line, 38, y, 84, 700, ink, -0.035);
+          y += 90;
           line = word;
         } else line = line ? `${line} ${word}` : word;
       }
-      c.letterSpacing = "0px";
+    }),
+    ...records.map(([label, value, one, two, paper, ink]) => (c: Paint) => {
+      fill(c, paper);
+      write(c, label, 40, 84, 38, 500, ink);
+      c.fillRect(0, 124, tileW, 3);
+      write(c, value, 34, 400, 106, 700, ink, -0.05);
+      write(c, one, 40, 590, 42, 500, ink);
+      write(c, two, 40, 644, 42, 500, ink);
+    }),
+    (c) => {
+      fill(c, "#ffffff");
+      c.fillStyle = "#c9c8c1";
+      for (let i = 0; i < 9; i++)
+        c.fillRect(40, 90 + i * 64, 200 + ((i * 97) % 220), 12);
+    },
+  ]);
+}
+
+function calendarAtlas(font: string, scale: number) {
+  const write = writer(font);
+  return drawAtlas(
+    8,
+    scale,
+    days.map(({ day, month, weekday, rest }, i) => (c: Paint) => {
+      const note = [
+        [0, "Връчено"],
+        [23, "Имейл, 1 седмица преди"],
+        [29, "Имейл, 1 ден преди"],
+        [30, "Последен ден"],
+      ].find(([at]) => at === i)?.[1] as string | undefined;
+      const paper =
+        i === 30 ? "#c2371f" : i === 23 || i === 29 ? "#1d36ff" : "#ffffff";
+      const ink = paper === "#ffffff" ? "#0b0b0b" : "#ffffff";
+      fill(c, paper);
+      write(c, month, 40, 84, 44, 600, ink);
+      const wide = write(c, weekday, 0, -100, 34, 500, ink);
+      write(c, weekday, tileW - 40 - wide, 84, 34, 500, ink);
+      c.fillRect(0, 122, tileW, 4);
+      const number = String(day);
+      const width = write(c, number, 0, -400, 380, 800, ink, -0.06);
+      write(
+        c,
+        number,
+        (tileW - width) / 2 - 10,
+        510,
+        380,
+        800,
+        rest && ink !== "#ffffff" ? "#a5a49d" : ink,
+        -0.06,
+      );
+      if (note) write(c, note, 40, 652, 38, 600, ink);
     }),
   );
-  const rows = (y: number, n: number) => {
-    for (let i = 0; i < n; i++) {
-      c.fillStyle = "#dddcd5";
-      c.fillRect(40, y + i * 58, tw - 80, 2);
-      c.fillStyle = "#b9b8b1";
-      c.fillRect(40, y + 24 + i * 58, 150 + ((i * 67) % 130), 12);
-      c.fillRect(tw - 120, y + 24 + i * 58, 80, 12);
-    }
-  };
-  tile(4, "#ffffff", () => {
-    text("Версия 1", 40, 90, 46, 700, "#0b0b0b");
-    rows(150, 8);
-  });
-  tile(5, "#ffffff", () => {
-    text("Версия 2", 40, 90, 46, 700, "#1d36ff");
-    rows(150, 8);
-  });
-  tile(6, "#ffffff", () => {
-    text("Студио Линия", 40, 66, 26, 500, "#52524d");
-    text("Кухня,", 38, 140, 60, 700, "#0b0b0b");
-    text("ул. Шипка 9", 38, 204, 60, 700, "#0b0b0b");
-    rows(250, 3);
-    c.fillStyle = "#0b7a42";
-    c.fillRect(0, 440, tw, 264);
-    text("Одобрена версия 2", 40, 500, 34, 600, "#ffffff");
-    c.letterSpacing = "-5px";
-    text("8 474 €", 36, 602, 100, 700, "#ffffff");
-    c.letterSpacing = "0px";
-    text("20.11.2026, 14:32", 40, 660, 30, 500, "#ffffff");
-  });
-  tile(7, "#ffffff", () => {});
-  return canvas;
 }
 
 export async function mountScene(
@@ -280,35 +448,62 @@ export async function mountScene(
 ): Promise<Paper | null> {
   const font = getComputedStyle(canvas).fontFamily;
   await document.fonts.ready;
-  const maxScale = innerWidth < 768 ? 1.5 : 1.75;
-  if (kind === "hero")
-    return createPaper(
+  const phone = innerWidth < 768;
+  const maxScale = phone ? 1.5 : 1.75;
+  const start = (
+    options: Omit<PaperOptions, "maxScale">,
+    amount: number,
+    color: string,
+  ) =>
+    createPaper(
       canvas,
-      { layout: hero, stagger: 0.7, follow: 1.7, maxScale },
-      { amount: 0, color: rgb("#1d36ff") },
+      { ...options, maxScale },
+      { amount, color: rgb(color) },
     );
-  if (kind === "close")
-    return createPaper(
-      canvas,
-      {
-        layout: (half) => close(half, font),
-        stagger: 0.6,
-        follow: 1.5,
-        maxScale,
-      },
-      { amount: 0, color: rgb("#1d36ff") },
-    );
-  const atlas = drawAtlas(font);
-  return createPaper(
-    canvas,
-    {
-      layout: said,
-      atlas,
-      stagger: 0.55,
-      follow: 7,
-      maxScale,
-      quiet: (narrow) => (narrow ? [1.3, 0.56] : [0.5, 0.6]),
-    },
-    { amount: 0.06, color: rgb("#0b0b0b") },
-  );
+  switch (kind) {
+    case "hero":
+      return start({ layout: hero, stagger: 0.7, follow: 1.7 }, 0, "#1d36ff");
+    case "close":
+      return start(
+        { layout: (half) => close(half, font), stagger: 0.6, follow: 1.5 },
+        0,
+        "#1d36ff",
+      );
+    case "said":
+      return start(
+        {
+          layout: said,
+          atlas: await saidAtlas(font),
+          stagger: 1.6,
+          follow: 7,
+          quiet: (narrow) => (narrow ? [1.3, 0.72] : [1.3, 0.76]),
+        },
+        0.075,
+        "#0b0b0b",
+      );
+    case "law-hero":
+      return start(
+        {
+          layout: lawHero,
+          atlas: await calendarAtlas(font, 0.4),
+          stagger: 0.5,
+          follow: 1.3,
+          quiet: (narrow) => (narrow ? [1.3, 0.42] : [0.55, -0.2]),
+        },
+        0.07,
+        "#f1f0eb",
+      );
+    case "law-days":
+      return start(
+        {
+          layout: lawDays,
+          atlas: await calendarAtlas(font, phone ? 0.6 : 0.8),
+          stagger: 15,
+          follow: 7,
+          quiet: (narrow) => (narrow ? [1.3, 0.68] : [0.46, -0.2]),
+        },
+        0.115,
+        "#0b0b0b",
+      );
+  }
 }

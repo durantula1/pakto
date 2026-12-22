@@ -252,24 +252,27 @@ export function Landing() {
           <div className="mess-stage pad">
             <PaperScene kind="said" />
             <h2>Устните уговорки ти струват пари.</h2>
-            <p className="mess-before">
-              Цената е в чата, промяната е казана по телефона, а срока всеки го
-              помни различно.
-            </p>
-            <p className="mess-after">
-              В Pakto всяка уговорка има версия, цена, дата и час.
-            </p>
+            <div className="mess-text">
+              <p className="mess-before">
+                Цената е в чата, промяната е казана по телефона, а срока всеки
+                го помни различно.
+              </p>
+              <p className="mess-after">
+                В Pakto същите уговорки са в един проект: с версия, цена, дата и
+                час.
+              </p>
+            </div>
+            <dl>
+              {phrases.map(([quote, record]) => (
+                <div key={quote}>
+                  <dt>{quote}</dt>
+                  <dd>{record}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
         <div className="said pad">
-          <dl>
-            {phrases.map(([quote, record]) => (
-              <div key={quote}>
-                <dt>{quote}</dt>
-                <dd>{record}</dd>
-              </div>
-            ))}
-          </dl>
           <p className="said-who">
             За ремонти, обзавеждане, интериор, сайтове, реклама, събития,
             автосервизи, поддръжка, фотография. За всяка работа, която започва с

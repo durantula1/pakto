@@ -30,7 +30,7 @@ export function PaperScene({
   on = false,
 }: {
   kind: SceneKind;
-  /** "hero" only: the sheets gather. The other scenes follow the scroll. */
+  /** "hero" only: the sheets gather. */
   on?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -55,13 +55,26 @@ export function PaperScene({
       const scene = paper.current;
       if (!scene || !seen) return;
       const box = section.getBoundingClientRect();
-      if (kind === "hero") scene.scroll(Math.max(0, -box.top) / innerHeight);
+      const travel = Math.max(1, box.height - innerHeight);
+      const clamp = (value: number) => Math.max(0, Math.min(1, value));
+      if (kind === "hero" || kind === "law-hero")
+        scene.scroll(Math.max(0, -box.top) / innerHeight);
       if (kind === "close")
         scene.progress(box.top < innerHeight * 0.55 ? 1 : 0);
       if (kind === "said") {
-        const p = -box.top / Math.max(1, box.height - innerHeight);
-        scene.progress(Math.max(0, Math.min(1, (p - 0.12) / 0.62)));
-        section.toggleAttribute("data-filed", p > 0.5);
+        // It starts just before the section locks and ends just before it lets go: no scroll without a change.
+        const p = clamp((innerHeight * 0.15 - box.top) / (travel * 0.92));
+        scene.progress(p);
+        section.toggleAttribute("data-filed", p > 0.8);
+      }
+      if (kind === "law-days") {
+        // Three weeks pass quickly, the last days slowly. Leaf N starts to leave at day N and is gone two days later.
+        const p = clamp((innerHeight * 0.1 - box.top) / (travel * 0.94));
+        const day = p < 0.4 ? p * 52.5 : 21 + ((p - 0.4) / 0.6) * 10.5;
+        scene.progress(1 - day / 32);
+        section.dataset.step = String(
+          day > 29.4 ? 4 : day > 28.4 ? 3 : day > 22.4 ? 2 : 1,
+        );
       }
     };
     const point = (event: PointerEvent) => {
@@ -84,6 +97,8 @@ export function PaperScene({
         paper.current = scene;
         if (!scene) return section.setAttribute("data-flat", "");
         if (kind === "hero") scene.progress(gathered.current ? 1 : 0, true);
+        if (kind === "law-hero") scene.progress(1, true);
+        if (kind === "law-hero") scene.progress(0);
         follow();
         scene.run(seen && !document.hidden);
         canvas.classList.add("in");

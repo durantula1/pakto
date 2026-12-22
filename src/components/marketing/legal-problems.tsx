@@ -3,24 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * "01 / Проблемът" on /advokati: four everyday situations of a law firm, each with what happens
+ * "01 / Проблемът" on /advokati: three everyday situations of a law firm, each with what happens
  * today and the same moment in Pakto. It scrolls sideways like "Процес" on the home page and uses
  * the same styles (`.hz`, `.panel`, `.ui` in site.css); on phones the panels stack.
  */
 const situations = [
-  {
-    title: "„Сроковете са ми в тефтера.“",
-    before: "Броите дните на ръка и се надявате да видите реда навреме.",
-    after:
-      "Въвеждате датата на връчване. Pakto изчислява последния ден, мести го след почивните дни и Ви пише седмица и ден преди него.",
-    head: ["Изчисли срок", "срок", "late"],
-    rows: [
-      ["Връчено", "10.11.2026"],
-      ["Срок", "1 месец"],
-      ["Напомняне", "03.12 и 09.12"],
-      ["Изтича", "чет, 10.12.2026", "b"],
-    ],
-  },
   {
     title: "„Клиентът пак звъни: има ли нещо ново?“",
     before: "Обяснявате по телефона за пети път кога е следващото заседание.",
@@ -86,7 +73,7 @@ export function LegalProblems() {
       const max = track.scrollWidth - innerWidth;
       track.style.transform = `translate3d(${-p * max}px,0,0)`;
       stick.style.setProperty("--p", String(p));
-      setStep(Math.min(4, Math.floor(p * 3.999) + 1));
+      setStep(Math.min(situations.length, Math.floor(p * 2.999) + 1));
     };
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onScroll);
@@ -105,7 +92,9 @@ export function LegalProblems() {
           <div className="bar">
             <i />
           </div>
-          <span>{step} / 4</span>
+          <span>
+            {step} / {situations.length}
+          </span>
         </div>
         <div ref={trackRef} className="track">
           {situations.map((item, index) => (

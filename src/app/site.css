@@ -1684,3 +1684,7 @@ html:has(.ys) {
  .ys .pr-grid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:.75rem}
  .ys .pr-grid>*{flex:0 0 84%;scroll-snap-align:start}
 }
+
+/* The 3D sheets (paper-scene.tsx) sit between the field of a section and its content. */
+.ys .paper3d { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 0.9s; }
+.ys .paper3d.in { opacity: 1; }
