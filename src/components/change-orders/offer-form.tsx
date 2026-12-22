@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { sofiaTodayIso } from "@/lib/sofia-today";
-import { ArrowRight, Pencil } from "lucide-react";
+import { ArrowRight, Pencil, Send } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 
@@ -54,6 +55,7 @@ import {
 import {
   createOfferAction,
   type QuickChangeState,
+  sendNewOfferAction,
 } from "@/modules/change-orders/actions";
 
 export type OfferFormInitial = {
@@ -119,6 +121,7 @@ export function OfferForm({
   canSaveCatalog = false,
   catalogEnabled = true,
   paymentTermsEnabled = true,
+  canSend = false,
   initial,
 }: {
   defaultProject?: ProjectOption | null;
@@ -128,6 +131,8 @@ export function OfferForm({
   /** The company's "Каталог" and "Финанси" modules (Settings → Company → Modules). */
   catalogEnabled?: boolean;
   paymentTermsEnabled?: boolean;
+  /** The client approves in the portal and the user may send: "Създай и изпрати" shows. */
+  canSend?: boolean;
   initial?: OfferFormInitial | null;
 }) {
   const [state, action, pending] = useActionState<QuickChangeState, FormData>(
@@ -172,6 +177,7 @@ export function OfferForm({
     state.createdId,
     files,
     "offer-created",
+    state.send ? sendNewOfferAction : undefined,
   );
 
   const [taxRateValue, setTaxRateValue] = useState(
@@ -337,7 +343,9 @@ export function OfferForm({
     ? `Качване на файлове ${uploadProgress.done + 1}/${uploadProgress.total}…`
     : busy
       ? "Запазване…"
-      : "Създай черновата";
+      : canSend
+        ? "Запази като чернова"
+        : "Създай черновата";
 
   return (
     <div>
@@ -685,10 +693,32 @@ export function OfferForm({
                     {error}
                   </FormProblem>
                 ) : null}
+                {canSend ? (
+                  <>
+                    <Button
+                      type="submit"
+                      name="intent"
+                      value="send"
+                      isDisabled={busy}
+                      className="h-11 w-full gap-2 font-semibold hover:bg-blue/80"
+                    >
+                      <Send className="size-4" /> Създай и изпрати
+                    </Button>
+                    <p className="text-xs text-paper/70">
+                      Клиентът получава имейл веднага. След това промени се
+                      правят с нова версия.
+                    </p>
+                  </>
+                ) : null}
                 <Button
                   type="submit"
+                  variant={canSend ? "outline" : "default"}
                   isDisabled={busy}
-                  className="h-11 w-full font-semibold"
+                  className={cn(
+                    "h-11 w-full font-semibold",
+                    canSend &&
+                      "border-paper/40 bg-transparent text-paper hover:bg-paper/10 hover:text-paper",
+                  )}
                 >
                   {submitLabel}
                 </Button>
@@ -718,12 +748,29 @@ export function OfferForm({
               </Button>
               <Button
                 type="submit"
+                variant={canSend ? "outline" : "default"}
                 isDisabled={busy}
                 className="h-11 flex-1 font-semibold"
               >
                 {submitLabel}
               </Button>
+              {canSend ? (
+                <Button
+                  type="submit"
+                  name="intent"
+                  value="send"
+                  isDisabled={busy}
+                  className="h-11 flex-1 font-semibold"
+                >
+                  Създай и изпрати
+                </Button>
+              ) : null}
             </div>
+            {canSend ? (
+              <p className="text-xs text-muted-foreground">
+                „Създай и изпрати“ праща имейл на клиента веднага.
+              </p>
+            ) : null}
           </div>
         </form>
       ) : (
