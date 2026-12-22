@@ -439,68 +439,6 @@ export function Receipt() {
   );
 }
 
-const viewers = [
-  {
-    name: "Ти",
-    note: "Собственикът вижда всичко и решава кой до какво има достъп.",
-  },
-  {
-    name: "Специалист",
-    note: "Работи по етапите и промените. Плащанията и бележките вижда само ако му разрешиш.",
-  },
-  {
-    name: "Клиентът",
-    note: "Вижда своя проект, но не и бележките и печалбата ти.",
-  },
-  {
-    name: "Непознат",
-    note: "Без личния линк няма какво да отвори.",
-  },
-] as const;
-
-/** Each fact of the sample project and who sees it, in the order of `viewers`. */
-const facts: [string, string, [boolean, boolean, boolean, boolean]][] = [
-  ["Проект", "Кухня, ул. Шипка 9", [true, true, true, false]],
-  ["Етапи", "2 от 3 готови, срок 12.12", [true, true, true, false]],
-  ["Одобрена цена", "8 474 €", [true, true, true, false]],
-  ["Платено", "5 932 €", [true, false, true, false]],
-  ["Твоя бележка", "Плотът идва в петък", [true, false, false, false]],
-  ["Очаквана печалба", "1 860 €", [true, false, false, false]],
-];
-
-/** "Всеки вижда само своето.": the same project, blacked out for whoever looks at it. */
-export function WhoSees() {
-  const [who, setWho] = useState(2);
-  return (
-    <div className="who">
-      <div className="who-tabs" role="group" aria-label="Кой гледа проекта">
-        {viewers.map(({ name }, index) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={index === who}
-            onClick={() => setWho(index)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      <dl>
-        {facts.map(([name, value, seen]) => (
-          <div key={name} data-hidden={seen[who] ? undefined : ""}>
-            <dt>{name}</dt>
-            <dd>
-              <span aria-hidden={!seen[who]}>{value}</span>
-              {seen[who] ? null : <span className="sr-only">Скрито</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p aria-live="polite">{viewers[who].note}</p>
-    </div>
-  );
-}
-
 /** The closing line; it remembers the visitor's "да" from the hero. */
 export function ClosingLine() {
   const mine = useDecision();
