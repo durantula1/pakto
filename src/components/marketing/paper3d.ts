@@ -22,6 +22,11 @@ export type Sheet = {
   tile: number;
   /** With a picture on the back, the sheet turns over on its way and lands showing it. */
   back?: number;
+  /**
+   * A standing sheet that falls backwards over its bottom edge, like a domino, by this angle. It has three
+   * pictures in a row from `tile`: standing, hit, and put up again with `raise(slot)`.
+   */
+  fall?: { angle: number; slot: number };
   /** When it leaves, 0–1; in order of the list when missing. Below 0 it is already there. */
   delay?: number;
   /** How far it circles on its way; 1 when missing. Below 0 it also lifts toward the viewer first. */
@@ -36,6 +41,10 @@ export type PaperOptions = {
   stagger: number;
   /** How fast the drawn progress follows the target, per second. */
   follow: number;
+  /** Moves the progress evenly, this much per second, in place of `follow`. */
+  speed?: number;
+  /** Turns the whole scene (Euler angles) and moves it, for a canvas of this half size. */
+  view?: (half: [number, number]) => { turn: Vec3; shift: Vec3 };
   maxScale: number;
   /** Dims the top left corner behind a heading: its right and bottom edge, 0–1, for a narrow or wide canvas. */
   quiet?: (narrow: boolean) => [number, number];
@@ -45,6 +54,7 @@ export type Paper = {
   progress: (value: number, jump?: boolean) => void;
   scroll: (value: number) => void;
   pointer: (x: number, y: number) => void;
+  raise: (slot: number) => void;
   run: (on: boolean) => void;
   destroy: () => void;
 };
@@ -62,14 +72,16 @@ layout(location=4) in vec4 seed;
 layout(location=5) in vec4 look;
 layout(location=6) in vec3 color;
 layout(location=7) in vec3 colorTo;
+layout(location=8) in vec2 fall;
 uniform float time, progress, stagger, aspect, scroll, push;
 uniform vec2 pointer, halfView;
+uniform float raised[8]; uniform vec4 view; uniform vec3 shift;
 out vec2 uv; out vec3 world, tint, normal; flat out vec2 tile;
 vec4 mul(vec4 a, vec4 b){return vec4(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}
 vec4 axis(vec3 v,float a){return vec4(v*sin(a*.5),cos(a*.5));}
 vec3 spin(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 void main(){
-  float k=clamp(progress*(1.+stagger)-seed.x*stagger,0.,1.);
+  float raw=clamp(progress*(1.+stagger)-seed.x*stagger,0.,1.), k=raw;
   k=k*k*k*(k*(k*6.-15.)+10.);
   float loose=1.-k, tumble=look.x, size=look.y;
   tile=look.zw; uv=corner+.5; tint=mix(color,colorTo,k);
@@ -98,9 +110,19 @@ void main(){
   c+=vec3(normalize(d+1e-4),.8)*exp(-dot(d,d)*.7)*.9*(loose+.12)*push;
   c.y+=scroll*(2.2+c.z*.5);
 
-  world=c+spin(q,p);
+  if(fall.x!=0.){
+    float up=raised[int(fall.y)];
+    float down=raw<.8?raw*raw*1.5625:1.-sin((raw-.8)*15.708)*.06;
+    tile=vec2(look.z+(up>.5?2.:raw>.3?1.:0.));
+    vec4 h=axis(vec3(1,0,0),-fall.x*down*(1.-up));
+    p=spin(h,vec3(corner.x*.72*size,(corner.y+.5)*size,corner.x*corner.x*.1*size))-vec3(0,.5*size,0);
+    normal=spin(h,normalize(vec3(-corner.x*.28,0,1)));
+    q=vec4(0,0,0,1); c=to;
+  }
+  world=spin(view,c+spin(q,p))+shift;
+  normal=spin(view,normal);
   vec3 eye=world-vec3(pointer*vec2(.45,.3),${DISTANCE}.);
-  gl_Position=vec4(eye.x/(${HALF_FOV.toFixed(5)}*aspect),eye.y/${HALF_FOV.toFixed(5)},(-eye.z*1.0101-.202),-eye.z);
+  gl_Position=vec4(eye.x/(${HALF_FOV.toFixed(5)}*aspect),eye.y/${HALF_FOV.toFixed(5)},(-eye.z*1.00334-.20033),-eye.z);
 }`;
 
 const fragment = `#version 300 es
@@ -196,6 +218,9 @@ export async function createPaper(
     halfView: at("halfView"),
     quiet: at("quiet"),
     pixels: at("pixels"),
+    view: at("view"),
+    shift: at("shift"),
+    raised: at("raised"),
   };
   gl.uniform1f(at("stagger"), options.stagger);
   gl.uniform1f(at("fog"), fog.amount);
@@ -222,7 +247,7 @@ export async function createPaper(
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  const widths = [4, 3, 4, 4, 4, 3, 3];
+  const widths = [4, 3, 4, 4, 4, 3, 3, 2];
   const stride = widths.reduce((a, b) => a + b);
   let offset = 0;
   widths.forEach((width, index) => {
@@ -279,6 +304,9 @@ export async function createPaper(
     gl.uniform2f(u.pixels, canvas.width, canvas.height);
     gl.uniform2fv(u.quiet, options.quiet?.(w < h) ?? [-1, 2]);
     gl.uniform2fv(u.halfView, half);
+    const view = options.view?.(half);
+    gl.uniform4fv(u.view, quaternion(view?.turn ?? [0, 0, 0]));
+    gl.uniform3fv(u.shift, view?.shift ?? [0, 0, 0]);
     const random = randomizer(11);
     const sheets = options.layout(half);
     count = sheets.length;
@@ -300,6 +328,8 @@ export async function createPaper(
           s.back ?? -1,
           ...s.color,
           ...s.colorTo,
+          s.fall?.angle ?? 0,
+          s.fall?.slot ?? 0,
         ]),
       ),
       gl.STATIC_DRAW,
@@ -318,6 +348,8 @@ export async function createPaper(
   // The pointer pushes sheets away only once there is one.
   let pushing = 0;
   let push = 0;
+  const up = new Set<number>();
+  const raised = new Float32Array(8);
   const aim = [0, 0];
   const mouse = [0, 0];
 
@@ -335,7 +367,14 @@ export async function createPaper(
       dirty = true;
     }
     if (dirty) measure();
-    shown += (target - shown) * (1 - Math.exp(-step * options.follow));
+    if (options.speed)
+      shown +=
+        Math.sign(target - shown) *
+        Math.min(Math.abs(target - shown), step * options.speed);
+    else shown += (target - shown) * (1 - Math.exp(-step * options.follow));
+    for (const slot of up)
+      raised[slot] += (1 - raised[slot]) * (1 - Math.exp(-step * 6));
+    gl.uniform1fv(u.raised, raised);
     push += (pushing - push) * (1 - Math.exp(-step * 3));
     mouse[0] += (aim[0] - mouse[0]) * (1 - Math.exp(-step * 5));
     mouse[1] += (aim[1] - mouse[1]) * (1 - Math.exp(-step * 5));
@@ -355,6 +394,9 @@ export async function createPaper(
     },
     scroll: (value) => {
       scrolled = value;
+    },
+    raise: (slot) => {
+      up.add(slot);
     },
     pointer: (x, y) => {
       pushing = 1;

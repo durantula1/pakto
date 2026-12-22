@@ -616,7 +616,62 @@
 
   /* Projects */
   .projects {
+    position: relative;
+    isolation: isolate;
+    /* Not "hidden": that would make the section the scroller the rows' timeline follows. */
+    overflow: clip;
     padding-block: var(--gap);
+  }
+  /* The rows fly in from every side and make the table; a picked row comes forward. */
+  .ptb {
+    perspective: 75rem;
+    /* A row on its own layer is rounded to whole pixels and would cover the bottom line. */
+    padding-bottom: 1px;
+  }
+  .ptb .pi.hide {
+    border-width: 0;
+  }
+  .pi {
+    position: relative;
+    background: #fff;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .pi {
+        --from: translate3d(-34vw, 9rem, 26rem) rotate3d(1, 0.6, 0.5, -58deg);
+        animation: home-row linear both;
+        animation-timeline: view();
+        animation-range: entry -10% cover 34%;
+      }
+      .pi:nth-child(3) {
+        --from: translate3d(38vw, 14rem, 20rem) rotate3d(0.8, -1, 0.4, 64deg);
+      }
+      .pi:nth-child(4) {
+        --from: translate3d(-22vw, 22rem, 34rem) rotate3d(1, 0.3, -0.8, 70deg);
+      }
+      .pi:nth-child(5) {
+        --from: translate3d(30vw, 18rem, 30rem) rotate3d(1, -0.6, 0.7, -66deg);
+      }
+      .pi:nth-child(6) {
+        --from: translate3d(-40vw, 26rem, 22rem) rotate3d(0.5, 1, -0.6, 60deg);
+      }
+    }
+    .ptb .pi.hide {
+      animation: none;
+    }
+    .ptb:not([data-pick="all"]) .pi:not(.hide) .prw {
+      animation: home-pick 0.6s cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+    .pi.open .pd > div {
+      transform-origin: top;
+      animation: home-unfold 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+    }
+    .pi.open .pd > div:nth-child(2) {
+      animation-delay: 0.07s;
+    }
+    .pi.open .pd > div:nth-child(3) {
+      animation-delay: 0.14s;
+    }
   }
   .say {
     margin: clamp(2.5rem, 5vw, 4rem) 0 2rem;
@@ -813,14 +868,19 @@
   /* A supplier raises a price */
   .profit2 {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(2.5rem, 6vw, 6rem);
-    align-items: center;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 2.5rem clamp(2.5rem, 6vw, 6rem);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     padding-block: var(--gap);
     background: var(--ink);
     color: var(--paper);
 
-    > div:first-child p {
+    .rise {
+      grid-column: 1;
+    }
+    .profit2-text p {
       margin-top: 1.4rem;
       max-width: 30rem;
       font-size: 1.15rem;
@@ -829,6 +889,29 @@
     }
     :focus-visible {
       outline-color: #fff;
+    }
+  }
+  /* The dominoes fill the right side on a wide screen, and get their own place between text and list on a phone. */
+  .domino {
+    position: absolute;
+    inset: 0 0 0 38%;
+    z-index: -1;
+  }
+  @media (max-width: 62rem) {
+    .profit2 .domino {
+      position: relative;
+      inset: auto;
+      height: 25rem;
+      margin-inline: calc(var(--pad, 1.25rem) * -1);
+    }
+  }
+  /* No 3D on this device: no empty stage either. */
+  .profit2[data-flat] .domino {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) or (scripting: none) {
+    .profit2 .domino {
+      display: none;
     }
   }
   .rise h3 {
@@ -1239,6 +1322,33 @@
   }
 }
 
+@keyframes home-row {
+  from {
+    opacity: 0;
+    outline: 1px solid var(--ink);
+    transform: var(--from);
+  }
+  35% {
+    opacity: 1;
+  }
+  90% {
+    outline: 1px solid var(--ink);
+  }
+  to {
+    outline: 1px solid transparent;
+  }
+}
+@keyframes home-pick {
+  40% {
+    transform: translateZ(9rem) rotateX(9deg);
+  }
+}
+@keyframes home-unfold {
+  from {
+    opacity: 0;
+    transform: perspective(40rem) rotateX(-85deg);
+  }
+}
 @keyframes home-land {
   from {
     opacity: 0;

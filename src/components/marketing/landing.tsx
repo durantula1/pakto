@@ -292,7 +292,8 @@ export function Landing() {
         <ProcessSides />
       </section>
 
-      <section id="proekti" className="projects pad">
+      <section id="proekti" className="projects pad" data-scene>
+        <PaperScene kind="projects" />
         <div className="top">
           <h2>Всички проекти на едно място.</h2>
           <p>
@@ -331,8 +332,8 @@ export function Landing() {
         </div>
       </section>
 
-      <section id="pechalba" className="profit2 pad">
-        <div>
+      <section id="pechalba" className="profit2 pad" data-scene>
+        <div className="profit2-text">
           <h2>Доставчикът вдигна цената.</h2>
           <p>
             Качваш новия му ценоразпис, а Pakto намира в кои изпратени оферти
@@ -343,6 +344,9 @@ export function Landing() {
             пращаш я и клиентът вижда какво се е променило. Цените, на които
             купуваш, не ги вижда.
           </p>
+        </div>
+        <div className="domino">
+          <PaperScene kind="prices" />
         </div>
         <PriceRise />
       </section>
