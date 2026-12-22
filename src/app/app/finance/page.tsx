@@ -90,7 +90,7 @@ export default async function FinancePage({
   // Filters sit above everything they drive (totals, chart and table) and stay mounted while the data reloads.
   return (
     <PageShell className="gap-4">
-      <PageHeader page="finance" variant="hidden" />
+      <PageHeader page="finance" />
       {context.features.vertical === "legal" ? (
         <FeesSwitch current="payments" />
       ) : null}

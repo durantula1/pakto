@@ -52,9 +52,9 @@ export default async function FeesPage() {
 
   return (
     <PageShell className="gap-5">
-      <PageHeader page="fees" variant="hidden" />
+      <PageHeader page="fees" />
       <FeesSwitch current="fees" />
-      <div className="grid border border-ink bg-card sm:grid-cols-4">
+      <div className="grid grid-cols-2 border border-ink bg-card sm:grid-cols-4">
         {[
           ["Хонорари", money(total)],
           ["Платено", money(paid)],
@@ -63,7 +63,7 @@ export default async function FeesPage() {
         ].map(([label, value]) => (
           <div
             key={label}
-            className="border-b border-ink p-4 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0"
+            className="border-ink p-4 odd:border-r nth-[-n+2]:border-b sm:border-r sm:last:border-r-0 sm:nth-[-n+2]:border-b-0"
           >
             <p className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
               {label}
@@ -124,7 +124,7 @@ export default async function FeesPage() {
         <div className="border border-ink bg-card p-6">
           <p className="font-semibold">Още няма хонорари.</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Хонорарът се добавя от делото, в таба „Хонорари“: пишете за какво е
+            Хонорарът се добавя от делото, в таба „Хонорари“: пишеш за какво е
             и сумата.
           </p>
           <Link

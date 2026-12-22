@@ -111,7 +111,8 @@ export function OfferForm({
   const [termRows, setTermRows] = useState<TermRow[]>(() => termRowsFrom(initial?.paymentTerms ?? []));
   const paymentTerms = termsPayload(termRows);
   const today = sofiaTodayIso();
-  const [localError, setLocalError] = useState("");
+  // A failed check holds until something in the form changes, so a fixed mistake does not keep its message.
+  const [failed, setFailed] = useState<{ message: string; form: string } | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const uploadProgress = useUploadStagedFiles(state.createdId, files, "offer-created");
 
@@ -179,16 +180,17 @@ export function OfferForm({
     window.location.reload();
   }
 
+  const snapshot = JSON.stringify([projectId, title, description, lines, deadline, termRows]);
   // Each failed check names its message and the part of the form to scroll to.
   function problem(message: string, sectionId: string, focusId?: string) {
-    setLocalError(message);
+    setFailed({ message, form: snapshot });
     revealProblem(sectionId, focusId);
   }
 
   function openPreview() {
     if (!projectId) return problem("Избери проект.", "offer-basics", "projectId");
     if (title.trim().length < 3) return problem("Добави кратко заглавие.", "offer-basics", "offer-title");
-    if (description.trim().length < 5) return problem("Попълни „Обхват на работата“.", "offer-basics", "offer-description");
+    if (description.trim().length < 5) return problem("Попълни „Обхват“: какво включва работата.", "offer-basics", "offer-description");
     if (!deadline) return problem("Посочи договорен краен срок.", "offer-deadline");
     if (!payload.length) return problem("Добави поне една услуга или материал.", "offer-lines");
     if (payload.some((line) => line.description.length < 2)) {
@@ -199,12 +201,12 @@ export function OfferForm({
     }
     const termsError = termsProblem(termRows);
     if (termsError) return problem(termsError, "offer-terms");
-    setLocalError("");
+    setFailed(null);
     setStep("preview");
     window.scrollTo({ top: 0 });
   }
 
-  const error = localError || state.error;
+  const error = (failed?.form === snapshot ? failed.message : "") || state.error;
   const busy = pending || !!state.createdId;
   const submitLabel = uploadProgress ? `Качване на файлове ${uploadProgress.done + 1}/${uploadProgress.total}…` : busy ? "Запазване…" : "Създай черновата";
 

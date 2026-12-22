@@ -39,7 +39,7 @@ const amount = z
       .string()
       .regex(
         /^\d{1,10}(\.\d{1,2})?$/,
-        "Въведете сума, например 1200 или 1200,50.",
+        "Въведи сума, например 1200 или 1200,50.",
       ),
   )
   .refine((value) => Number(value) > 0, "Сумата трябва да е над нула.");
@@ -57,7 +57,7 @@ export async function addFeeAction(formData: FormData): Promise<ActionResult> {
         title: z
           .string()
           .trim()
-          .min(2, "Напишете за какво е хонорарът.")
+          .min(2, "Напиши за какво е хонорарът.")
           .max(180),
         amount,
         dueOn: z.union([z.literal(""), z.iso.date()]).optional(),
@@ -208,7 +208,7 @@ export async function requestFeeConfirmationAction(
     });
     if (!sent)
       throw new Error(
-        "Клиентът няма имейл. Добавете го от бутона с името му горе вдясно.",
+        "Клиентът няма имейл. Добави го от бутона с името му горе вдясно.",
       );
     await db
       .update(paymentInstallments)

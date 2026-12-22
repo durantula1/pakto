@@ -11,7 +11,7 @@ export default async function FinanceLoading() {
   const legal = await isLawFirm();
   return (
     <PageShell loading className="gap-4">
-      <PageHeader page="finance" variant="hidden" />
+      <PageHeader page="finance" />
       {legal ? <FeesSwitch current="payments" /> : null}
       <FinanceToolbarSkeleton legal={legal} />
       <FinanceContentSkeleton legal={legal} />

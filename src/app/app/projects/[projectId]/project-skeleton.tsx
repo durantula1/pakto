@@ -23,11 +23,19 @@ const projectStatTones: Record<keyof typeof projectStatLabels, StatTone> = {
   deadline: "blue",
 };
 
-export const projectStatusLabels: Record<string, string> = {
+const projectStatusLabels: Record<string, string> = {
   active: "Активен",
   completed: "Приключен",
   archived: "В архива",
 };
+const caseStatusLabels: Record<string, string> = {
+  active: "Активно",
+  completed: "Приключено",
+  archived: "В архива",
+};
+/** "Активен" for a project, "Активно" for a law firm's case. */
+export const projectStatusLabel = (status: string, legal: boolean) =>
+  (legal ? caseStatusLabels : projectStatusLabels)[status] ?? status;
 // Pastel brand tones for the status badge in project lists.
 export const projectStatusBadgeVariants = {
   active: "ok-tint",

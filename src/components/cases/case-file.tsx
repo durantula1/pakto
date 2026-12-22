@@ -324,7 +324,7 @@ export function CaseDeadlines({
       </div>
       {!calendar ? (
         <p className="text-sm text-muted-foreground">
-          Включи модул „Календар“ от Настройки → Фирма → Модули, за да водиш
+          Включи модул „Календар“ от Настройки → Кантора → Модули, за да водиш
           заседанията и сроковете тук.
         </p>
       ) : upcoming.length ? (

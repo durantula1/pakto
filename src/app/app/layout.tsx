@@ -10,7 +10,6 @@ import {
   CalendarDays,
   CheckSquare,
   FolderKanban,
-  CirclePlus,
   FileText,
   Euro,
   Lightbulb,
@@ -22,6 +21,7 @@ import {
 import { AnalyticsIdentity } from "@/components/analytics/posthog-loader";
 import { Wordmark } from "@/components/brand/wordmark";
 import { LiveNotifications } from "@/components/workspace/live-notifications";
+import { QuickCreateLink } from "@/components/workspace/quick-create-link";
 import { NavLink } from "@/components/workspace/nav-link";
 import { seesClients } from "@/modules/clients/access";
 import { NavigationProgress } from "@/components/workspace/navigation-progress";
@@ -521,14 +521,10 @@ export default async function WorkspaceLayout({
               <span />
             )}
             {quickCreate ? (
-              <Link
+              <QuickCreateLink
                 href={quickCreate.href}
-                prefetch={true}
-                aria-label={quickCreate.label}
-                className="mx-auto grid size-12 -translate-y-4 place-items-center bg-primary text-primary-foreground shadow-[6px_6px_0_var(--ink)] ring-4 ring-card"
-              >
-                <CirclePlus className="size-6" />
-              </Link>
+                label={quickCreate.label}
+              />
             ) : (
               <span />
             )}

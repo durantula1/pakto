@@ -83,8 +83,8 @@ export function PaymentTermsEditor({ rows, setRows, total, stages }: {
       {rows.length ? (
         <ol className="@container flex flex-col gap-2">
           {rows.map((item, index) => (
-            <li key={item.key} className="grid gap-2 rounded-xl border p-2.5 @lg:grid-cols-[minmax(0,1fr)_5.5rem_11rem_2.25rem] @lg:items-start">
-              <Input value={item.title} maxLength={180} placeholder={index === 0 ? "Напр. Аванс" : "Плащане"} aria-label={`Плащане ${index + 1}`} className="h-10" onChange={(event) => update(item.key, { title: event.target.value })} />
+            <li key={item.key} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] gap-2 rounded-xl border p-2.5 @lg:grid-cols-[minmax(0,1fr)_5.5rem_11rem_2.25rem] @lg:items-start">
+              <Input value={item.title} maxLength={180} placeholder={index === 0 ? "Напр. Аванс" : "Плащане"} aria-label={`Плащане ${index + 1}`} className="col-span-3 h-10 @lg:col-span-1" onChange={(event) => update(item.key, { title: event.target.value })} />
               <div className="relative">
                 <Input value={item.percent} inputMode="decimal" type="number" min="0" max="100" step="0.01" aria-label={`Процент на плащане ${index + 1}`} className="h-10 pr-7 text-right tabular-nums" onChange={(event) => update(item.key, { percent: event.target.value })} />
                 <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-sm text-muted-foreground">%</span>
@@ -103,7 +103,7 @@ export function PaymentTermsEditor({ rows, setRows, total, stages }: {
                 ) : null}
               </div>
               <Button type="button" variant="ghost" size="icon" className="size-10 text-muted-foreground" aria-label={`Премахни плащане ${index + 1}`} onPress={() => setRows(rows.filter((other) => other.key !== item.key))}><Trash2 /></Button>
-              <p className="text-xs text-muted-foreground tabular-nums @lg:col-span-4">{Number(item.percent) ? `${money(amounts[index]!)} €` : "\u00a0"}</p>
+              <p className="col-span-3 text-xs text-muted-foreground tabular-nums @lg:col-span-4">{Number(item.percent) ? `${money(amounts[index]!)} €` : "\u00a0"}</p>
             </li>
           ))}
         </ol>
