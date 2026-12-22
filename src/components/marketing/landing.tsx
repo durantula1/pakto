@@ -11,6 +11,7 @@ import {
   PriceRise,
   ProjectsBoard,
   Receipt,
+  WhoSees,
 } from "./landing-islands";
 import { LegalTeaser } from "./legal-bento";
 import { MobileCtaBar } from "./mobile-cta-bar";
@@ -18,6 +19,7 @@ import { PaperScene } from "./paper-scene";
 import { Pricing } from "./pricing";
 import { ProcessSides } from "./process-sides";
 import { SiteFooter, SiteNav } from "./site-chrome";
+import { Trades } from "./trades";
 
 /*
  * The landing page (styles in src/app/home.css on top of the shared src/app/site.css). The idea: blue is
@@ -53,20 +55,22 @@ const guarantees = [
   ],
   [
     "Клиентът получава разписка.",
-    "След всяко решение идва PDF по имейл. Ако нещо не е наред, клиентът може да го оспори и ти разбираш.",
+    "След всяко решение идва PDF по имейл, със същата версия, сума и час.",
   ],
   [
-    "Линкът се сменя с един бутон.",
-    "Всеки клиент има свой линк. Смениш ли го, старият спира веднага.",
+    "Спорът се вижда веднага.",
+    "Ако клиентът оспори решение, получаваш известие и то остава в историята на проекта.",
   ],
-  [
-    "Ти решаваш кой какво вижда.",
-    "Клиентът вижда само своя проект, а екипът само това, което му разрешиш.",
-  ],
-  [
-    "Данните са твои.",
-    "Архивират се всяка нощ на отделно място. Можеш да ги изтеглиш или изтриеш по всяко време.",
-  ],
+] as const;
+
+/** What protects the data; the same facts as in /privacy and the questions. */
+const security = [
+  ["Криптирана връзка", "Всичко между твоя екран и Pakto пътува криптирано."],
+  ["Архив всяка нощ", "Копието е криптирано и се пази на отделно място."],
+  ["Паролата знаеш само ти", "Пазим я така, че и ние не можем да я прочетем."],
+  ["Одобрение с код", "Клиентът потвърждава с еднократен код от имейла си."],
+  ["Грешен човек с линка?", "Сменяш го с един бутон и старият спира веднага."],
+  ["Данните са твои", "Изтегляш ги или ги изтриваш, когато решиш."],
 ] as const;
 
 /** The ways of working a company picks at sign-up. */
@@ -272,14 +276,9 @@ export function Landing() {
             </dl>
           </div>
         </div>
-        <div className="said pad">
-          <p className="said-who">
-            За ремонти, обзавеждане, интериор, сайтове, реклама, събития,
-            автосервизи, поддръжка, фотография. За всяка работа, която започва с
-            оферта.
-          </p>
-        </div>
       </section>
+
+      <Trades />
 
       <section id="process" className="process">
         <div className="pad top">
@@ -347,7 +346,7 @@ export function Landing() {
         <PriceRise />
       </section>
 
-      <section id="danni" className="kept pad">
+      <section className="kept pad">
         <Receipt />
         <div>
           <h2>Договореното остава договорено.</h2>
@@ -360,6 +359,22 @@ export function Landing() {
             ))}
           </ul>
         </div>
+      </section>
+
+      <section id="sigurnost" className="secure pad">
+        <div className="secure-top">
+          <h2>Всеки вижда само своето.</h2>
+          <p>Избери кой гледа проекта. Зачерненото не стига до екрана му.</p>
+        </div>
+        <WhoSees />
+        <ul className="secure-facts">
+          {security.map(([title, text]) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <LegalTeaser />
@@ -379,8 +394,7 @@ export function Landing() {
         </div>
       </section>
 
-      <section id="beta" className="close pad" data-scene>
-        <PaperScene kind="close" />
+      <section id="beta" className="close pad">
         <ClosingLine />
         <StartButtons className="btn" />
       </section>

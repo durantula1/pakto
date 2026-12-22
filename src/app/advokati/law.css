@@ -1,10 +1,4 @@
-/* The 3D calendar of /advokati (paper-scene.tsx): leaves in the hero, and the block that loses a day at a time. */
-.ys .adv-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-
+/* The 3D calendar of /advokati (law-calendar.tsx, paper-scene.tsx): it loses a day at a time. */
 .law-days {
   background: var(--ink);
   color: var(--paper);
@@ -60,7 +54,7 @@
 
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .law-days:not([data-flat]) {
-    height: 340svh;
+    height: 280svh;
 
     .law-days-stage {
       position: sticky;

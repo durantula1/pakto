@@ -36,10 +36,13 @@ export function PaperScene({
   const ref = useRef<HTMLCanvasElement>(null);
   const paper = useRef<Paper | null>(null);
   const gathered = useRef(on);
+  const wake = useRef(() => {});
 
   useEffect(() => {
     gathered.current = on;
-    if (kind === "hero") paper.current?.progress(on ? 1 : 0);
+    if (kind !== "hero") return;
+    paper.current?.progress(on ? 1 : 0);
+    wake.current();
   }, [kind, on]);
 
   useEffect(() => {
@@ -57,10 +60,7 @@ export function PaperScene({
       const box = section.getBoundingClientRect();
       const travel = Math.max(1, box.height - innerHeight);
       const clamp = (value: number) => Math.max(0, Math.min(1, value));
-      if (kind === "hero" || kind === "law-hero")
-        scene.scroll(Math.max(0, -box.top) / innerHeight);
-      if (kind === "close")
-        scene.progress(box.top < innerHeight * 0.55 ? 1 : 0);
+      if (kind === "hero") scene.scroll(Math.max(0, -box.top) / innerHeight);
       if (kind === "said") {
         // It starts just before the section locks and ends just before it lets go: no scroll without a change.
         const p = clamp((innerHeight * 0.15 - box.top) / (travel * 0.92));
@@ -68,14 +68,29 @@ export function PaperScene({
         section.toggleAttribute("data-filed", p > 0.8);
       }
       if (kind === "law-days") {
-        // Three weeks pass quickly, the last days slowly. Leaf N starts to leave at day N and is gone two days later.
-        const p = clamp((innerHeight * 0.1 - box.top) / (travel * 0.94));
-        const day = p < 0.4 ? p * 52.5 : 21 + ((p - 0.4) / 0.6) * 10.5;
-        scene.progress(1 - day / 32);
+        // Leaf N starts to leave at day N and is gone two days later; the last one stays.
+        // Today stays in place until the section has locked.
+        const day = clamp((-box.top / travel - 0.05) / 0.88) * 16.5;
+        scene.progress(1 - day / 17);
+        const marks = (section.dataset.marks ?? "0").split(",").map(Number);
         section.dataset.step = String(
-          day > 29.4 ? 4 : day > 28.4 ? 3 : day > 22.4 ? 2 : 1,
+          Math.max(1, marks.filter((mark) => day > mark - 0.6).length),
         );
       }
+    };
+    // The hero has nothing to draw before the "да", so it does not run until then.
+    let resting = kind === "hero" && !gathered.current;
+    let rest = 0;
+    const run = () => paper.current?.run(seen && !document.hidden && !resting);
+    wake.current = () => {
+      clearTimeout(rest);
+      resting = false;
+      run();
+      if (!gathered.current)
+        rest = window.setTimeout(() => {
+          resting = true;
+          run();
+        }, 2500);
     };
     const point = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || !seen) return;
@@ -97,10 +112,8 @@ export function PaperScene({
         paper.current = scene;
         if (!scene) return section.setAttribute("data-flat", "");
         if (kind === "hero") scene.progress(gathered.current ? 1 : 0, true);
-        if (kind === "law-hero") scene.progress(1, true);
-        if (kind === "law-hero") scene.progress(0);
         follow();
-        scene.run(seen && !document.hidden);
+        run();
         canvas.classList.add("in");
       });
     };
@@ -112,9 +125,9 @@ export function PaperScene({
     const inView = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;
       follow();
-      paper.current?.run(seen && !document.hidden);
+      run();
     });
-    const visibility = () => paper.current?.run(seen && !document.hidden);
+    const visibility = run;
     near.observe(section);
     inView.observe(canvas);
     addEventListener("scroll", follow, { passive: true });
@@ -122,6 +135,7 @@ export function PaperScene({
     document.addEventListener("visibilitychange", visibility);
     return () => {
       gone = true;
+      clearTimeout(rest);
       near.disconnect();
       inView.disconnect();
       removeEventListener("scroll", follow);

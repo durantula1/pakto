@@ -76,7 +76,7 @@ const footerColumns = [
     title: "Продукт",
     links: [
       { href: "/#process", label: "Как работи" },
-      { href: "/#funkcii", label: "Възможности" },
+      { href: "/#proekti", label: "Възможности" },
       { href: "/#sigurnost", label: "Сигурност" },
       { href: "/faq", label: "Въпроси" },
     ],

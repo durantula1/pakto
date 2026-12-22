@@ -1,3 +1,4 @@
+import { lawTerm, today, type Leaf } from "./law-term";
 import {
   createPaper,
   pause,
@@ -8,12 +9,12 @@ import {
 } from "./paper3d";
 
 /*
- * The paper scenes of the marketing pages: what the sheets look like, where they float and what they form.
- * hero: blue and white sheets that gather into a tick; said: four messages that turn over into what Pakto has
- * on record; close: sheets that spell "да"; law-hero and law-days: the leaves of a tear-off calendar.
+ * The paper scenes of the marketing pages. One strong effect per page, the rest stays still:
+ * hero: nothing until the visitor approves, then sheets sweep in and form a tick; said: four messages that
+ * turn over into what Pakto has on record; law-days: a tear-off calendar from today to the end of a term.
  */
 
-export type SceneKind = "hero" | "said" | "close" | "law-hero" | "law-days";
+export type SceneKind = "hero" | "said" | "law-days";
 
 type Rgb = [number, number, number];
 const rgb = (hex: string): Rgb =>
@@ -21,7 +22,6 @@ const rgb = (hex: string): Rgb =>
 const pick = <T>(list: T[], r: number) => list[Math.floor(r * list.length)];
 
 const white = [rgb("#ffffff"), rgb("#f6f5f1"), rgb("#e9ecff")];
-const deepBlue = [rgb("#1427d6"), rgb("#1a30ee"), rgb("#0f1fb4")];
 const deepGreen = [rgb("#064a26"), rgb("#075730"), rgb("#053c1f")];
 
 /** Points spread evenly over a thick polyline, with the direction of the line at each. */
@@ -51,27 +51,6 @@ function along(points: [number, number][], n: number, thick: number) {
   });
 }
 
-/** Points inside a word, read from a small off-screen drawing. */
-function inWord(word: string, n: number, font: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 220;
-  canvas.height = 150;
-  const c = canvas.getContext("2d", { willReadFrequently: true })!;
-  c.font = `800 150px ${font}`;
-  c.textAlign = "center";
-  c.fillText(word, 110, 112);
-  const { data } = c.getImageData(0, 0, 220, 150);
-  const random = randomizer(9);
-  const points: [number, number][] = [];
-  for (let guard = 0; points.length < n && guard < 60000; guard++) {
-    const x = Math.floor(random() * 220);
-    const y = Math.floor(random() * 150);
-    if (data[(y * 220 + x) * 4 + 3] > 128)
-      points.push([(x - 110) / 110, (75 - y) / 110]);
-  }
-  return points;
-}
-
 function hero([w, h]: [number, number]): Sheet[] {
   const phone = w < h;
   const n = phone ? 110 : 230;
@@ -89,19 +68,14 @@ function hero([w, h]: [number, number]): Sheet[] {
     0.62 * s,
   );
   return tick.map(({ x, y, angle }) => {
-    // Where it is seen on screen; deeper sheets need a wider position to appear there.
-    const [sx, sy, z] = [
-      (random() * 2 - 1) * 1.1,
-      (random() * 2 - 1) * 1.1,
-      -3.5 + random() * 4.5,
-    ];
+    // Out of sight until the "да": it comes in from the left, the right or below.
+    const z = -2 + random() * 4;
     const deep = (10 - z) / 10;
-    // White paper stays clear of the white text: beside the card, behind it and under it.
-    const free =
-      (sx > 0.02 && sx < 0.17) ||
-      sx > 1 ||
-      (sx > 0.17 && (sy < -0.9 || (sy > -0.35 && sy < 0.3)));
-    const bright = !phone && free && random() < 0.85;
+    const side = Math.floor(random() * 3);
+    const [sx, sy] =
+      side === 2
+        ? [random() * 2 - 1, -1.5 - random() * 0.6]
+        : [(side ? 1 : -1) * (1.35 + random() * 0.7), random() * 2.4 - 1.2];
     return {
       from: [sx * w * deep, sy * h * deep, z],
       to: [x, y, (random() - 0.5) * 0.7],
@@ -112,7 +86,7 @@ function hero([w, h]: [number, number]): Sheet[] {
       ],
       tumble: 1,
       size: size * (0.7 + random() * 0.6),
-      color: pick(bright ? white : deepBlue, random()),
+      color: pick(deepGreen, random()),
       colorTo: pick(deepGreen, random()),
       tile: -1,
     };
@@ -122,7 +96,6 @@ function hero([w, h]: [number, number]): Sheet[] {
 /** Four loose messages; each turns over in its turn and they end edge to edge, as one project. */
 function said([w, h]: [number, number]): Sheet[] {
   const phone = w < h;
-  const random = randomizer(21);
   const size = phone
     ? Math.min(h * 0.5, w * 1.15)
     : Math.min(h * 0.98, w * 0.58);
@@ -153,78 +126,14 @@ function said([w, h]: [number, number]): Sheet[] {
       swirl: 0,
     };
   });
-  // The other loose papers, far behind, that end under the project.
-  const rest = Array.from({ length: phone ? 26 : 60 }, (): Sheet => {
-    const [x, y] = spot(Math.floor(random() * 4));
-    return {
-      from: [
-        (random() * 2 - 1) * w * 1.9,
-        (random() * 2 - 1) * h * 1.6,
-        -9 + random() * 5,
-      ],
-      to: [x, y, -0.5 - random() * 0.4],
-      turn: [0, 0, 0],
-      tumble: 1,
-      size: size * 0.6,
-      color: white[0],
-      colorTo: white[0],
-      tile: 8,
-      delay: random(),
-      swirl: 0,
-    };
-  });
-  return [...notes, ...rest];
-}
-
-/** From the day the act is served to the last day of the one-month term, the example used across the page. */
-const days = Array.from({ length: 31 }, (_, i) => {
-  const date = new Date(Date.UTC(2026, 10, 10 + i));
-  return {
-    day: date.getUTCDate(),
-    month: date.getUTCMonth() === 10 ? "ноември" : "декември",
-    weekday: [
-      "неделя",
-      "понеделник",
-      "вторник",
-      "сряда",
-      "четвъртък",
-      "петък",
-      "събота",
-    ][date.getUTCDay()],
-    rest: date.getUTCDay() % 6 === 0,
-  };
-});
-
-/** The leaves burst out from behind the inbox and stay in the air around it. */
-function lawHero([w, h]: [number, number]): Sheet[] {
-  const phone = w < h;
-  const random = randomizer(17);
-  return Array.from({ length: phone ? 34 : 62 }, (_, i) => {
-    const z = -5 + random() * 5.6;
-    const deep = (10 - z) / 10;
-    // Mostly around the inbox on the right; on a phone, mostly in the lower half where it stands.
-    const x = phone ? random() * 2.2 - 1.1 : -1.1 + 2.2 * Math.sqrt(random());
-    const y = phone ? 1.1 - 2.2 * Math.sqrt(random()) : random() * 2.3 - 1.15;
-    return {
-      from: [x * w * deep, y * h * deep, z],
-      to: phone ? [0, -h * 0.45, -1] : [w * 0.5, 0, -1],
-      turn: [0, 0, 0],
-      tumble: 0.75,
-      size: (phone ? 0.85 : 1.5) * (0.75 + random() * 0.5),
-      color: white[0],
-      colorTo: white[0],
-      tile: (i * 7) % 31,
-      delay: random(),
-      swirl: 0.5,
-    };
-  });
+  return notes;
 }
 
 /**
  * The calendar itself. It runs backwards: at progress 1 all leaves are on the block, and as it falls to 0 the
  * days leave one by one, front first, and stay in the air behind. The last day never leaves.
  */
-function lawDays([w, h]: [number, number]): Sheet[] {
+function lawDays([w, h]: [number, number], days: Leaf[]): Sheet[] {
   const phone = w < h;
   const random = randomizer(29);
   const size = phone
@@ -257,7 +166,7 @@ function lawDays([w, h]: [number, number]): Sheet[] {
       color: white[0],
       colorTo: white[0],
       tile: i,
-      delay: last ? -0.2 : 1 - i / 30,
+      delay: last ? -0.2 : 1 - i / (days.length - 1),
       swirl: last ? 0 : -0.3,
     };
   });
@@ -274,32 +183,6 @@ function lawDays([w, h]: [number, number]): Sheet[] {
     swirl: 0,
   };
   return [...leaves, board];
-}
-
-function close([w, h]: [number, number], font: string): Sheet[] {
-  const phone = w < h * 1.2;
-  const n = phone ? 380 : 760;
-  const random = randomizer(8);
-  const s = phone ? w * 0.85 : h * 0.72;
-  const [cx, cy] = phone ? [0, h * 0.42] : [w * 0.5, h * 0.36];
-  return inWord("да", n, font).map(([x, y]) => ({
-    from: [
-      (random() * 2 - 1) * w * 1.3,
-      (random() * 2 - 1) * h * 1.5,
-      -5 + random() * 7,
-    ],
-    to: [cx + x * s, cy + y * s, (random() - 0.5) * 0.3],
-    turn: [
-      (random() - 0.5) * 0.8,
-      (random() - 0.5) * 0.8,
-      (random() - 0.5) * 1.2,
-    ],
-    tumble: 1,
-    size: s * 0.13 * (0.7 + random() * 0.6),
-    color: pick(white, random()),
-    colorTo: pick(white, random()),
-    tile: -1,
-  }));
 }
 
 const quotes = [
@@ -396,29 +279,16 @@ function saidAtlas(font: string) {
       write(c, one, 40, 590, 42, 500, ink);
       write(c, two, 40, 644, 42, 500, ink);
     }),
-    (c) => {
-      fill(c, "#ffffff");
-      c.fillStyle = "#c9c8c1";
-      for (let i = 0; i < 9; i++)
-        c.fillRect(40, 90 + i * 64, 200 + ((i * 97) % 220), 12);
-    },
   ]);
 }
 
-function calendarAtlas(font: string, scale: number) {
+function calendarAtlas(font: string, scale: number, days: Leaf[]) {
   const write = writer(font);
   return drawAtlas(
     8,
     scale,
-    days.map(({ day, month, weekday, rest }, i) => (c: Paint) => {
-      const note = [
-        [0, "Връчено"],
-        [23, "Имейл, 1 седмица преди"],
-        [29, "Имейл, 1 ден преди"],
-        [30, "Последен ден"],
-      ].find(([at]) => at === i)?.[1] as string | undefined;
-      const paper =
-        i === 30 ? "#c2371f" : i === 23 || i === 29 ? "#1d36ff" : "#ffffff";
+    days.map(({ day, month, weekday, rest, note, mark }) => (c: Paint) => {
+      const paper = mark === "last" ? "#c2371f" : mark ? "#1d36ff" : "#ffffff";
       const ink = paper === "#ffffff" ? "#0b0b0b" : "#ffffff";
       fill(c, paper);
       write(c, month, 40, 84, 44, 600, ink);
@@ -463,12 +333,6 @@ export async function mountScene(
   switch (kind) {
     case "hero":
       return start({ layout: hero, stagger: 0.7, follow: 1.7 }, 0, "#1d36ff");
-    case "close":
-      return start(
-        { layout: (half) => close(half, font), stagger: 0.6, follow: 1.5 },
-        0,
-        "#1d36ff",
-      );
     case "said":
       return start(
         {
@@ -481,29 +345,19 @@ export async function mountScene(
         0.075,
         "#0b0b0b",
       );
-    case "law-hero":
+    case "law-days": {
+      const { leaves } = lawTerm(today());
       return start(
         {
-          layout: lawHero,
-          atlas: await calendarAtlas(font, 0.4),
-          stagger: 0.5,
-          follow: 1.3,
-          quiet: (narrow) => (narrow ? [1.3, 0.42] : [0.55, -0.2]),
-        },
-        0.07,
-        "#f1f0eb",
-      );
-    case "law-days":
-      return start(
-        {
-          layout: lawDays,
-          atlas: await calendarAtlas(font, phone ? 0.6 : 0.8),
-          stagger: 15,
+          layout: (half) => lawDays(half, leaves),
+          atlas: await calendarAtlas(font, phone ? 0.6 : 0.8, leaves),
+          stagger: (leaves.length - 1) / 2,
           follow: 7,
           quiet: (narrow) => (narrow ? [1.3, 0.68] : [0.46, -0.2]),
         },
         0.115,
         "#0b0b0b",
       );
+    }
   }
 }

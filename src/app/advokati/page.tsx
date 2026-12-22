@@ -6,10 +6,10 @@ import "../site.css";
 import "./law.css";
 
 import { AuthHint } from "@/components/marketing/auth-hint";
+import { LawCalendar } from "@/components/marketing/law-calendar";
 import { LegalBento } from "@/components/marketing/legal-bento";
 import { LegalProblems } from "@/components/marketing/legal-problems";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
-import { PaperScene } from "@/components/marketing/paper-scene";
 import { Pricing } from "@/components/marketing/pricing";
 import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
 
@@ -41,14 +41,6 @@ const secrecy: [string, string, string][] = [
     "Документ се отваря само от човек с достъп до делото. Препратеният линк не отваря нищо.",
   ],
 ];
-
-/** The same one-month term as in the hero's email. */
-const term = [
-  ["10.11", "Връчване. Срокът за отговор е 1 месец."],
-  ["03.12", "Имейл до отговорника, 1 седмица преди."],
-  ["09.12", "Втори имейл, 1 ден преди."],
-  ["10.12", "Последният ден за отговора."],
-] as const;
 
 const navLinks = [
   { href: "/", label: "Начало" },
@@ -112,8 +104,7 @@ export default function LawFirmsPage() {
           }
         />
 
-        <section className="adv-hero pad" data-scene>
-          <PaperScene kind="law-hero" />
+        <section className="adv-hero pad">
           <div className="adv-hero-copy">
             <span className="lbl adv-kicker">
               <i aria-hidden="true" /> Pakto за адвокатски кантори
@@ -231,24 +222,7 @@ export default function LawFirmsPage() {
           </div>
         </section>
 
-        <section className="law-days" data-scene>
-          <div className="law-days-stage pad">
-            <PaperScene kind="law-days" />
-            <h2>Pakto брои дните вместо Вас.</h2>
-            <p className="law-days-lead">
-              Въвеждате датата на връчване. Pakto изчислява последния ден и го
-              мести, ако е почивен.
-            </p>
-            <ol>
-              {term.map(([date, text]) => (
-                <li key={date}>
-                  <b>{date}</b>
-                  <span>{text}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        <LawCalendar />
 
         <section id="problem" className="sec tight lp">
           <Head
