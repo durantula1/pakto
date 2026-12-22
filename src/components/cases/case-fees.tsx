@@ -140,7 +140,10 @@ export function CaseFees({
                 <span className="text-lg font-semibold tabular-nums">
                   {money(fee.amountMinor)}
                 </span>
-                {!done && canManage && portal && (fee.requested || fee.confirmedOn) ? (
+                {!done &&
+                canManage &&
+                portal &&
+                (fee.requested || fee.confirmedOn) ? (
                   <RemindPayment
                     projectId={projectId}
                     installmentId={fee.id}

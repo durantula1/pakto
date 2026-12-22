@@ -41,7 +41,10 @@ import { CasePanel } from "@/components/portal/case-panel";
 import { FeeConfirmation } from "@/components/portal/fee-confirmation";
 import { listProjectEvents } from "@/modules/calendar/queries";
 import { getCaseFile } from "@/modules/cases/queries";
-import { listProjectDocuments, listWorkPhotos } from "@/modules/documents/queries";
+import {
+  listProjectDocuments,
+  listWorkPhotos,
+} from "@/modules/documents/queries";
 import { listDocumentRequests } from "@/modules/document-requests/queries";
 
 const dateFormat = dateOnly;
@@ -66,42 +69,46 @@ export default async function PortalProjectPage({
   // A law firm's client sees fees to confirm, never the offer builder's documents.
   const offersOn =
     data.session.offersEnabled && data.session.organizationVertical !== "legal";
-  const [navigation, choices, caseEvents, caseFile, caseDocuments, requests, photos] =
-    await Promise.all([
-      clientNavigation(data.session),
-      // Questions are answered only through the full portal; a view-only one shows none.
-      data.session.portalMode === "full"
-        ? listProjectChoices(
-            data.session.organizationId,
-            data.session.projectId,
-          )
-        : Promise.resolve([]),
-      legal && data.session.calendarEnabled
-        ? listProjectEvents(data.session.organizationId, data.session.projectId)
-        : Promise.resolve([]),
-      legal
-        ? getCaseFile(data.session.organizationId, data.session.projectId)
-        : Promise.resolve(null),
-      legal
-        ? listProjectDocuments(
-            data.session.organizationId,
-            data.session.projectId,
-            { clientOnly: true, contactId: data.session.contactId },
-          )
-        : Promise.resolve([]),
-      legal
-        ? listDocumentRequests(
-            data.session.organizationId,
-            data.session.projectId,
-            { forClient: true },
-          )
-        : Promise.resolve([]),
-      legal
-        ? Promise.resolve([])
-        : listWorkPhotos(data.session.organizationId, data.session.projectId, {
-            clientOnly: true,
-          }),
-    ]);
+  const [
+    navigation,
+    choices,
+    caseEvents,
+    caseFile,
+    caseDocuments,
+    requests,
+    photos,
+  ] = await Promise.all([
+    clientNavigation(data.session),
+    // Questions are answered only through the full portal; a view-only one shows none.
+    data.session.portalMode === "full"
+      ? listProjectChoices(data.session.organizationId, data.session.projectId)
+      : Promise.resolve([]),
+    legal && data.session.calendarEnabled
+      ? listProjectEvents(data.session.organizationId, data.session.projectId)
+      : Promise.resolve([]),
+    legal
+      ? getCaseFile(data.session.organizationId, data.session.projectId)
+      : Promise.resolve(null),
+    legal
+      ? listProjectDocuments(
+          data.session.organizationId,
+          data.session.projectId,
+          { clientOnly: true, contactId: data.session.contactId },
+        )
+      : Promise.resolve([]),
+    legal
+      ? listDocumentRequests(
+          data.session.organizationId,
+          data.session.projectId,
+          { forClient: true },
+        )
+      : Promise.resolve([]),
+    legal
+      ? Promise.resolve([])
+      : listWorkPhotos(data.session.organizationId, data.session.projectId, {
+          clientOnly: true,
+        }),
+  ]);
   const openChoices = choices.filter((choice) => !choice.answer);
   const isApprover = data.session.contactRole === "approver";
   const verified = !!data.session.contactEmailVerifiedAt;

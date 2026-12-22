@@ -320,9 +320,7 @@ export async function sendClientDigests(now = new Date()) {
     const subject = single
       ? projectSubject(
           single.name,
-          single.photosOnly
-            ? "Нови снимки от работата"
-            : "Новости по работата",
+          single.photosOnly ? "Нови снимки от работата" : "Новости по работата",
         )
       : `Новости по проектите Ви (${sections.length})`;
     const intro = single

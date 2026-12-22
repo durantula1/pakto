@@ -10,7 +10,10 @@ import {
   timelineEvents,
 } from "@/db/schema";
 import { sofiaToday } from "@/modules/finance/queries";
-import { loadReceivables, type Receivable } from "@/modules/finance/receivables";
+import {
+  loadReceivables,
+  type Receivable,
+} from "@/modules/finance/receivables";
 import { sendClientEmail } from "@/modules/notifications/client";
 import { formatCents } from "@/modules/projects/state";
 
@@ -167,7 +170,10 @@ export async function runPaymentReminders(now = new Date()) {
       (Date.parse(today) - Date.parse(row.dueOn)) / 86_400_000,
     );
     if (late < organization.days || late > organization.days + 7) continue;
-    byProject.set(row.projectId, [...(byProject.get(row.projectId) ?? []), row]);
+    byProject.set(row.projectId, [
+      ...(byProject.get(row.projectId) ?? []),
+      row,
+    ]);
   }
   let sent = 0;
   for (const group of byProject.values()) {

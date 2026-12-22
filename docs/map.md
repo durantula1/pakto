@@ -36,8 +36,10 @@
 - Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` „Днес“ за адвокати), `src/modules/dashboard/queries.ts`
 - Проекти: `src/app/app/projects/` (списък, `new`, `import`, `[projectId]`), `src/modules/projects/`, `src/components/projects/`
 - Оферти и промени: `src/app/app/offers/` (`new`, `changes/new`, `[changeOrderId]`, `edit`), `src/modules/change-orders/` (pricing, revision-diff, reminders), `src/components/change-orders/`; PDF в `src/modules/pdf/` и `src/app/api/changes/[changeOrderId]/pdf`
+- Снимки от работата (фирми): `src/components/documents/work-photos.tsx`, `photo-grid.tsx`; файлове в папка `PHOTO_FOLDER` (`src/modules/documents/config.ts`), в портала и в дневното писмо
+- „+“ на телефон: `src/components/workspace/quick-create-link.tsx`; какво предлага решава `src/app/app/layout.tsx`
 - Етапи: `src/app/app/work/`, `src/modules/work/`, `src/components/work/`; приемане на етап `src/modules/projects/stage-acceptance.ts`
-- Финанси: `src/app/app/finance/`, `src/modules/finance/queries.ts`, `src/modules/projects/payment-inbox.ts`
+- Финанси: `src/app/app/finance/` (получени; `src/app/app/finance/expected/` „Кой ти дължи“), `src/modules/finance/queries.ts`, `src/modules/finance/receivables.ts` (неплатени вноски), напомняне за вноска или хонорар `src/modules/finance/payment-reminders.ts` + `src/components/finance/remind-payment.tsx`, Excel `src/app/api/finance/export/route.ts` (`writeXlsx` в `src/lib/spreadsheet.ts`), `src/modules/projects/payment-inbox.ts`
 - Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/`
 - Каталог: `src/app/app/catalog/`, `src/modules/catalog/`, `src/components/catalog/`
 - Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; пример на началната: `PriceRise` в `src/components/marketing/landing-islands.tsx`
@@ -64,6 +66,7 @@
 - `src/modules/cases/` — заявки (`queries.ts`), действия, `search.ts` (търсене), `attention.ts` („Днес“), `import-actions.ts` (Excel), `labels.ts`
 - Свързани дела: `src/modules/cases/link-actions.ts`, `link-queries.ts`, `links.ts`; `src/components/cases/case-links.tsx`
 - Страни и ЕИК мониторинг: `src/modules/cases/party-*.ts`, `src/modules/registry/` (`monitor.ts`, `portal.ts` Търговски регистър, `watch.ts`), `src/lib/eik.ts`, `src/components/cases/case-parties.tsx`
+- Конфликт на интереси: `src/modules/cases/conflicts.ts`, `src/components/cases/conflict-notice.tsx` (в „Ново дело“, „Нов клиент“ и „Страни“)
 - Видове дела: `src/modules/cases/labels.ts`, `src/modules/cases/custom-kinds.ts` (собствените видове на кантората, „Друг вид…“), `src/components/cases/case-kind-field.tsx`
 - ЕПЕП: `src/modules/epep/` (`client.ts` справка, `sync.ts`, `kinds.ts`), `src/components/cases/epep-*.tsx`
 - „Изчисли срок“: `src/lib/legal-deadlines.ts`, `src/components/cases/deadline-calculator.tsx`; лихви `src/lib/legal-interest.ts`, `src/modules/interest/rates.ts`, `interest-calculator.tsx`

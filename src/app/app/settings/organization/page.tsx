@@ -63,7 +63,9 @@ export default async function OrganizationSettingsPage({
     organization.financeEnabled && organization.portalMode !== "off" ? (
       <SettingsRow
         label={
-          legal ? "Напомняне за неплатен хонорар" : "Напомняне за неплатена вноска"
+          legal
+            ? "Напомняне за неплатен хонорар"
+            : "Напомняне за неплатена вноска"
         }
         description={
           legal
@@ -451,7 +453,7 @@ export default async function OrganizationSettingsPage({
                 </>
               )}
             </AutoSaveForm>
-            <p className="text-sm text-muted-foreground">
+            <p className="px-4 py-3 text-sm text-muted-foreground">
               Изключеният модул изчезва от менюто и спира писмата си. Данните
               остават и се връщат, щом го включиш отново.
             </p>
