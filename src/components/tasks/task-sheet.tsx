@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ActionForm, PanelSubmit } from "@/components/workspace/action-form";
 import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { segmentClassName, segmentGroupClassName } from "@/components/workspace/segmented";
 import { createTaskAction, deleteTaskAction, setTaskStatusAction, updateTaskAction } from "@/modules/tasks/actions";
@@ -139,7 +139,7 @@ function TaskPanel({ target, onClose, projects, people, stages, canAssign, curre
             <FieldLabel htmlFor="task-description">Описание</FieldLabel>
             <Textarea id="task-description" name="description" defaultValue={task?.description ?? ""} readOnly={!editable} maxLength={2000} placeholder="По желание: какво да се има предвид." />
           </Field>
-          {editable ? <ActionSubmit className="h-11">{task ? "Запази" : "Създай задачата"}</ActionSubmit> : null}
+          {editable ? <PanelSubmit>{task ? "Запази" : "Създай задачата"}</PanelSubmit> : null}
         </ActionForm>
         {task && editable ? (
           <ConfirmDialog

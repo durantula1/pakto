@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useContext, useEffect, useState } from "react";
+import { startTransition, useContext, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { OverlayTriggerStateContext } from "react-aria-components";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ export function ActionForm({ action, success, children, className, redirects = f
   redirects?: boolean;
 }) {
   // One object per failure, so the typed values come back once per failed submit and not on every render.
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const [failure, setFailure] = useState<{ error: string } | null>(null);
   const error = failure?.error ?? null;
   const setError = (message: string | null) => setFailure(message ? { error: message } : null);
@@ -56,6 +57,11 @@ export function ActionForm({ action, success, children, className, redirects = f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [succeeded]);
 
+  // The save button of a long form stays in sight while its end, where the reason is, may not be.
+  useEffect(() => {
+    if (failure) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [failure]);
+
   // Required and malformed fields are caught here, before the round trip: each `Field` shows its own
   // message and the first visible one gets the focus. A control outside a `Field` (an inline textarea)
   // gets the red border and its message next to the button. Hidden controls never block (the server still checks).
@@ -84,8 +90,18 @@ export function ActionForm({ action, success, children, className, redirects = f
 
   return <form noValidate ref={formRef} action={submit} onSubmit={check} onInput={clearInvalid} className={className}>
     {children}
-    {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+    {error ? <p ref={errorRef} role="alert" className="text-sm text-destructive">{error}</p> : null}
   </form>;
+}
+
+/**
+ * The save button of a form in a side panel: stays at the bottom of the panel, so a long form is saved
+ * without scrolling to its end. Outside a panel it is a plain button. The panel's body has `px-6`.
+ */
+export function PanelSubmit({ children }: { children: React.ReactNode }) {
+  return <div className="grid in-data-[slot=sheet]:sticky in-data-[slot=sheet]:bottom-0 in-data-[slot=sheet]:z-10 in-data-[slot=sheet]:-mx-6 in-data-[slot=sheet]:border-t in-data-[slot=sheet]:bg-popover in-data-[slot=sheet]:px-6 in-data-[slot=sheet]:py-3">
+    <ActionSubmit className="h-11">{children}</ActionSubmit>
+  </div>;
 }
 
 export function ActionSubmit({ children, variant = "default", className }: {

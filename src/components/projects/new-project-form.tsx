@@ -15,7 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ActionForm, PanelSubmit } from "@/components/workspace/action-form";
 import {
   segmentClassName,
   segmentGroupClassName,
@@ -198,7 +198,7 @@ export function NewProjectForm({
               />
             </Field>
           </>
-        ) : (
+        ) : legal ? null : (
           <Field>
             <FieldLabel htmlFor="project-address">Адрес</FieldLabel>
             <Input
@@ -217,7 +217,7 @@ export function NewProjectForm({
             id="project-reference"
             name="reference"
             className="h-11"
-            placeholder={legal ? "К-2026-014" : "OBJ-2026-04"}
+            placeholder={legal ? "К-2026-014" : "2026-04"}
           />
           <FieldDescription>
             По желание. Твой вътрешен номер или код.
@@ -319,9 +319,9 @@ export function NewProjectForm({
             </div>
           </>
         )}
-        <ActionSubmit className="h-11">
+        <PanelSubmit>
           {legal ? "Създай делото" : "Създай проекта"}
-        </ActionSubmit>
+        </PanelSubmit>
       </ActionForm>
     </div>
   );
@@ -357,10 +357,12 @@ function NewProjectPanel({
 export function NewProjectSheet({
   defaultClient = null,
   label,
+  variant = "default",
   defaultOpen = false,
 }: {
   defaultClient?: ClientOption | null;
   label?: string;
+  variant?: "default" | "outline";
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -377,6 +379,7 @@ export function NewProjectSheet({
     <SheetTrigger isOpen={open} onOpenChange={onOpenChange}>
       <Button
         type="button"
+        variant={variant}
         className="min-h-10 gap-2 rounded-xl px-4 font-semibold"
       >
         <Plus className="size-4" /> {label ?? terms.newProject}
