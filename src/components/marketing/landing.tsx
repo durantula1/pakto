@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
 import { HeroStory } from "./hero-story";
+import { HolidayGreeting } from "./holiday-greeting";
 import {
   LandingEffects,
   PortalSwitch,
@@ -286,6 +287,8 @@ export function Landing() {
     <main className="ys home">
       <LandingEffects />
       <SiteNav links={navLinks} />
+
+      <HolidayGreeting />
 
       <HeroStory
         start={

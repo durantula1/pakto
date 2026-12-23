@@ -7,6 +7,7 @@ import "../story.css";
 import "./law.css";
 
 import { AuthHint } from "@/components/marketing/auth-hint";
+import { HolidayGreeting } from "@/components/marketing/holiday-greeting";
 import { LawCalendar } from "@/components/marketing/law-calendar";
 import { LawStory } from "@/components/marketing/law-story";
 import { LegalBento } from "@/components/marketing/legal-bento";
@@ -15,6 +16,8 @@ import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
 import { Pricing } from "@/components/marketing/pricing";
 import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@/lib/legal";
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Pakto за адвокатски кантори",
@@ -90,6 +93,8 @@ export default function LawFirmsPage() {
             </LegalSignupLink>
           }
         />
+
+        <HolidayGreeting voice="vie" />
 
         <LawStory start={signUp} finish={signUp} />
 

@@ -8,6 +8,9 @@ import { faqQuestions } from "@/components/marketing/faq";
 import { Landing } from "@/components/marketing/landing";
 import { productDefinition, siteUrl } from "@/lib/seo/site";
 
+/** Блокчето „Коледа“ се сверява с датата най-много на час. */
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   // Потвърждение на pakto.net пред OpenAI (бизнес профил); изтича 2026-12-19, може да се махне след потвърждението.

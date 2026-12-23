@@ -1655,3 +1655,25 @@ html:not([data-auth="in"]) .ys .nav .menu nav a {
  .ys .pr-grid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:.75rem}
  .ys .pr-grid>*{flex:0 0 84%;scroll-snap-align:start}
 }
+
+/* Коледно блокче (до 1 януари), вж. holiday-greeting.tsx */
+.ys .xmas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding-block: 0.75rem;
+  border-bottom: 1px solid var(--ink);
+  font-size: 0.95rem;
+}
+.ys .xmas p {
+  margin: 0;
+}
+.ys .xmas .xmas-wish {
+  font-weight: 600;
+  color: var(--blue);
+}
+.ys .xmas .xmas-quiet {
+  color: var(--g);
+}
