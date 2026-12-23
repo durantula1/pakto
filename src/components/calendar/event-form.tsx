@@ -11,7 +11,12 @@ import { ActionForm, PanelSubmit } from "@/components/workspace/action-form";
 import { useVertical } from "@/components/workspace/terms-provider";
 import type { CalendarEventKind } from "@/db/schema";
 import { saveEventAction } from "@/modules/calendar/actions";
-import { repeatChoices } from "@/modules/calendar/recurrence";
+import {
+  maxOccurrences,
+  repeatChoices,
+  repeatingKinds,
+  weekdayLabels,
+} from "@/modules/calendar/recurrence";
 import {
   eventKindLabel,
   eventKinds,
@@ -156,33 +161,78 @@ export function EventForm({
           ? " За срок сложи часа, до който изтича, напр. 17:30."
           : ""}
       </FieldDescription>
-      {!values.id && kind === "meeting" ? (
-        <div className="grid grid-cols-2 gap-4">
-          <Field className={repeat === "none" ? "col-span-2" : undefined}>
-            <FieldLabel htmlFor="event-repeat">Повтаря се</FieldLabel>
-            <input type="hidden" name="repeat" value={repeat} />
-            <FormSelect
-              id="event-repeat"
-              aria-label="Повтаря се"
-              value={repeat}
-              onChange={setRepeat}
-              className="h-11"
-              options={repeatChoices}
-            />
-          </Field>
-          {repeat !== "none" ? (
+      {!values.id && repeatingKinds.includes(kind) ? (
+        <fieldset className="grid gap-4 border p-3">
+          <legend className="px-1 text-sm font-medium">Повторение</legend>
+          <div className="grid grid-cols-[1fr_5.5rem] gap-3">
             <Field>
-              <FieldLabel htmlFor="event-until">До дата</FieldLabel>
-              <DatePicker
-                id="event-until"
-                name="until"
-                required
-                aria-label="Повтаря се до дата"
+              <FieldLabel htmlFor="event-repeat">Повтаря се</FieldLabel>
+              <input type="hidden" name="repeat" value={repeat} />
+              <FormSelect
+                id="event-repeat"
+                aria-label="Повтаря се"
+                value={repeat}
+                onChange={setRepeat}
                 className="h-11"
+                options={repeatChoices}
               />
             </Field>
+            {repeat !== "none" ? (
+              <Field>
+                <FieldLabel htmlFor="event-interval">На всеки</FieldLabel>
+                <Input
+                  id="event-interval"
+                  name="interval"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={30}
+                  defaultValue={1}
+                  className="h-11"
+                />
+              </Field>
+            ) : null}
+          </div>
+          {repeat === "weeks" ? (
+            <div className="grid gap-1.5">
+              <span className="text-sm font-medium">В кои дни</span>
+              <div className="grid grid-cols-7 gap-1.5">
+                {weekdayLabels.map((label, index) => (
+                  <label
+                    key={label}
+                    className="flex h-10 cursor-pointer items-center justify-center border text-sm has-checked:border-ink has-checked:bg-ink has-checked:text-paper"
+                  >
+                    <input
+                      type="checkbox"
+                      name="weekday"
+                      value={index}
+                      className="sr-only"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <FieldDescription>
+                Без избран ден: в деня на първото събитие.
+              </FieldDescription>
+            </div>
           ) : null}
-        </div>
+          <Field>
+            <FieldLabel htmlFor="event-until">Повтаря се до</FieldLabel>
+            <DatePicker
+              id="event-until"
+              name="until"
+              required={repeat !== "none"}
+              aria-label="Повтаря се до"
+              className="h-11"
+            />
+            <FieldDescription>
+              {repeat === "none"
+                ? "Избери как да се повтаря и до коя дата. Краят е задължителен."
+                : `Последната дата. Най-много ${maxOccurrences} повторения.`}
+            </FieldDescription>
+          </Field>
+        </fieldset>
       ) : null}
       {values.id && values.seriesId ? (
         <fieldset className="grid gap-2 border p-3">
