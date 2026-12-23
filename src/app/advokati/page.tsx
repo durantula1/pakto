@@ -3,10 +3,12 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import "../site.css";
+import "../story.css";
 import "./law.css";
 
 import { AuthHint } from "@/components/marketing/auth-hint";
 import { LawCalendar } from "@/components/marketing/law-calendar";
+import { LawStory } from "@/components/marketing/law-story";
 import { LegalBento } from "@/components/marketing/legal-bento";
 import { LegalProblems } from "@/components/marketing/legal-problems";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
@@ -60,6 +62,12 @@ const navLinks = [
   { href: "/faq", label: "Въпроси" },
 ];
 
+const signUp = (
+  <LegalSignupLink className="btn p">
+    Започнете безплатно <ArrowRight className="size-4" />
+  </LegalSignupLink>
+);
+
 function Head({ title, text }: { title: string; text: string }) {
   return (
     <div className="law-head pad">
@@ -83,117 +91,7 @@ export default function LawFirmsPage() {
           }
         />
 
-        <section className="adv-hero pad">
-          <div className="adv-hero-copy">
-            <h1>Пропуснат срок не се поправя. Pakto Ви напомня преди него.</h1>
-            <p>
-              Заседанията, сроковете и документите на кантората, подредени по
-              дела. Pakto праща имейл на отговорника седмица и ден преди всеки
-              срок, а клиентът вижда делото си от личен линк, вместо да звъни.
-            </p>
-            <div className="adv-ctas">
-              <LegalSignupLink className="btn p">
-                Започнете безплатно <ArrowRight className="size-4" />
-              </LegalSignupLink>
-              <Link href="#vazmozhnosti" className="btn">
-                Вижте как работи
-              </Link>
-            </div>
-            <ul className="adv-facts">
-              <li>Безплатно, докато сме в бета</li>
-              <li>Без банкова карта</li>
-            </ul>
-          </div>
-
-          <div className="adv-stage" aria-hidden="true">
-            <div className="adv-inbox">
-              <div className="adv-inbox-top">
-                <i />
-                <i />
-                <i />
-                <span>Входяща поща</span>
-                <em>1 ново</em>
-              </div>
-              <ul className="adv-inbox-list">
-                <li className="new">
-                  <span className="from">
-                    Pakto <em>ново</em>
-                  </span>
-                  <b>Срок: Отговор на исковата молба</b>
-                  <span>утре · т.д. 88/2026 · СГС</span>
-                </li>
-                <li>
-                  <span className="from">
-                    Иван Петров <em>07:12</em>
-                  </span>
-                  <b>Re: пълномощното</b>
-                </li>
-                <li>
-                  <span className="from">
-                    Pakto <em>07:30</em>
-                  </span>
-                  <b>Днес и утре: 2 заседания, 1 срок</b>
-                </li>
-                <li>
-                  <span className="from">
-                    ЕПЕП <em>вчера</em>
-                  </span>
-                  <b>Връчване на съдебен акт</b>
-                </li>
-                <li>
-                  <span className="from">
-                    Адвокатски съвет <em>вчера</em>
-                  </span>
-                  <b>Бюлетин</b>
-                </li>
-                <li>
-                  <span className="from">
-                    М. Колева <em>пон</em>
-                  </span>
-                  <b>Документите от нотариуса</b>
-                </li>
-              </ul>
-              <div className="adv-inbox-open">
-                <div className="adv-email-bar">
-                  <b>pakto</b>
-                  <span>имейл · 07:30</span>
-                </div>
-                <dl className="adv-email-head">
-                  <div>
-                    <dt>От</dt>
-                    <dd>Pakto</dd>
-                  </div>
-                  <div>
-                    <dt>До</dt>
-                    <dd>адв. Стоянова</dd>
-                  </div>
-                </dl>
-                <p className="adv-email-subject">
-                  Срок: Отговор на исковата молба · утре
-                </p>
-                <div className="adv-email-body">
-                  <span className="adv-email-kind">
-                    Срок · напомняне 1 ден преди
-                  </span>
-                  <div className="adv-email-row">
-                    <span>цял ден</span>
-                    <div>
-                      <b>Отговор на исковата молба</b>
-                      <small>утре · т.д. 88/2026 · СГС</small>
-                    </div>
-                  </div>
-                  <span className="adv-email-link">Отвори в календара →</span>
-                </div>
-                <p className="adv-email-foot">
-                  Напомняне от Pakto за Стоянова и партньори.
-                </p>
-              </div>
-            </div>
-            <span className="adv-inbox-chip">
-              Имейл <b>1 седмица</b> и <b>1 ден</b> преди всеки срок
-            </span>
-          </div>
-        </section>
+        <LawStory start={signUp} finish={signUp} />
 
         <LawCalendar />
 

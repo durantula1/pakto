@@ -3,30 +3,28 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 import { faqQuestions } from "./faq";
 import { FaqItem } from "./faq-item";
-import { HeroOffer } from "./hero-offer";
+import { HeroStory } from "./hero-story";
 import {
-  ClosingLine,
   LandingEffects,
   PortalSwitch,
   PriceRise,
   ProjectsBoard,
-  Receipt,
 } from "./landing-islands";
 import { LegalTeaser } from "./legal-bento";
 import { MobileCtaBar } from "./mobile-cta-bar";
-import { PaperScene } from "./paper-scene";
 import { Pricing } from "./pricing";
 import { ProcessSides } from "./process-sides";
 import { Safe } from "./safe";
 import { SiteFooter, SiteNav } from "./site-chrome";
+import { SpokenDeals } from "./spoken-deals";
 import { Trades } from "./trades";
 
 /*
  * The landing page (styles in src/app/home.css on top of the shared src/app/site.css). The idea: blue is
- * the client's voice, as in the logo. The visitor answers a sample offer in the hero, the process splits
- * the page between the firm and the client, and the end of the page remembers the visitor's "да".
+ * the client's voice, as in the logo. In the hero the client's "да" goes through a whole project, the process
+ * splits the page between the firm and the client, and the page ends with the same "да".
  *
- * A Server Component: the page is static and cached, and only hero-offer.tsx and landing-islands.tsx ship
+ * A Server Component: the page is static and cached, and only hero-story.tsx, spoken-deals.tsx and landing-islands.tsx ship
  * as JavaScript. Both signed-in and visitor buttons are in the HTML, and `mf-when-in` / `mf-when-out` show
  * one set (see `authHintScript`). The demos use made-up projects; every claim about the product describes
  * something it does today.
@@ -39,14 +37,6 @@ const navLinks = [
   { href: "#vaprosi", label: "Въпроси" },
   { href: "/advokati", label: "За адвокати" },
 ];
-
-/** What people say, and what Pakto has on record instead. */
-const phrases = [
-  ["„Не помня такава цена.“", "8 474 €, одобрена на 20.11 в 14:32"],
-  ["„Кога ще е готово?“", "Етап 2 от 3, срок 12.12"],
-  ["„Това не беше в офертата.“", "Промяна 3, +540 €, одобрена"],
-  ["„Мислех, че съм ти платил.“", "Остават 2 542 € от 8 474 €"],
-] as const;
 
 const guarantees = [
   [
@@ -240,55 +230,73 @@ function StartButtons({ className = "btn p" }: { className?: string }) {
   );
 }
 
+const receipt = [
+  ["Проект", "Кухня, ул. Шипка 9"],
+  ["Одобрил", "Георги Иванов"],
+  ["Версия", "2"],
+  ["Дата", "20.11.2026"],
+  ["Час", "14:32:07"],
+  ["Потвърдено с", "код от имейла"],
+  ["Отпечатък", "9f2c 41d8 07be a35c"],
+];
+
+/** The receipt both sides get. */
+function Receipt() {
+  return (
+    <figure className="receipt">
+      <figcaption>
+        <span>Студио Линия</span>
+        <span>Пример</span>
+      </figcaption>
+      <div className="receipt-sum">
+        <span>Одобрено</span>
+        <b className="num">8 474 €</b>
+      </div>
+      <dl>
+        {receipt.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd className={name === "Отпечатък" ? "mono" : "num"}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </figure>
+  );
+}
+
+function ClosingLine() {
+  return (
+    <div className="close-line">
+      <h2>
+        <span>Запиши следващото</span>{" "}
+        <span className="close-yes">
+          „да“<i>.</i>
+        </span>
+      </h2>
+      <p>
+        Създай проект, направи оферта и я прати на клиента. Безплатно, докато
+        сме в бета, без банкова карта.
+      </p>
+    </div>
+  );
+}
+
 export function Landing() {
   return (
     <main className="ys home">
       <LandingEffects />
       <SiteNav links={navLinks} />
 
-      <HeroOffer>
-        <p className="hero2-lead">
-          Води всеки проект на едно място: оферти, етапи, срокове, екип и
-          плащания. Когато искаш, клиентът потвърждава от телефона си, без
-          регистрация.
-        </p>
-        <div className="hero2-ctas" id="hero-cta">
-          <StartButtons className="btn hero2-main" />
-          <a className="btn hero2-second" href="#proba">
-            Пробвай като клиент
-          </a>
-        </div>
-        <p className="hero2-note">
-          Безплатно, докато сме в бета. Без банкова карта.
-        </p>
-      </HeroOffer>
-
-      <section id="problem">
-        <div className="mess" data-scene>
-          <div className="mess-stage pad">
-            <PaperScene kind="said" />
-            <h2>Устните уговорки ти струват пари.</h2>
-            <div className="mess-text">
-              <p className="mess-before">
-                <b>Без Pakto</b> Вършиш работа, която никой не ти плаща, спориш
-                за цената и се чудиш кой колко ти дължи.
-              </p>
-              <p className="mess-after">
-                <b>С Pakto</b> Всяка уговорка е записана с цена, дата и „да“ от
-                клиента. Виждаш и колко пари имаш да получиш.
-              </p>
-            </div>
-            <dl>
-              {phrases.map(([quote, record]) => (
-                <div key={quote}>
-                  <dt>{quote}</dt>
-                  <dd>{record}</dd>
-                </div>
-              ))}
-            </dl>
+      <HeroStory
+        start={
+          <div id="hero-cta">
+            <StartButtons />
           </div>
-        </div>
-      </section>
+        }
+        finish={<StartButtons />}
+      />
+
+      <SpokenDeals />
 
       <Trades />
 
@@ -305,9 +313,9 @@ export function Landing() {
 
       <section id="proekti" className="projects pad">
         <div className="top">
-          <h2>Всички проекти на едно място.</h2>
+          <h2>Виждаш кой чака и кой закъснява.</h2>
           <p>
-            Виждаш кой чака клиента, кой закъснява и колко пари още имаш да
+            За всеки проект: етапът, срокът, екипът и колко пари още имаш да
             получиш.
           </p>
         </div>
@@ -422,7 +430,11 @@ export function Landing() {
 
       <SiteFooter />
 
-      <MobileCtaBar heroId="hero-cta" finalId="beta" quietIds={["proba"]} />
+      <MobileCtaBar
+        heroId="hero-cta"
+        finalId="beta"
+        quietIds={["hero-story"]}
+      />
     </main>
   );
 }
