@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import { z } from "zod";
 import "@/lib/zod-messages";
 
@@ -23,8 +24,9 @@ import {
 } from "@/lib/authz/tenant-context";
 import { createPortalToken } from "@/lib/crypto/portal-token";
 import { appUrl } from "@/lib/env/public";
-import { sofiaToUtc } from "@/lib/sofia-time";
+import { addDays, sofiaParts, sofiaToUtc } from "@/lib/sofia-time";
 import { reminderChoices } from "@/modules/calendar/labels";
+import { occurrenceDates } from "@/modules/calendar/recurrence";
 import { notifyClientOfMove } from "@/modules/calendar/reminders";
 import { getEvent } from "@/modules/calendar/queries";
 
@@ -66,6 +68,12 @@ const eventSchema = z.object({
   assignee: z.union([z.literal(""), z.uuid()]).optional(),
   clientVisible: z.literal("on").optional(),
   remindClient: z.literal("on").optional(),
+  // A repeating meeting: how often and the last day; `scope` is for editing a series.
+  repeat: z.enum(["none", "weekly", "biweekly", "monthly"]).optional(),
+  until: z
+    .union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)])
+    .optional(),
+  scope: z.enum(["one", "following"]).optional(),
 });
 
 type EventInput = z.infer<typeof eventSchema>;
@@ -139,11 +147,11 @@ async function checkProject(
   }
 }
 
-function eventTimes(data: EventInput) {
+function eventTimes(data: EventInput, date = data.date) {
   const allDay = !data.time;
-  const startsAt = sofiaToUtc(data.date, data.time || "09:00");
+  const startsAt = sofiaToUtc(date, data.time || "09:00");
   const endsAt =
-    data.time && data.endTime ? sofiaToUtc(data.date, data.endTime) : null;
+    data.time && data.endTime ? sofiaToUtc(date, data.endTime) : null;
   if (endsAt && endsAt < startsAt) throw new Error("Краят е преди началото.");
   return { allDay, startsAt, endsAt };
 }
@@ -163,16 +171,13 @@ export async function saveEventAction(
     const projectId = data.projectId || null;
     const proceedingId = data.proceedingId || null;
     await checkProject(context, projectId, proceedingId);
-    const { allDay, startsAt, endsAt } = eventTimes(data);
+    const { startsAt } = eventTimes(data);
     const clientVisible = Boolean(projectId && data.clientVisible);
     const values = {
       title: data.title,
       kind: data.kind,
       location: data.location,
       notes: data.notes,
-      startsAt,
-      endsAt,
-      allDay,
       projectId,
       proceedingId,
       assigneeUserId: data.assignee || null,
@@ -180,64 +185,121 @@ export async function saveEventAction(
       updatedAt: new Date(),
     };
     const db = getDatabase();
+    const reminderInput = {
+      organizationId: context.organizationId,
+      minutes,
+      remindClient: clientVisible && Boolean(data.remindClient),
+      assigned: Boolean(values.assigneeUserId),
+    };
+    const existing = data.eventId
+      ? await getEvent(context, data.eventId)
+      : null;
+    if (data.eventId && !existing) throw new Error("Събитието не е намерено.");
     await db.transaction(async (tx) => {
-      let eventId = data.eventId || null;
-      if (eventId) {
-        const existing = await getEvent(context, eventId);
-        if (!existing) throw new Error("Събитието не е намерено.");
-        await tx
-          .update(calendarEvents)
-          .set(values)
-          .where(
-            and(
-              eq(calendarEvents.id, eventId),
-              eq(calendarEvents.organizationId, context.organizationId),
-            ),
-          );
-        await tx
-          .delete(calendarReminders)
-          .where(
-            and(
-              eq(calendarReminders.eventId, eventId),
-              isNull(calendarReminders.sentAt),
-            ),
-          );
-      } else {
+      if (existing) {
+        // "Само това" or, for a series, "това и следващите": the later ones keep their own day,
+        // moved by as many days as this one was.
+        const targets =
+          data.scope === "following" && existing.seriesId
+            ? await tx
+                .select({
+                  id: calendarEvents.id,
+                  startsAt: calendarEvents.startsAt,
+                })
+                .from(calendarEvents)
+                .where(
+                  and(
+                    eq(calendarEvents.organizationId, context.organizationId),
+                    eq(calendarEvents.seriesId, existing.seriesId),
+                    gte(calendarEvents.startsAt, existing.startsAt),
+                    eq(calendarEvents.status, "scheduled"),
+                  ),
+                )
+            : [{ id: existing.id, startsAt: existing.startsAt }];
+        const oldDate = sofiaParts(existing.startsAt).date;
+        const shift = Math.round(
+          (Date.parse(`${data.date}T00:00:00Z`) -
+            Date.parse(`${oldDate}T00:00:00Z`)) /
+            86_400_000,
+        );
+        for (const target of targets) {
+          const date =
+            target.id === existing.id
+              ? data.date
+              : addDays(sofiaParts(target.startsAt).date, shift);
+          const times = eventTimes(data, date);
+          await tx
+            .update(calendarEvents)
+            .set({ ...values, ...times })
+            .where(
+              and(
+                eq(calendarEvents.id, target.id),
+                eq(calendarEvents.organizationId, context.organizationId),
+              ),
+            );
+          await tx
+            .delete(calendarReminders)
+            .where(
+              and(
+                eq(calendarReminders.eventId, target.id),
+                isNull(calendarReminders.sentAt),
+              ),
+            );
+          const rows = reminderRows({
+            ...reminderInput,
+            eventId: target.id,
+            startsAt: times.startsAt,
+          });
+          if (rows.length)
+            await tx
+              .insert(calendarReminders)
+              .values(rows)
+              .onConflictDoNothing();
+        }
+        return;
+      }
+      const dates =
+        data.kind === "meeting" && data.repeat && data.repeat !== "none"
+          ? occurrenceDates(data.date, data.repeat, data.until || "")
+          : [data.date];
+      if (dates.length < 2 && data.repeat && data.repeat !== "none")
+        throw new Error("Избери край на повторението след първата среща.");
+      const seriesId = dates.length > 1 ? randomUUID() : null;
+      for (const date of dates) {
+        const times = eventTimes(data, date);
         const [row] = await tx
           .insert(calendarEvents)
           .values({
             ...values,
+            ...times,
+            seriesId,
             organizationId: context.organizationId,
             createdBy: context.userId,
           })
           .returning({ id: calendarEvents.id });
-        eventId = row!.id;
-        if (projectId) {
-          await tx.insert(timelineEvents).values({
-            organizationId: context.organizationId,
-            projectId,
-            actorType: "staff",
-            actorId: context.userId,
-            eventType: "calendar_event_created",
-            visibility: "internal",
-            metadata: {
-              title: data.title,
-              kind: data.kind,
-              startsAt: startsAt.toISOString(),
-            },
-          });
-        }
+        const rows = reminderRows({
+          ...reminderInput,
+          eventId: row!.id,
+          startsAt: times.startsAt,
+        });
+        if (rows.length)
+          await tx.insert(calendarReminders).values(rows).onConflictDoNothing();
       }
-      const rows = reminderRows({
-        eventId,
-        organizationId: context.organizationId,
-        startsAt,
-        minutes,
-        remindClient: clientVisible && Boolean(data.remindClient),
-        assigned: Boolean(values.assigneeUserId),
-      });
-      if (rows.length)
-        await tx.insert(calendarReminders).values(rows).onConflictDoNothing();
+      if (projectId) {
+        await tx.insert(timelineEvents).values({
+          organizationId: context.organizationId,
+          projectId,
+          actorType: "staff",
+          actorId: context.userId,
+          eventType: "calendar_event_created",
+          visibility: "internal",
+          metadata: {
+            title: data.title,
+            kind: data.kind,
+            startsAt: startsAt.toISOString(),
+          },
+        });
+      }
     });
     revalidateCalendar(projectId);
   }, "Събитието не беше запазено. Опитай отново.");
@@ -247,7 +309,12 @@ export async function deleteEventAction(
   formData: FormData,
 ): Promise<ActionResult> {
   return attempt(async () => {
-    const eventId = z.uuid().parse(formData.get("eventId"));
+    const { eventId, scope } = z
+      .object({
+        eventId: z.uuid(),
+        scope: z.enum(["one", "following"]).optional(),
+      })
+      .parse(Object.fromEntries(formData));
     const context = await requireTenantContext();
     requireModule(context, "calendar");
     const event = await getEvent(context, eventId);
@@ -256,8 +323,13 @@ export async function deleteEventAction(
       .delete(calendarEvents)
       .where(
         and(
-          eq(calendarEvents.id, eventId),
           eq(calendarEvents.organizationId, context.organizationId),
+          scope === "following" && event.seriesId
+            ? and(
+                eq(calendarEvents.seriesId, event.seriesId),
+                gte(calendarEvents.startsAt, event.startsAt),
+              )
+            : eq(calendarEvents.id, eventId),
         ),
       );
     revalidateCalendar(event.projectId);
