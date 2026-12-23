@@ -2281,9 +2281,14 @@ export const calendarEvents = appSchema.table(
       (): AnyPgColumn => calendarEvents.id,
       { onDelete: "set null" },
     ),
+    /** Shared by the occurrences of a repeating event. */
+    seriesId: uuid("series_id"),
     ...timestamps,
   },
   (table) => [
+    index("calendar_events_series_idx")
+      .on(table.seriesId, table.startsAt)
+      .where(sql`${table.seriesId} is not null`),
     index("calendar_events_org_start_idx").on(
       table.organizationId,
       table.startsAt,

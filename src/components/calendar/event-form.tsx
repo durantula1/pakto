@@ -11,6 +11,7 @@ import { ActionForm, PanelSubmit } from "@/components/workspace/action-form";
 import { useVertical } from "@/components/workspace/terms-provider";
 import type { CalendarEventKind } from "@/db/schema";
 import { saveEventAction } from "@/modules/calendar/actions";
+import { repeatChoices } from "@/modules/calendar/recurrence";
 import {
   eventKindLabel,
   eventKinds,
@@ -40,6 +41,7 @@ export type EventFormValues = {
   clientVisible?: boolean;
   reminders?: number[];
   remindClient?: boolean;
+  seriesId?: string | null;
 };
 
 /** One form for a new event and for editing one; `values.id` switches it to editing. */
@@ -60,6 +62,7 @@ export function EventForm({
   const [clientVisible, setClientVisible] = useState(
     values.clientVisible ?? false,
   );
+  const [repeat, setRepeat] = useState("none");
   const proceedings = options.proceedings.filter(
     (item) => item.projectId === projectId,
   );
@@ -153,6 +156,60 @@ export function EventForm({
           ? " За срок сложи часа, до който изтича, напр. 17:30."
           : ""}
       </FieldDescription>
+      {!values.id && kind === "meeting" ? (
+        <div className="grid grid-cols-2 gap-4">
+          <Field className={repeat === "none" ? "col-span-2" : undefined}>
+            <FieldLabel htmlFor="event-repeat">Повтаря се</FieldLabel>
+            <input type="hidden" name="repeat" value={repeat} />
+            <FormSelect
+              id="event-repeat"
+              aria-label="Повтаря се"
+              value={repeat}
+              onChange={setRepeat}
+              className="h-11"
+              options={repeatChoices}
+            />
+          </Field>
+          {repeat !== "none" ? (
+            <Field>
+              <FieldLabel htmlFor="event-until">До дата</FieldLabel>
+              <DatePicker
+                id="event-until"
+                name="until"
+                required
+                aria-label="Повтаря се до дата"
+                className="h-11"
+              />
+            </Field>
+          ) : null}
+        </div>
+      ) : null}
+      {values.id && values.seriesId ? (
+        <fieldset className="grid gap-2 border p-3">
+          <legend className="px-1 text-sm font-medium">
+            Повтаряща се среща
+          </legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="scope"
+              value="one"
+              defaultChecked
+              className="size-4 accent-primary"
+            />
+            Само тази
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="scope"
+              value="following"
+              className="size-4 accent-primary"
+            />
+            Тази и следващите
+          </label>
+        </fieldset>
+      ) : null}
       <Field>
         <FieldLabel htmlFor="event-location">Място</FieldLabel>
         <Input

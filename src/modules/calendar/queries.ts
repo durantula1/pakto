@@ -49,6 +49,7 @@ export type CalendarEvent = {
   proceedingId: string | null;
   proceedingLabel: string | null;
   postponedToId: string | null;
+  seriesId: string | null;
   reminders: {
     minutes: number;
     recipient: ReminderRecipient;
@@ -88,6 +89,7 @@ const eventColumns = {
   proceedingCourt: caseProceedings.court,
   proceedingNumber: caseProceedings.caseNumber,
   postponedToId: calendarEvents.postponedToId,
+  seriesId: calendarEvents.seriesId,
 };
 
 async function withReminders(

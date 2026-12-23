@@ -60,6 +60,7 @@ export type EventView = {
   proceedingId: string | null;
   proceedingLabel: string | null;
   postponedToId: string | null;
+  seriesId: string | null;
   reminders: {
     minutes: number;
     recipient: ReminderRecipient;
@@ -303,6 +304,7 @@ function EventDetails({
       ),
     ],
     remindClient: event.reminders.some((item) => item.recipient === "client"),
+    seriesId: event.seriesId,
   };
   return (
     <>
@@ -513,9 +515,22 @@ function EventDetails({
               >
                 <input type="hidden" name="eventId" value={event.id} />
                 <ActionSubmit variant="outline" className="text-late">
-                  Изтрий
+                  {event.seriesId ? "Изтрий само тази" : "Изтрий"}
                 </ActionSubmit>
               </ActionForm>
+              {event.seriesId ? (
+                <ActionForm
+                  action={deleteEventAction}
+                  success="Събитията са изтрити"
+                  onSuccess={onClose}
+                >
+                  <input type="hidden" name="eventId" value={event.id} />
+                  <input type="hidden" name="scope" value="following" />
+                  <ActionSubmit variant="outline" className="text-late">
+                    Изтрий тази и следващите
+                  </ActionSubmit>
+                </ActionForm>
+              ) : null}
             </div>
           </>
         )}
