@@ -26,7 +26,11 @@ import { createPortalToken } from "@/lib/crypto/portal-token";
 import { appUrl } from "@/lib/env/public";
 import { addDays, sofiaParts, sofiaToUtc } from "@/lib/sofia-time";
 import { reminderChoices } from "@/modules/calendar/labels";
-import { occurrenceDates } from "@/modules/calendar/recurrence";
+import {
+  maxOccurrences,
+  occurrenceDates,
+  repeatingKinds,
+} from "@/modules/calendar/recurrence";
 import { notifyClientOfMove } from "@/modules/calendar/reminders";
 import { getEvent } from "@/modules/calendar/queries";
 
@@ -69,7 +73,8 @@ const eventSchema = z.object({
   clientVisible: z.literal("on").optional(),
   remindClient: z.literal("on").optional(),
   // A repeating meeting: how often and the last day; `scope` is for editing a series.
-  repeat: z.enum(["none", "weekly", "biweekly", "monthly"]).optional(),
+  repeat: z.enum(["none", "days", "weeks", "months"]).optional(),
+  interval: z.coerce.number().int().min(1).max(30).optional(),
   until: z
     .union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)])
     .optional(),
@@ -258,12 +263,33 @@ export async function saveEventAction(
         }
         return;
       }
-      const dates =
-        data.kind === "meeting" && data.repeat && data.repeat !== "none"
-          ? occurrenceDates(data.date, data.repeat, data.until || "")
-          : [data.date];
-      if (dates.length < 2 && data.repeat && data.repeat !== "none")
-        throw new Error("Избери край на повторението след първата среща.");
+      const repeats =
+        data.repeat &&
+        data.repeat !== "none" &&
+        repeatingKinds.includes(data.kind);
+      let dates = [data.date];
+      if (repeats) {
+        if (!data.until) throw new Error("Избери до коя дата да се повтаря.");
+        const series = occurrenceDates(
+          data.date,
+          {
+            unit: data.repeat as "days" | "weeks" | "months",
+            interval: data.interval ?? 1,
+            weekdays: formData
+              .getAll("weekday")
+              .map(Number)
+              .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
+          },
+          data.until,
+        );
+        if (series.truncated)
+          throw new Error(
+            `Най-много ${maxOccurrences} повторения. Избери по-близка крайна дата (последното е ${series.dates.at(-1)!.split("-").reverse().join(".")}).`,
+          );
+        if (series.dates.length < 2)
+          throw new Error("Крайната дата е преди второто повторение.");
+        dates = series.dates;
+      }
       const seriesId = dates.length > 1 ? randomUUID() : null;
       for (const date of dates) {
         const times = eventTimes(data, date);
