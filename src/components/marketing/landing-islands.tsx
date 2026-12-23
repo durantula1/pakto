@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 
 import { applyAuthHint, verifyAuthHint } from "@/lib/auth/session-hint";
 
-import { clock, day, useDecision } from "./decision-store";
-
 /*
- * The interactive parts of the landing page below the hero (hero-offer.tsx). The page itself (landing.tsx)
+ * The interactive parts of the landing page below the hero (hero-story.tsx) and spoken-deals.tsx. The page itself (landing.tsx)
  * is a Server Component, so only these islands ship and hydrate as JavaScript; everything else is plain HTML.
  */
 
@@ -401,69 +399,6 @@ export function PriceRise() {
           </span>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** The receipt both sides get. After a "да" in the hero it carries the visitor's own time. */
-export function Receipt() {
-  const mine = useDecision();
-  const rows = [
-    ["Проект", mine?.project ?? "Кухня, ул. Шипка 9"],
-    ["Одобрил", mine ? "Ти, на пробната оферта" : "Георги Иванов"],
-    ["Версия", String(mine?.version ?? 2)],
-    ["Дата", mine ? day(mine.at) : "20.11.2026"],
-    ["Час", mine ? clock(mine.at) : "14:32:07"],
-    ["Потвърдено с", mine ? "един клик, на проба" : "код от имейла"],
-    ["Отпечатък", "9f2c 41d8 07be a35c"],
-  ];
-  return (
-    <figure className="receipt">
-      <figcaption>
-        <span>{mine?.firm ?? "Студио Линия"}</span>
-        <span>Пример</span>
-      </figcaption>
-      <div className="receipt-sum">
-        <span>Одобрено</span>
-        <b className="num">{mine?.total ?? "8 474 €"}</b>
-      </div>
-      <dl>
-        {rows.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd className={name === "Отпечатък" ? "mono" : "num"}>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </figure>
-  );
-}
-
-/** The closing line; it remembers the visitor's "да" from the hero. */
-export function ClosingLine() {
-  const mine = useDecision();
-  return (
-    <div className="close-line" data-yes={mine ? "" : undefined}>
-      <h2>
-        <span>
-          {mine ? (
-            <>
-              Ти каза в <span className="num">{clock(mine.at)}</span>
-            </>
-          ) : (
-            "Запиши следващото"
-          )}
-        </span>{" "}
-        <span className="close-yes">
-          „да“<i>.</i>
-        </span>
-      </h2>
-      <p>
-        {mine
-          ? "Така се записва и отговорът на твоя клиент. Създай първата си оферта и му я прати."
-          : "Създай проект, направи оферта и я прати на клиента."}{" "}
-        Безплатно, докато сме в бета, без банкова карта.
-      </p>
     </div>
   );
 }
