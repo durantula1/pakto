@@ -68,6 +68,11 @@ export const workspacePageCopy: Record<
     title: "Заявки за функции",
     description: "Всички заявки от всички фирми.",
   },
+  adminSurvey: {
+    title: "Празнична анкета",
+    description:
+      "Доволни ли са хората и какво искат да подобрим. Твоите собствени отговори не се броят.",
+  },
   adminOutreach: {
     title: "Кампания",
     description:
@@ -107,6 +112,7 @@ export type WorkspacePage =
   | "importCases"
   | "requests"
   | "adminRequests"
+  | "adminSurvey"
   | "adminOutreach";
 
 /** The titles that change with the firm's words (src/lib/terms.ts); the rest stay as above. */

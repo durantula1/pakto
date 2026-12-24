@@ -11,6 +11,7 @@ import {
   numeric,
   pgSchema,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -2468,5 +2469,29 @@ export const outreachRecipients = appSchema.table(
     index("outreach_recipients_sent_idx")
       .on(table.campaignId, table.sentAt)
       .where(sql`${table.sentAt} is not null`),
+  ],
+);
+
+/** The holiday survey in the app: one row per person; a null rating means they closed it without answering. */
+export const surveyResponses = appSchema.table(
+  "survey_responses",
+  {
+    survey: text("survey").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    rating: smallint("rating"),
+    areas: text("areas").array().notNull().default([]),
+    comment: text("comment"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.survey, table.userId] }),
+    index("survey_responses_organization_idx").on(table.organizationId),
   ],
 );

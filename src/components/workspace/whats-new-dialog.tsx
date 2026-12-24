@@ -286,12 +286,15 @@ export function WhatsNewDialog({
   features,
   seenVersion,
   releases,
+  next = null,
 }: {
   owner: boolean;
   features: Features;
   /** The version in src/lib/whats-new.ts the user saw last; null = none. */
   seenVersion: string | null;
   releases: ReleaseSlide[];
+  /** What to show instead when there is nothing new for this person, so two dialogs never open together. */
+  next?: React.ReactNode;
 }) {
   const visible: Slide[] = [
     ...slides
@@ -331,7 +334,7 @@ export function WhatsNewDialog({
     startTransition(() => void dismissWhatsNewAction());
   }
 
-  if (!slide) return null;
+  if (!slide) return next;
 
   return (
     <Dialog
