@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 /** Underlined fields of the auth screens: a line to write on, not a box. */
@@ -11,7 +12,7 @@ export function AuthHeading({
   link,
 }: {
   title: string;
-  question?: string;
+  question?: ReactNode;
   link?: { href: string; label: string };
 }) {
   return (

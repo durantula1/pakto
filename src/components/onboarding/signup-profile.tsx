@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { Building2, Check, Scale } from "lucide-react";
 
 /**
@@ -43,10 +44,86 @@ export function setSignupProfile(value: string) {
   dispatchEvent(new Event(EVENT));
 }
 
-/** The big line beside the sign-in and sign-up forms. */
+/**
+ * Words of the sign-up form that differ on large screens, where a law firm is also addressed with "Вие".
+ * Phones keep `phone`.
+ */
+export function SignupWords({
+  phone,
+  general,
+  legal,
+}: {
+  phone: string;
+  general: string;
+  legal: string;
+}) {
+  const profile = useSignupProfile();
+  return (
+    <>
+      <span className="lg:hidden">{phone}</span>
+      <span className="hidden lg:inline">
+        {profile === "legal" ? legal : general}
+      </span>
+    </>
+  );
+}
+
+const GENERAL_REASONS = [
+  ["Етапи и срокове", "Виждаш кой проект върви и кой закъснява."],
+  ["Оферти и промени", "Клиентът ги одобрява от телефона си."],
+  ["Плащания", "Знаеш кой е платил и кой бави."],
+  ["Задачи", "Всеки в екипа знае какво има за деня."],
+  ["Връзка с клиента", "Следи проекта от личен линк, без регистрация."],
+] as const;
+
+const LEGAL_REASONS = [
+  ["Срокове", "Имейл с напомняне преди последния ден."],
+  ["Дела от ЕПЕП", "Въвеждате номера, заседанията и актовете идват сами."],
+  ["Календар", "Заседанията са и в Google или Apple календара Ви."],
+  ["Хонорари", "Клиентът ги потвърждава с едно натискане."],
+  ["Връзка с клиента", "Следи делото от личен линк, без регистрация."],
+] as const;
+
+/** Beside the sign-up form on large screens: what the visitor gets, the project (or case) first. */
+function SignupPitch() {
+  const profile = useSignupProfile();
+  const legal = profile === "legal";
+  return (
+    <div className={profile === "pending" ? "invisible" : undefined}>
+      <p className="text-6xl font-black leading-[0.94] tracking-[-0.055em]">
+        {legal ? "Дръжте всяко дело" : "Дръж всеки проект"}
+        <span className="block text-primary">под контрол.</span>
+      </p>
+      <ul className="mt-8 max-w-120 border-t border-ink">
+        {(legal ? LEGAL_REASONS : GENERAL_REASONS).map(([title, text]) => (
+          <li
+            key={title}
+            className="flex gap-4 border-b py-3 leading-snug last:border-b-0"
+          >
+            <Check
+              aria-hidden
+              className="mt-0.5 size-5 shrink-0 text-blue"
+              strokeWidth={3}
+            />
+            <div>
+              <p className="text-lg font-semibold tracking-[-0.015em]">
+                {title}
+              </p>
+              <p className="text-muted-foreground">{text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Beside the auth forms on large screens: the reasons to sign up, or one big line on the other pages. */
 export function AuthPitch() {
   const profile = useSignupProfile();
   const legal = profile === "legal";
+  const pathname = usePathname();
+  if (pathname === "/sign-up") return <SignupPitch />;
   return (
     <div className={profile === "pending" ? "invisible" : undefined}>
       <p className="text-6xl font-black leading-[0.92] tracking-[-0.06em] xl:text-[4rem]">

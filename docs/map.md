@@ -24,7 +24,7 @@
 
 ## Вход, регистрация, права
 
-- `src/app/(auth)/sign-in|sign-up|forgot-password|update-password/page.tsx`, `src/modules/auth/actions.ts`
+- `src/app/(auth)/sign-in|sign-up|forgot-password|update-password/page.tsx`, `src/modules/auth/actions.ts`; текстът до формата: `src/components/onboarding/signup-profile.tsx`
 - `src/lib/auth/server.ts` — Better Auth (персонал); `src/proxy.ts` — проверка на бисквитката за /app
 - `src/lib/authz/tenant-context.ts` — организация/роля на викащия; `permissions.ts` (`can`), `project-access.ts`, `page-access.ts`, `vertical.ts` (фирма vs кантора)
 - `src/app/onboarding/page.tsx`, `src/components/onboarding/` — първоначална настройка (вкл. тип „Адвокатска кантора“); `src/app/welcome/page.tsx` — приветствени слайдове

@@ -15,6 +15,7 @@ import {
 } from "@/components/settings/account-dialogs";
 import { getOptionalTenantContext } from "@/lib/authz/tenant-context";
 import { ACCOUNT_DELETION_GRACE_DAYS, accountDeletionDate } from "@/lib/legal";
+import { placeholderName } from "@/lib/auth/placeholder-name";
 import { getSessionUser, userHasPassword } from "@/lib/auth/server";
 import { getAccountSummary } from "@/modules/account/queries";
 import type { Metadata } from "next";
@@ -44,7 +45,8 @@ export default async function OnboardingPage() {
       ),
     )
     .limit(1);
-  const name = user.name;
+  // Signed up without a name: ask for it instead of offering the start of the email.
+  const name = user.name === placeholderName(user.email) ? "" : user.name;
   return (
     <main className="min-h-screen px-5 py-6">
       <SignupConversionSlot />
