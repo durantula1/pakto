@@ -80,6 +80,7 @@
 ## Админ на платформата
 
 - `src/app/app/admin/page.tsx` (+ `admin-content.tsx`), `src/modules/platform-admin/` (достъп по `PLATFORM_ADMIN_EMAILS`), `src/components/admin/`
+- Празнична анкета (до 2 януари 2027): `src/modules/survey/` (`config.ts` срок, въпроси и отговори по вид фирма; `actions.ts`, `queries.ts`), прозорецът в приложението `src/components/survey/survey-dialog.tsx` (отваря се от `src/app/app/layout.tsx`), резултатите `src/app/app/admin/survey/page.tsx`
 - Кампания (outreach): `src/app/app/admin/outreach/page.tsx`, `src/modules/outreach/` (`send.ts`, `mailbox.ts` IMAP за отскоци), `src/components/admin/outreach-panel.tsx`
 
 ## Имейли

@@ -63,6 +63,8 @@ import {
 import { dateOnly } from "@/lib/dates";
 import { WHATS_NEW_VERSION } from "@/lib/whats-new";
 import { WhatsNewDialog } from "@/components/workspace/whats-new-dialog";
+import { SurveyDialog } from "@/components/survey/survey-dialog";
+import { surveyIsDue } from "@/modules/survey/queries";
 import { pathLabelsFor, termsFor } from "@/lib/terms";
 import { TermsProvider } from "@/components/workspace/terms-provider";
 import { NewRequestDialog } from "@/components/feature-requests/new-request-dialog";
@@ -106,7 +108,16 @@ export default async function WorkspaceLayout({
     </Suspense>
   );
   // Released features the user has not seen yet; an empty list keeps "what's new" closed.
-  const releases = account?.welcomeSeen ? await unseenReleases(context) : [];
+  const [releases, surveyDue] = account?.welcomeSeen
+    ? await Promise.all([
+        unseenReleases(context),
+        // Someone who is leaving is not asked.
+        !account.deletionRequestedAt && surveyIsDue(context.userId),
+      ])
+    : [[], false];
+  const survey = surveyDue ? (
+    <SurveyDialog legal={context.features.vertical === "legal"} />
+  ) : null;
   const sidebarCollapsed =
     cookieStore.get(SIDEBAR_COOKIE)?.value === "collapsed";
   const pendingDeletion = account?.deletionRequestedAt ?? null;
@@ -525,8 +536,11 @@ export default async function WorkspaceLayout({
                 }}
                 seenVersion={account.whatsNewSeen}
                 releases={releases}
+                next={survey}
               />
-            ) : null}
+            ) : (
+              survey
+            )}
             {children}
           </main>
           <DownloadTray aboveMobileNav />

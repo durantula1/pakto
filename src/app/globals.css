@@ -181,6 +181,75 @@
   }
 }
 
+/* The holiday survey: glowing squares on the tree, the sleigh and the snow. */
+@keyframes survey-lamp {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .survey-lamp {
+    animation: survey-lamp 3.6s ease-in-out infinite;
+  }
+  .survey-bob {
+    animation: survey-bob 2.4s ease-in-out infinite;
+  }
+  .survey-step-a {
+    animation: survey-step 0.7s step-end infinite;
+  }
+  .survey-step-b {
+    animation: survey-step 0.7s step-end -0.35s infinite;
+  }
+  .survey-away {
+    animation: survey-away 2.6s cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  .survey-flake {
+    animation: survey-flake 9s linear infinite;
+  }
+}
+/* Without motion only one pair of legs is drawn. */
+@media (prefers-reduced-motion: reduce) {
+  .survey-step-b {
+    display: none;
+  }
+}
+@keyframes survey-bob {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes survey-step {
+  50% {
+    opacity: 0;
+  }
+}
+/* Off to the right, then back in from the left. */
+@keyframes survey-away {
+  49% {
+    transform: translate(130%, -20%);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(130%, -20%);
+    opacity: 0;
+  }
+  51% {
+    transform: translate(-130%, 20%);
+    opacity: 0;
+  }
+  52% {
+    opacity: 1;
+  }
+}
+@keyframes survey-flake {
+  from {
+    transform: translateY(-1rem);
+  }
+  to {
+    transform: translateY(38rem);
+  }
+}
+
 /* Skeleton bars stay invisible for the first 150ms, so fast (prefetched) navigations never flash a placeholder. */
 @keyframes skeleton-in {
   from {

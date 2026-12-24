@@ -36,6 +36,7 @@ const labels: Record<string, string> = {
   "/app/settings/organization": "Фирма",
   "/app/admin": "Админ",
   "/app/admin/requests": "Заявки за функции",
+  "/app/admin/survey": "Анкета",
   "/app/requests": "Заявки за функции",
 };
 

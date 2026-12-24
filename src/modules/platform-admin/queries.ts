@@ -50,11 +50,11 @@ function operatorOrganizationIds() {
   return sql`(select m.organization_id from app.organization_members m join app.auth_users u on u.id = m.user_id where m.role = 'owner' and ${isOperatorEmail(sql`u.email`)})`;
 }
 
-function realUser(column: SQL) {
+export function realUser(column: SQL) {
   return sql`not ${isOperatorEmail(column)}`;
 }
 
-function realOrganization(column: SQL) {
+export function realOrganization(column: SQL) {
   return sql`${column} not in ${operatorOrganizationIds()}`;
 }
 

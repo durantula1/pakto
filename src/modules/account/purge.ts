@@ -12,6 +12,7 @@ import {
   projectMembers,
   signupAttributions,
   staffNotifications,
+  surveyResponses,
   teamInvites,
   userConsents,
 } from "@/db/schema";
@@ -99,6 +100,9 @@ export async function purgeDueAccounts(now = new Date()) {
       await tx
         .delete(notificationPreferences)
         .where(eq(notificationPreferences.userId, account.id));
+      await tx
+        .delete(surveyResponses)
+        .where(eq(surveyResponses.userId, account.id));
       await tx.delete(userConsents).where(eq(userConsents.userId, account.id));
       const [attribution] = await tx
         .select({
