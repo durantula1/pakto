@@ -13,6 +13,7 @@ import { allowAuthAttempt } from "@/lib/auth/limits";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { auth } from "@/lib/auth/server";
 import { getPublicEnvironment } from "@/lib/env/public";
+import { placeholderName } from "@/lib/auth/placeholder-name";
 import { recordLegalConsent } from "@/modules/account/mutations";
 
 export type AuthActionState = {
@@ -67,7 +68,8 @@ export async function signUpAction(
   formData: FormData,
 ): Promise<AuthActionState> {
   // In the order of the form, so the first message is about the first empty field.
-  const parsed = z.object({ displayName: z.string().trim().min(2, "Името е твърде кратко. Напиши поне 2 знака.").max(100, "Името може да е до 100 символа.") })
+  // Large screens do not send a name: onboarding asks for it.
+  const parsed = z.object({ displayName: z.string().trim().min(2, "Името е твърде кратко. Напиши поне 2 знака.").max(100, "Името може да е до 100 символа.").optional() })
     .extend(credentialsSchema.shape)
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -79,7 +81,7 @@ export async function signUpAction(
   const safeNext = safeNextPath(formData.get("next"));
   try {
     const result = await auth.api.signUpEmail({
-      body: { name: parsed.data.displayName, email: parsed.data.email, password: parsed.data.password, callbackURL: callbackUrl(safeNext) },
+      body: { name: parsed.data.displayName ?? placeholderName(parsed.data.email), email: parsed.data.email, password: parsed.data.password, callbackURL: callbackUrl(safeNext) },
       headers: await headers(),
     });
     // An already registered email gets a made-up answer (no account is created), so check the row exists.
