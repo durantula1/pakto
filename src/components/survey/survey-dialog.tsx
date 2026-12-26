@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { XIcon } from "lucide-react";
 import {
   ToggleButton,
@@ -53,12 +53,14 @@ const flakes = [
   [93, -6.9, 0.375],
 ] as const;
 
+const HIDDEN_KEY = "survey-hidden";
+
 const optionClassName =
   "cursor-pointer border border-ink bg-card font-medium outline-none select-none transition-colors hover:bg-blue-tint data-selected:border-blue data-selected:bg-blue data-selected:text-white data-selected:hover:bg-blue focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
- * The holiday survey: a wish, a rating from 1 to 5 that lights up the tree, and what to improve. Opens once per
- * person; closing it in any way or answering means it never opens again (survey_responses).
+ * The holiday survey: a wish, a rating from 1 to 5 that lights up the tree, and what to improve. Opens until the
+ * person answers or presses X (survey_responses); a tap outside or Esc only hides it for this visit.
  */
 export function SurveyDialog({ legal }: { legal: boolean }) {
   const text = legal ? copy.legal : copy.general;
@@ -71,9 +73,22 @@ export function SurveyDialog({ legal }: { legal: boolean }) {
   const [pending, startTransition] = useTransition();
   const started = rating > 0 || areas.size > 0 || comment.trim() !== "";
 
+  // Hidden by a stray tap outside or Esc: gone for this visit (also after a reload), back at the next one.
+  const hiddenBefore = useSyncExternalStore(
+    () => () => {},
+    () => sessionStorage.getItem(HIDDEN_KEY) !== null,
+    () => false,
+  );
+
+  /** Only the X (or "Към Pakto" after an answer) closes it for good. */
   function close() {
     setOpen(false);
     if (!sent) void dismissSurveyAction().catch(() => {});
+  }
+
+  function hide() {
+    setOpen(false);
+    sessionStorage.setItem(HIDDEN_KEY, "1");
   }
 
   function send() {
@@ -97,8 +112,8 @@ export function SurveyDialog({ legal }: { legal: boolean }) {
 
   return (
     <Dialog
-      isOpen={open}
-      onOpenChange={(next) => (next ? setOpen(true) : close())}
+      isOpen={open && !hiddenBefore}
+      onOpenChange={(next) => (next ? setOpen(true) : hide())}
       // A stray tap outside must not throw away an answer that is already started.
       isDismissable={(!started || sent) && !pending}
       isKeyboardDismissDisabled={(started && !sent) || pending}

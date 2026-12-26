@@ -79,7 +79,8 @@ export default async function AdminSurveyPage({
     (row) => view === "all" || row.legal === (view === "legal"),
   );
   const answered = shown.filter((row) => row.rating !== null);
-  const closed = shown.length - answered.length;
+  const closedRows = shown.filter((row) => row.rating === null);
+  const closed = closedRows.length;
   const people =
     view === "all" ? invited.general + invited.legal : invited[view];
   const total = answered.reduce((sum, row) => sum + row.rating!, 0);
@@ -124,6 +125,30 @@ export default async function AdminSurveyPage({
       hint: "без да отговорят",
     },
   ];
+
+  const closedList = closedRows.length ? (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-base font-semibold">Затворили без отговор</h2>
+      <ul className="border border-ink bg-card">
+        {closedRows.map((row) => (
+          <li
+            key={row.userId}
+            className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-hairline px-4 py-3 text-sm not-last:border-b sm:px-5"
+          >
+            <span className="min-w-0 break-words">
+              <span className="font-semibold">{row.organizationName}</span>
+              {" · "}
+              {row.name}
+              {row.email ? ` · ${row.email}` : ""}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {dateWithTime.format(row.createdAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
 
   return (
     <PageShell className="gap-5">
@@ -263,6 +288,7 @@ export default async function AdminSurveyPage({
               })}
             </ul>
           </section>
+          {closedList}
         </>
       ) : (
         <p className="border border-dashed border-ink px-4 py-10 text-center text-sm text-muted-foreground">
@@ -270,6 +296,7 @@ export default async function AdminSurveyPage({
           влизане.
         </p>
       )}
+      {answered.length ? null : closedList}
     </PageShell>
   );
 }
