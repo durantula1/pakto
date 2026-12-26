@@ -293,6 +293,16 @@ export async function listUnconfirmedUsers(): Promise<UnconfirmedUser[]> {
   return result.map((row) => ({ id: String(row.id), email: String(row.email), createdAt: new Date(row.created_at as string) }));
 }
 
+/** Real accounts with a confirmed email that have no active company yet (they have not finished onboarding), newest first. */
+export async function listUsersWithoutOrganization(): Promise<UnconfirmedUser[]> {
+  const result = await rows<Record<string, unknown>>(sql`
+    select u.id, u.email, u.created_at from app.auth_users u
+    where u.email_verified and ${realUser(sql`u.email`)}
+      and not exists (select 1 from app.organization_members m where m.user_id = u.id and m.status = 'active')
+    order by u.created_at desc limit 100`);
+  return result.map((row) => ({ id: String(row.id), email: String(row.email), createdAt: new Date(row.created_at as string) }));
+}
+
 export type AdminOrganizationRow = {
   id: string;
   name: string;
