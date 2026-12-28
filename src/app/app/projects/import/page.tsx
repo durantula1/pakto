@@ -7,7 +7,7 @@ import { PageShell } from "@/components/workspace/page/page-shell";
 import { can } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 
-export const metadata: Metadata = { title: "Внеси дела" };
+export const metadata: Metadata = { title: "Качи дела" };
 
 /** A law firm starts with its current cases from a spreadsheet instead of typing them one by one. */
 export default async function ImportCasesPage() {

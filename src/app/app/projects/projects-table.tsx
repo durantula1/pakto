@@ -10,7 +10,9 @@ import {
 import { ListPagination } from "@/components/workspace/list-filters";
 import { AllStatusesHint } from "@/components/workspace/all-statuses-hint";
 import { RowSummary } from "@/components/workspace/row-summary";
+import { FirstCase } from "@/components/cases/first-case";
 import { EmptyState } from "@/components/workspace/page/page-shell";
+import { can } from "@/lib/authz/permissions";
 import type { TenantContext } from "@/lib/authz/tenant-context";
 import { lastPage, PAGE_SIZE, pageHref, pageOffset } from "@/lib/pagination";
 import { seesClients } from "@/modules/clients/access";
@@ -167,6 +169,8 @@ export async function ProjectsTable({
     </AllStatusesHint>
   );
   if (!projects.length) {
+    if (legal && !filtered && can(context, "projects.create"))
+      return <FirstCase />;
     if (legal)
       return (
         <EmptyState
