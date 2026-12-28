@@ -31,12 +31,12 @@ export function FirstCase() {
       <div className="mx-auto grid w-full max-w-2xl gap-5">
         <div className="grid gap-2">
           <h2 className="text-2xl font-bold">
-            {found ? "Намерихме делото" : "Заредете първото си дело от ЕПЕП"}
+            {found ? "Намерихме делото" : "Зареди първото си дело от ЕПЕП"}
           </h2>
           {found ? null : (
             <p className="text-muted-foreground">
-              Въведете съда и номера на делото. Pakto взема данните, заседанията
-              и актовете и ги слага в календара Ви.
+              Въведи съда и номера на делото. Pakto взема данните, заседанията и
+              актовете и ги слага в календара ти.
             </p>
           )}
         </div>
@@ -97,7 +97,7 @@ export function FirstCase() {
                 />
                 <FieldDescription>
                   Заседанията и актовете се зареждат веднага след създаването.
-                  Имейл и телефон на клиента добавяте после в делото.
+                  Имейл и телефон на клиента добавяш после в делото.
                 </FieldDescription>
               </Field>
               <ConflictNotice
@@ -126,10 +126,10 @@ export function FirstCase() {
             className={linkClassName}
             onClick={() => setManual(true)}
           >
-            Делото няма номер или не е в ЕПЕП? Добавете го ръчно
+            Делото няма номер или не е в ЕПЕП? Добави го ръчно
           </button>
           <Link href="/app/projects/import" className={linkClassName}>
-            Имате много дела в Excel? Качете ги наведнъж
+            Имаш много дела в Excel? Качи ги наведнъж
           </Link>
         </div>
       </div>
