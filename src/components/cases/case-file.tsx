@@ -61,6 +61,10 @@ export type ProceedingView = {
   epep: EpepView;
 };
 
+/** The date beside the event; on phones above it, so the title keeps the whole width. */
+const eventRowClassName =
+  "grid grid-cols-1 items-start sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:gap-2";
+
 const instances = Object.keys(instanceLabels) as ProceedingInstance[];
 
 const proceedingBadge: Record<ProceedingStatus, BadgeVariant> = {
@@ -160,22 +164,19 @@ export function CaseOverview({
       return (
         <div
           key={`e${item.event.id}`}
-          className={cn(
-            "grid grid-cols-[6.5rem_1fr] items-start gap-2",
-            faded && "opacity-80",
-          )}
+          className={cn(eventRowClassName, faded && "opacity-80")}
         >
-          <span className="pt-3 font-mono text-xs text-muted-foreground">
+          <span className="pt-3 font-mono text-xs text-muted-foreground max-sm:-mb-1">
             {date(item.date)}
           </span>
-          <EventItem event={item.event} options={options} />
+          <EventItem event={item.event} options={options} inCase />
         </div>
       );
     if (item.type === "request")
       return (
         <div
           key={`r${item.request.id}`}
-          className="grid grid-cols-[6.5rem_1fr_auto] items-start gap-2 border-b py-3"
+          className="grid grid-cols-[4.75rem_minmax(0,1fr)_auto] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b py-3"
         >
           <span className="pt-0.5 font-mono text-xs text-muted-foreground">
             {date(item.date)}
@@ -200,7 +201,7 @@ export function CaseOverview({
     return (
       <div
         key={`a${item.act.id}`}
-        className="grid grid-cols-[6.5rem_1fr_auto] items-start gap-2 border-b py-3 opacity-80"
+        className="grid grid-cols-[4.75rem_minmax(0,1fr)_auto] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] items-start gap-2 border-b py-3 opacity-80"
       >
         <span className="pt-0.5 font-mono text-xs text-muted-foreground">
           {date(item.date)}
@@ -292,15 +293,12 @@ export function CaseDeadlines({
   const row = (event: EventView, faded = false) => (
     <div
       key={event.id}
-      className={cn(
-        "grid grid-cols-[6.5rem_1fr] items-start gap-2",
-        faded && "opacity-80",
-      )}
+      className={cn(eventRowClassName, faded && "opacity-80")}
     >
-      <span className="pt-3 font-mono text-xs text-muted-foreground">
+      <span className="pt-3 font-mono text-xs text-muted-foreground max-sm:-mb-1">
         {event.date.split("-").reverse().join(".")}
       </span>
-      <EventItem event={event} options={options} />
+      <EventItem event={event} options={options} inCase />
     </div>
   );
   return (
@@ -716,7 +714,14 @@ function inDays(date: string, today: string) {
 }
 
 /** The next hearing and the next deadline, above everything else; nothing when neither is set. */
-function NextUp({ upcoming, today }: { upcoming: EventView[]; today: string }) {
+/** The next hearing and the next deadline in large type; nothing when neither is ahead. */
+export function NextUp({
+  upcoming,
+  today,
+}: {
+  upcoming: EventView[];
+  today: string;
+}) {
   const hearing = upcoming.find((event) => event.kind === "hearing");
   const deadline = upcoming.find((event) => event.kind === "deadline");
   const items = [

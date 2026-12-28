@@ -15,6 +15,7 @@ import { getProjectOption } from "@/modules/projects/queries";
 import { OffersTable, OffersTableSkeleton } from "./offers-table";
 
 const allowedStatus = [
+  "open",
   "draft",
   "sent",
   "viewed",
@@ -39,7 +40,9 @@ export default async function OffersPage({
     typeof params.status === "string" &&
     allowedStatus.some((item) => item === params.status)
       ? (params.status as (typeof allowedStatus)[number])
-      : "all";
+      : params.status === "all"
+        ? "all"
+        : "open";
   const page = parsePage(params.page);
   const project = await getProjectOption(
     context,
@@ -54,7 +57,7 @@ export default async function OffersPage({
         page="offers"
         actions={
           can(context, "offers.edit") ? (
-            <PageAction href="/app/offers/new" hideOnMobile>
+            <PageAction href="/app/offers/new">
               {termsFor(context.features.vertical).newOffer}
             </PageAction>
           ) : null
@@ -66,7 +69,7 @@ export default async function OffersPage({
         projectFilter
         project={project}
         statusOptions={[
-          { value: "all", label: "Всички" },
+          { value: "open", label: "Активни" },
           { value: "draft", label: "Чернова" },
           { value: "sent", label: "Изпратена" },
           { value: "viewed", label: "Прегледана" },
@@ -74,8 +77,9 @@ export default async function OffersPage({
           { value: "approved", label: "Одобрена" },
           { value: "declined", label: "Отказана" },
           { value: "changes_requested", label: "Иска промяна" },
+          { value: "all", label: "Всички" },
         ]}
-        placeholder={legal ? "Заглавие или дело" : "Заглавие или проект"}
+        placeholder={legal ? "Заглавие или дело" : "Оферта или проект"}
         {...(legal
           ? { projectLabel: "Дело", allProjectsLabel: "Всички дела" }
           : {})}

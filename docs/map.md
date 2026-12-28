@@ -33,21 +33,21 @@
 
 ## Приложение /app (персонал)
 
-- Оформление/навигация: `src/app/app/layout.tsx`, `src/components/workspace/` (shell, data-table, филтри, команден панел, `user-menu.tsx`)
-- Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` „Днес“ за адвокати), `src/modules/dashboard/queries.ts`
+- Оформление/навигация: `src/app/app/layout.tsx`, `src/components/workspace/` (shell, data-table, филтри, команден панел, `user-menu.tsx`, `mobile-more-menu.tsx` „Още“ на телефон, `detail-tabs.tsx` раздели на проект/дело, `src/components/workspace/row-summary.tsx` ред в списък на телефон)
+- Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` за адвокати), `src/components/dashboard/today-list.tsx`, `src/modules/dashboard/queries.ts`, `src/modules/dashboard/today.ts` (какво чака екипа)
 - Проекти: `src/app/app/projects/` (списък, `new`, `import`, `[projectId]`), `src/modules/projects/`, `src/components/projects/`
 - Оферти и промени: `src/app/app/offers/` (`new`, `changes/new`, `[changeOrderId]`, `edit`), `src/modules/change-orders/` (pricing, revision-diff, reminders), `src/components/change-orders/`; PDF в `src/modules/pdf/` и `src/app/api/changes/[changeOrderId]/pdf`
 - Снимки от работата (фирми): `src/components/documents/work-photos.tsx`, `photo-grid.tsx`; файлове в папка `PHOTO_FOLDER` (`src/modules/documents/config.ts`), в портала и в дневното писмо
-- „+“ на телефон: `src/components/workspace/quick-create-link.tsx`; какво предлага решава `src/app/app/layout.tsx`
+- „+“ на телефон и „Ново“ на компютър: `src/components/workspace/new-menu.tsx`; какво предлага решава `src/app/app/layout.tsx`
 - Етапи: `src/app/app/work/`, `src/modules/work/`, `src/components/work/`; приемане на етап `src/modules/projects/stage-acceptance.ts`
 - Финанси: `src/app/app/finance/` (получени; `src/app/app/finance/expected/` „Кой ти дължи“), `src/modules/finance/queries.ts`, `src/modules/finance/receivables.ts` (неплатени вноски), напомняне за вноска или хонорар `src/modules/finance/payment-reminders.ts` + `src/components/finance/remind-payment.tsx`, Excel `src/app/api/finance/export/route.ts` (`writeXlsx` в `src/lib/spreadsheet.ts`), `src/modules/projects/payment-inbox.ts`
-- Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/`
+- Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/` (`src/components/tasks/my-day.tsx` на телефон, `task-board.tsx` на компютър)
 - Каталог: `src/app/app/catalog/`, `src/modules/catalog/`, `src/components/catalog/`
 - Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; пример на началната: `PriceRise` в `src/components/marketing/landing-islands.tsx`
 - Клиенти: `src/app/app/clients/` (вкл. `duplicates`), `src/modules/clients/`, `src/components/clients/`
 - Въпроси/заявки от клиенти: `src/app/app/requests/`, `src/modules/messages/`; бележки `src/modules/notes/`; избори на клиента `src/modules/client-choices/`
 - Известия: `src/app/app/notifications/`, `src/modules/notifications/` (events, staff, client, preferences), `src/components/notifications/`; живо обновяване `src/lib/live/hub.ts` + `src/app/api/live/route.ts`
-- Настройки: `src/app/app/settings/` (organization, notifications, security, privacy), `src/components/settings/`, `src/modules/organizations/` (лого: `/api/logos`)
+- Настройки: `src/app/app/settings/` (organization, notifications, security, privacy), `src/components/settings/` (`src/components/settings/settings-panes.tsx` списък на телефон), `src/modules/organizations/` (лого: `/api/logos`)
 - „Как работи“: `src/app/app/guide/page.tsx`, `legal-guide.tsx` (за кантори), `src/components/guide/scenario-player.tsx`
 - „Какво ново“: `src/lib/whats-new.ts` (версия и слайдове), `src/components/workspace/whats-new-dialog.tsx`
 - „Заяви функция“: `src/modules/feature-requests/`, `src/components/feature-requests/`, `src/app/api/feature-requests/`; админ изглед `src/app/app/admin/requests/`

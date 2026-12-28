@@ -1,6 +1,8 @@
 "use client";
 
 import { FormSelect } from "@/components/ui/form-select";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 
@@ -77,6 +79,14 @@ export function NewProjectForm({
         <p className="text-sm text-muted-foreground">
           Намери делото по съд и номер: Pakto попълва данните, а заседанията и
           актовете влизат в календара.
+        </p>
+        <p className="mt-1 text-sm">
+          <Link
+            href="/app/projects/import"
+            className="font-medium text-blue underline-offset-4 hover:underline"
+          >
+            Внеси много дела наведнъж от Excel
+          </Link>
         </p>
       </div>
       {found ? (
@@ -382,13 +392,15 @@ export function NewProjectSheet({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const router = useRouter();
   const terms = useTerms();
   function onOpenChange(value: boolean) {
     setOpen(value);
     if (!value && defaultOpen) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("new");
-      window.history.replaceState(window.history.state, "", url);
+      const next = new URLSearchParams(window.location.search);
+      next.delete("new");
+      // Through the router, so the same "Ново" link works again right after closing.
+      router.replace(`?${next}`, { scroll: false });
     }
   }
   return (

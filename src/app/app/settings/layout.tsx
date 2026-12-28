@@ -1,4 +1,5 @@
 import { SettingsNav } from "@/components/settings/settings-nav";
+import { SettingsPanes } from "@/components/settings/settings-panes";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
@@ -19,7 +20,13 @@ export default async function SettingsLayout({
             context.features.vertical === "legal" ? "Кантора" : "Фирма"
           }
         />
-        <div className="flex min-w-0 max-w-4xl flex-col gap-7">{children}</div>
+        <SettingsPanes
+          owner={context.role === "owner"}
+          legal={context.features.vertical === "legal"}
+          offers={context.features.vertical !== "legal"}
+        >
+          {children}
+        </SettingsPanes>
       </div>
     </PageShell>
   );

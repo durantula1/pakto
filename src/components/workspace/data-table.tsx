@@ -34,21 +34,37 @@ const headClassNames: Record<DataTableDensity, string> = {
 
 /**
  * Below `sm` every row becomes a card: the `stack` column (the row's title) spans the card
- * on top, and each other cell is a "header: value" line built from `data-label`.
+ * on top, and each other cell is a "header: value" line built from `data-label`. The lists people
+ * open every day give a two-line `summary` instead.
  */
 const mobileTableClassName = "max-sm:block";
-const mobileRowClassName = "max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:px-4 max-sm:py-3.5";
-const mobileCellClassName = "max-sm:flex max-sm:min-h-6 max-sm:items-center max-sm:justify-between max-sm:gap-4 max-sm:p-0 max-sm:text-right max-sm:before:shrink-0 max-sm:before:text-left max-sm:before:text-xs max-sm:before:font-normal max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]";
-const mobilePrimaryCellClassName = "max-sm:order-first max-sm:block max-sm:p-0 max-sm:pb-1 max-sm:text-left";
+const mobileRowClassName =
+  "max-sm:flex max-sm:flex-col max-sm:gap-2 max-sm:px-4 max-sm:py-3.5";
+const mobileCellClassName =
+  "max-sm:flex max-sm:min-h-6 max-sm:items-center max-sm:justify-between max-sm:gap-4 max-sm:p-0 max-sm:text-right max-sm:before:shrink-0 max-sm:before:text-left max-sm:before:text-xs max-sm:before:font-normal max-sm:before:text-muted-foreground max-sm:before:content-[attr(data-label)]";
+const mobilePrimaryCellClassName =
+  "max-sm:order-first max-sm:block max-sm:p-0 max-sm:pb-1 max-sm:text-left";
 
-const mobileActionsCellClassName = "max-sm:order-last max-sm:flex max-sm:justify-end max-sm:p-0 max-sm:empty:hidden";
+const mobileActionsCellClassName =
+  "max-sm:order-last max-sm:flex max-sm:justify-end max-sm:p-0 max-sm:empty:hidden";
 
 function mobileCell(column?: DataTableColumn) {
   if (column?.mobile === "actions") return mobileActionsCellClassName;
-  return column?.mobile === "primary" || column?.skeleton === "stack" || !column?.header ? mobilePrimaryCellClassName : mobileCellClassName;
+  return column?.mobile === "primary" ||
+    column?.skeleton === "stack" ||
+    !column?.header
+    ? mobilePrimaryCellClassName
+    : mobileCellClassName;
 }
 
-function TableFrame({ label, columns, density, className, footer, children }: {
+function TableFrame({
+  label,
+  columns,
+  density,
+  className,
+  footer,
+  children,
+}: {
   label: string;
   columns: DataTableColumn[];
   density: DataTableDensity;
@@ -59,11 +75,21 @@ function TableFrame({ label, columns, density, className, footer, children }: {
   return (
     <div className={cn("rounded-xl border bg-card", className)}>
       <div className="overflow-x-auto">
-        <table aria-label={label} className={cn("w-full text-sm", mobileTableClassName)}>
+        <table
+          aria-label={label}
+          className={cn("w-full text-sm", mobileTableClassName)}
+        >
           <thead className="max-sm:hidden">
             <tr className="border-b">
               {columns.map((column) => (
-                <th key={column.id} className={cn("text-left align-middle whitespace-nowrap", headClassNames[density], column.className)}>
+                <th
+                  key={column.id}
+                  className={cn(
+                    "text-left align-middle whitespace-nowrap",
+                    headClassNames[density],
+                    column.className,
+                  )}
+                >
                   {column.header}
                 </th>
               ))}
@@ -87,17 +113,43 @@ export function DataTable({
 }: {
   label: string;
   columns: DataTableColumn[];
-  rows: { id: string; href?: string; className?: string; cells: ReactNode[] }[];
+  rows: {
+    id: string;
+    href?: string;
+    className?: string;
+    cells: ReactNode[];
+    /** What a phone shows in place of the "header: value" lines; see `RowSummary`. */
+    summary?: ReactNode;
+  }[];
   density?: DataTableDensity;
   className?: string;
   footer?: ReactNode;
 }) {
   return (
-    <TableFrame label={label} columns={columns} density={density} className={className} footer={footer}>
+    <TableFrame
+      label={label}
+      columns={columns}
+      density={density}
+      className={className}
+      footer={footer}
+    >
       {rows.map((row) => (
         <DataTableRow key={row.id} href={row.href} className={row.className}>
+          {row.summary ? (
+            <td colSpan={columns.length} className="p-0 sm:hidden">
+              {row.summary}
+            </td>
+          ) : null}
           {row.cells.map((cell, index) => (
-            <td key={columns[index]?.id ?? index} data-label={columns[index]?.header} className={cn(cellClassNames[density], columns[index]?.className, mobileCell(columns[index]))}>
+            <td
+              key={columns[index]?.id ?? index}
+              data-label={columns[index]?.header}
+              className={cn(
+                cellClassNames[density],
+                columns[index]?.className,
+                row.summary ? "max-sm:hidden" : mobileCell(columns[index]),
+              )}
+            >
               {cell}
             </td>
           ))}
@@ -112,7 +164,15 @@ export function DataTable({
  * like a link would: once visible and again on hover/touch. That way the target's
  * `loading.tsx` is already on the client and the skeleton paints on click.
  */
-function DataTableRow({ href, className, children }: { href?: string; className?: string; children: ReactNode }) {
+function DataTableRow({
+  href,
+  className,
+  children,
+}: {
+  href?: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const ref = useRef<HTMLTableRowElement>(null);
 
@@ -132,7 +192,12 @@ function DataTableRow({ href, className, children }: { href?: string; className?
   return (
     <tr
       ref={ref}
-      className={cn("border-b last:border-0 hover:bg-muted/50", mobileRowClassName, href && "cursor-pointer", className)}
+      className={cn(
+        "border-b last:border-0 hover:bg-muted/50",
+        mobileRowClassName,
+        href && "cursor-pointer",
+        className,
+      )}
       onPointerEnter={prefetch}
       onTouchStart={prefetch}
       onClick={(event) => {
@@ -148,19 +213,36 @@ function DataTableRow({ href, className, children }: { href?: string; className?
   );
 }
 
-function SkeletonLine({ className, align }: { className: string; align?: boolean }) {
-  return <div className="flex h-5 items-center"><Skeleton className={cn(className, align && "ml-auto")} /></div>;
+function SkeletonLine({
+  className,
+  align,
+}: {
+  className: string;
+  align?: boolean;
+}) {
+  return (
+    <div className="flex h-5 items-center">
+      <Skeleton className={cn(className, align && "ml-auto")} />
+    </div>
+  );
 }
 
 function SkeletonCell({ column }: { column: DataTableColumn }) {
   const right = column.className?.includes("text-right");
   switch (column.skeleton ?? "text") {
     case "stack":
-      return <><SkeletonLine className="h-3.5 w-40 max-w-full" align={right} /><SkeletonLine className="h-3 w-28 max-w-full" align={right} /></>;
+      return (
+        <>
+          <SkeletonLine className="h-3.5 w-40 max-w-full" align={right} />
+          <SkeletonLine className="h-3 w-28 max-w-full" align={right} />
+        </>
+      );
     case "badge":
       return <Skeleton className={cn("h-5 w-20", right && "ml-auto")} />;
     case "action":
-      return <Skeleton className={cn("h-8 w-28 rounded-lg", right && "ml-auto")} />;
+      return (
+        <Skeleton className={cn("h-8 w-28 rounded-lg", right && "ml-auto")} />
+      );
     case "none":
       return null;
     default:
@@ -185,11 +267,28 @@ export function DataTableSkeleton({
   footer?: ReactNode;
 }) {
   return (
-    <TableFrame label={label} columns={columns} density={density} className={cn(tableSlotClassName, className)} footer={footer}>
+    <TableFrame
+      label={label}
+      columns={columns}
+      density={density}
+      className={cn(tableSlotClassName, className)}
+      footer={footer}
+    >
       {Array.from({ length: rows }, (_, index) => (
-        <tr key={index} className={cn("border-b last:border-0", mobileRowClassName)}>
+        <tr
+          key={index}
+          className={cn("border-b last:border-0", mobileRowClassName)}
+        >
           {columns.map((column) => (
-            <td key={column.id} data-label={column.header} className={cn(cellClassNames[density], column.className, mobileCell(column))}>
+            <td
+              key={column.id}
+              data-label={column.header}
+              className={cn(
+                cellClassNames[density],
+                column.className,
+                mobileCell(column),
+              )}
+            >
               <SkeletonCell column={column} />
             </td>
           ))}

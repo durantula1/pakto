@@ -13,11 +13,14 @@ import {
 import { lastPage, PAGE_SIZE, pageHref } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
+// On phones the bar has no frame: the search and the one filter share a row, right above the list.
 const filterBarClassName =
-  "flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4";
-const searchFieldClassName = "min-w-48 flex-1 max-sm:basis-full";
+  "flex flex-wrap items-end gap-3 sm:border sm:bg-card sm:p-4 max-sm:gap-2";
+/** The labels stay for screen readers; on phones the placeholder and the chosen value say the same. */
+const filterLabelClassName = "max-sm:sr-only";
+const searchFieldClassName = "min-w-0 flex-1 max-sm:gap-0 sm:min-w-48";
 const projectFieldClassName = "w-full sm:w-56";
-const statusFieldClassName = "min-w-0 flex-1 sm:w-48 sm:flex-none";
+const statusFieldClassName = "w-36 min-w-0 shrink-0 max-sm:gap-0 sm:w-48";
 
 export function FilterBar({
   children,
@@ -50,8 +53,10 @@ function FilterBarSkeleton({
     <div className={cn(filterBarClassName, className)}>
       {fields.map((field) => (
         <Field key={field.label} className={field.className}>
-          <FieldLabel>{field.label}</FieldLabel>
-          <Skeleton className="h-8 w-full rounded-lg" />
+          <FieldLabel className={filterLabelClassName}>
+            {field.label}
+          </FieldLabel>
+          <Skeleton className="h-8 w-full max-sm:h-11" />
         </Field>
       ))}
     </div>
@@ -71,15 +76,17 @@ export function SearchField({
 }) {
   return (
     <Field className={searchFieldClassName}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={filterLabelClassName}>
+        {label}
+      </FieldLabel>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           id={id}
           name="q"
           defaultValue={query}
           placeholder={placeholder}
-          className="pl-8"
+          className="pl-8 max-sm:h-11 max-sm:bg-card"
         />
       </div>
     </Field>
@@ -115,8 +122,16 @@ export function ListFilters({
     <FilterBar className={className}>
       <SearchField query={query} placeholder={placeholder} label={label} />
       {projectFilter ? (
-        <Field className={projectFieldClassName}>
-          <FieldLabel>{projectLabel}</FieldLabel>
+        <Field
+          className={cn(
+            projectFieldClassName,
+            // On phones the search finds a project by name; the filter shows only when it is on.
+            !project && "max-sm:hidden",
+          )}
+        >
+          <FieldLabel className={filterLabelClassName}>
+            {projectLabel}
+          </FieldLabel>
           <ProjectCombobox
             key={project?.id ?? "all"}
             name="projectId"
@@ -127,8 +142,13 @@ export function ListFilters({
         </Field>
       ) : null}
       <Field className={statusFieldClassName}>
-        <FieldLabel>Статус</FieldLabel>
-        <FilterSelect name="status" value={status} options={statusOptions} />
+        <FieldLabel className={filterLabelClassName}>Статус</FieldLabel>
+        <FilterSelect
+          name="status"
+          value={status}
+          options={statusOptions}
+          className="max-sm:h-11 max-sm:bg-card"
+        />
       </Field>
     </FilterBar>
   );
@@ -149,7 +169,12 @@ export function ListFiltersSkeleton({
       fields={[
         { label, className: searchFieldClassName },
         ...(projectFilter
-          ? [{ label: "Проект", className: projectFieldClassName }]
+          ? [
+              {
+                label: "Проект",
+                className: cn(projectFieldClassName, "max-sm:hidden"),
+              },
+            ]
           : []),
         { label: "Статус", className: statusFieldClassName },
       ]}
@@ -229,7 +254,8 @@ export function ListPagination({
   /** Client lists that load a page in place: called instead of navigating (modified clicks still open the link). */
   onSelect?: (page: number) => void;
 }) {
-  if (total === 0) return null;
+  // One page needs no page numbers.
+  if (total <= pageSize) return null;
   const styles = paginationStyles[density];
   const pages = lastPage(total, pageSize);
   const current = Math.min(page, pages);

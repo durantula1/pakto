@@ -14,7 +14,7 @@ import {
 
 /** Labels match the sidebar, so the last crumb reads as the page title. */
 const labels: Record<string, string> = {
-  "/app": "Работен преглед",
+  "/app": "Днес",
   "/app/projects": "Проекти",
   "/app/projects/new": "Нов проект",
   "/app/work": "Етапи",
@@ -31,7 +31,7 @@ const labels: Record<string, string> = {
   "/app/catalog": "Каталог",
   "/app/guide": "Как работи",
   "/app/settings": "Настройки",
-  "/app/settings/notifications": "Известия",
+  "/app/settings/notifications": "Известия по имейл",
   "/app/settings/privacy": "Данни и профил",
   "/app/settings/organization": "Фирма",
   "/app/admin": "Админ",

@@ -14,10 +14,11 @@ import {
   Euro,
   FileText,
   FolderKanban,
-  LayoutDashboard,
+  ListChecks,
   LifeBuoy,
   Search,
   Settings,
+  Sun,
   Users,
   type LucideIcon,
   Lightbulb,
@@ -41,7 +42,8 @@ import {
 } from "@/modules/workspace/search-actions";
 
 const pageIcons = {
-  dashboard: LayoutDashboard,
+  dashboard: Sun,
+  stages: ListChecks,
   projects: FolderKanban,
   calendar: CalendarDays,
   tasks: CheckSquare,

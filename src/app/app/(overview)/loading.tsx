@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
 import { isLawFirm } from "@/lib/authz/vertical";
+import { todayInWords } from "@/lib/dates";
 import { DashboardContentSkeleton } from "./dashboard-content";
 import { LegalDashboardSkeleton } from "./legal-dashboard";
 
@@ -8,7 +9,7 @@ import { LegalDashboardSkeleton } from "./legal-dashboard";
 export default async function DashboardLoading() {
   return (
     <PageShell loading>
-      <PageHeader page="dashboard" />
+      <PageHeader page="dashboard" description={todayInWords()} />
       {(await isLawFirm()) ? (
         <LegalDashboardSkeleton />
       ) : (

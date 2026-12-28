@@ -12,6 +12,7 @@ export function NavLink({
   variant = "sidebar",
   badge,
   also,
+  quiet = false,
 }: {
   href: string;
   label: string;
@@ -21,6 +22,8 @@ export function NavLink({
   badge?: ReactNode;
   /** Other paths that mark this link as the current one, e.g. a law firm's payments under "Хонорари". */
   also?: string[];
+  /** Sidebar links used once in a while (catalog, team, settings): smaller and lighter. */
+  quiet?: boolean;
 }) {
   const iconWithBadge = badge ? (
     <span className="relative inline-flex">
@@ -50,9 +53,7 @@ export function NavLink({
         )}
       >
         {iconWithBadge}
-        <span className="max-w-full truncate text-3xs font-medium">
-          {label}
-        </span>
+        <span className="max-w-full truncate text-xs font-medium">{label}</span>
         <NavPending />
       </Link>
     );
@@ -67,7 +68,10 @@ export function NavLink({
         "relative flex h-9 items-center gap-2.5 px-5 text-[0.95rem] transition lg:group-data-[sidebar=collapsed]/shell:justify-center lg:group-data-[sidebar=collapsed]/shell:px-0",
         active
           ? "bg-ink font-semibold text-paper"
-          : "font-medium text-foreground/80 hover:bg-muted hover:text-foreground",
+          : quiet
+            ? "text-muted-foreground hover:bg-muted hover:text-foreground"
+            : "font-medium text-foreground/80 hover:bg-muted hover:text-foreground",
+        quiet && "h-8 text-sm",
       )}
     >
       {/* Words only, as in the approved design; the icons stay for the collapsed rail. */}

@@ -6,10 +6,8 @@ import {
   DataTableSkeleton,
   type DataTableColumn,
 } from "@/components/workspace/data-table";
-import {
-  ListPagination,
-  ListPaginationSkeleton,
-} from "@/components/workspace/list-filters";
+import { ListPagination } from "@/components/workspace/list-filters";
+import { RowSummary } from "@/components/workspace/row-summary";
 import { EmptyState } from "@/components/workspace/page/page-shell";
 import type { TenantContext } from "@/lib/authz/tenant-context";
 import { lastPage, PAGE_SIZE, pageHref, pageOffset } from "@/lib/pagination";
@@ -79,6 +77,31 @@ export async function ClientsTable({
       rows={clients.map((client) => ({
         id: client.id,
         href: `/app/clients/${client.id}`,
+        summary: (
+          <RowSummary
+            title={client.name}
+            detail={
+              client.projects === 0
+                ? legal
+                  ? "Няма дела"
+                  : "Няма проекти"
+                : `${client.projects} ${
+                    legal
+                      ? client.projects === 1
+                        ? "дело"
+                        : "дела"
+                      : client.projects === 1
+                        ? "проект"
+                        : "проекта"
+                  }${client.phone ? ` · ${client.phone}` : ""}`
+            }
+            state={
+              !legal && client.waiting ? (
+                <Badge variant="sent">Чака клиента</Badge>
+              ) : null
+            }
+          />
+        ),
         cells: [
           <div key="name">
             <p className="font-medium">{client.name}</p>
@@ -119,10 +142,6 @@ export async function ClientsTable({
 
 export function ClientsTableSkeleton({ legal = false }: { legal?: boolean }) {
   return (
-    <DataTableSkeleton
-      label={label}
-      columns={legal ? legalColumns : columns}
-      footer={<ListPaginationSkeleton />}
-    />
+    <DataTableSkeleton label={label} columns={legal ? legalColumns : columns} />
   );
 }

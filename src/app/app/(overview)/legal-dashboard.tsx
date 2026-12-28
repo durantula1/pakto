@@ -1,41 +1,41 @@
 import Link from "next/link";
-import { CalendarClock, Euro, FolderOpen, Gavel } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { Skeleton } from "@/components/ui/skeleton";
-import { StatCard, StatCardSkeleton } from "@/components/workspace/stat-card";
+import {
+  TodayRow,
+  TodaySection,
+  TodayTime,
+  TodayTotals,
+  type TodayTotal,
+} from "@/components/dashboard/today-list";
 import { EmptyState } from "@/components/workspace/page/page-shell";
 import { can } from "@/lib/authz/permissions";
 import type { TenantContext } from "@/lib/authz/tenant-context";
+import { formatAmount } from "@/lib/money";
 import { sofiaTodayIso } from "@/lib/sofia-today";
 import { addDays, sofiaToUtc } from "@/lib/sofia-time";
-import { cn } from "@/lib/utils";
 import { listFees } from "@/modules/cases/fee-queries";
 import { listEvents } from "@/modules/calendar/queries";
-import { eventKindLabel, eventKindTone } from "@/modules/calendar/labels";
+import { eventKindLabel } from "@/modules/calendar/labels";
 import { toEventView } from "@/modules/calendar/view";
 import { getDashboardStats } from "@/modules/dashboard/queries";
 import {
   getCaseAttention,
   type AttentionItem,
 } from "@/modules/cases/attention";
+import { TodaySkeleton } from "./dashboard-content";
 
-const euro = new Intl.NumberFormat("bg-BG", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-const dayHeading = new Intl.DateTimeFormat("bg-BG", {
-  weekday: "long",
+const shortDay = new Intl.DateTimeFormat("bg-BG", {
+  weekday: "short",
   day: "numeric",
-  month: "long",
+  month: "numeric",
   timeZone: "UTC",
 });
-const linkClass =
-  "shrink-0 text-sm font-medium text-blue underline-offset-4 hover:underline";
 
 /**
- * A law firm's first screen: what is in court and what is due, today and in the next seven days,
- * the same list as the 7:30 morning email. No offers, stages or change requests here.
+ * "Днес" of a law firm: deadlines that passed unmarked, what needs a look, today's hearings and
+ * deadlines, the next seven days (the same list as the 7:30 morning email) and what the client owes.
+ * No offers, stages or change requests here.
  */
 export async function LegalDashboard({ context }: { context: TenantContext }) {
   const today = sofiaTodayIso();
@@ -62,38 +62,17 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
     showFees ? listFees(context) : Promise.resolve([]),
     getCaseAttention(context, today),
   ]);
-  const needsLook =
-    attention.epepProblems.length +
-    attention.toReview.length +
-    attention.failedReminders.length;
   const events = upcoming
     .filter((event) => event.status === "scheduled")
     .map(toEventView);
   const overdue = past
     .filter((event) => event.status === "scheduled")
     .map(toEventView);
-  const todayCount = events.filter((event) => event.date === today).length;
-  const deadlines = events.filter((event) => event.kind === "deadline").length;
   const unpaid = fees.reduce(
     (sum, fee) => sum + Math.max(fee.amountMinor - fee.receivedMinor, 0),
     0,
   );
-  const waiting = fees.filter(
-    (fee) => fee.requested && !fee.confirmedAt,
-  ).length;
-  const hearings = events.filter((event) => event.kind === "hearing").length;
-
-  const byDay = new Map<string, typeof events>();
-  for (const event of events)
-    byDay.set(event.date, [...(byDay.get(event.date) ?? []), event]);
-  const dayName = (date: string) =>
-    date === today
-      ? "Днес"
-      : date === tomorrow
-        ? "Утре"
-        : dayHeading.format(new Date(`${date}T12:00:00Z`));
-  const eventHref = (event: { id: string; date: string }) =>
-    `/app/calendar?date=${event.date}&event=${event.id}`;
+  const unconfirmed = fees.filter((fee) => fee.requested && !fee.confirmedAt);
 
   if (!counts.activeProjects && !events.length && !overdue.length) {
     return (
@@ -123,288 +102,160 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
     );
   }
 
-  const attentionBlocks: {
-    title: string;
-    tone?: "late" | "warn";
-    items: (AttentionItem & { late?: boolean })[];
-  }[] = [
+  type Event = (typeof events)[number];
+  const eventHref = (event: Event) =>
+    `/app/calendar?date=${event.date}&event=${event.id}`;
+  const eventDetail = (event: Event) =>
+    [
+      eventKindLabel(event.kind, true),
+      event.projectName,
+      event.proceedingLabel ?? event.location,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const attentionRow = (note: string, action?: string, late = false) =>
+    function Row(item: AttentionItem) {
+      return (
+        <TodayRow
+          key={item.id}
+          href={item.href}
+          title={item.title}
+          detail={[note, item.detail].filter(Boolean).join(" · ")}
+          action={action}
+          late={late}
+        />
+      );
+    };
+
+  const missed: ReactNode[] = overdue.map((event) => (
+    <TodayRow
+      key={event.id}
+      href={eventHref(event)}
+      title={event.title}
+      detail={event.projectName}
+      late
+      aside={event.date.split("-").reverse().join(".")}
+      action="Отметни"
+    />
+  ));
+  const forUs: ReactNode[] = [
+    ...attention.failedReminders.map(
+      attentionRow("Напомнянето не тръгна", "Виж"),
+    ),
+    ...attention.toReview.map(attentionRow("Документ от клиента", "Прегледай")),
+    ...attention.epepProblems.map(
+      attentionRow("Проблем с четенето от ЕПЕП", "Виж"),
+    ),
+  ];
+  const forToday: ReactNode[] = events
+    .filter((event) => event.date === today)
+    .map((event) => (
+      <TodayRow
+        key={event.id}
+        href={eventHref(event)}
+        lead={<TodayTime>{event.time ?? "днес"}</TodayTime>}
+        title={event.title}
+        detail={eventDetail(event)}
+      />
+    ));
+  const nextDays: ReactNode[] = events
+    .filter((event) => event.date > today)
+    .map((event) => (
+      <TodayRow
+        key={event.id}
+        href={eventHref(event)}
+        title={event.title}
+        detail={eventDetail(event)}
+        aside={
+          <>
+            {event.date === tomorrow
+              ? "утре"
+              : shortDay.format(new Date(`${event.date}T12:00:00Z`))}
+            {event.time ? <span className="block">{event.time}</span> : null}
+          </>
+        }
+      />
+    ));
+  const forClient: ReactNode[] = [
+    ...attention.waitingClient.map(attentionRow("Документ")),
+    ...unconfirmed.map((fee) => (
+      <TodayRow
+        key={fee.id}
+        href={`/app/projects/${fee.projectId}?tab=payments`}
+        title={`Да потвърди хонорар: ${fee.title}`}
+        detail={fee.projectName}
+        aside={`${formatAmount(fee.amountMinor / 100)} €`}
+      />
+    )),
+  ];
+  const totals: TodayTotal[] = [
     {
-      title: "Изтекли срокове, които не са отметнати",
-      tone: "late" as const,
-      items: overdue.map((event) => ({
-        id: event.id,
-        title: event.title,
-        detail: [
-          `${event.date.split("-").reverse().join(".")}`,
-          event.projectName,
+      label: "Активни дела",
+      value: String(counts.activeProjects),
+      href: "/app/projects",
+    },
+    ...(showFees
+      ? [
+          {
+            label: "Неплатени хонорари",
+            value: `${formatAmount(unpaid / 100)} €`,
+            href: "/app/fees",
+          },
         ]
-          .filter(Boolean)
-          .join(" · "),
-        href: eventHref(event),
-        late: true,
-      })),
-    },
-    {
-      title: "Напомняния, които не успяхме да изпратим",
-      tone: "late" as const,
-      items: attention.failedReminders,
-    },
-    {
-      title: "Проблем с четенето от ЕПЕП",
-      tone: "warn" as const,
-      items: attention.epepProblems,
-    },
-    {
-      title: "Документи от клиента за преглед",
-      items: attention.toReview,
-    },
-    {
-      title: "Чакаме документи от клиента",
-      items: attention.waitingClient,
-    },
-    {
-      title: "Очакват образуване в съда",
-      items: attention.filings,
-    },
-  ].filter((block) => block.items.length);
+      : []),
+  ];
 
   return (
     <>
-      {attentionBlocks.length ? (
-        <section className="flex flex-col gap-3" aria-label="Изисква внимание">
-          {/* The page title already says "Какво изисква внимание". */}
-          <h2 className="sr-only">
-            {overdue.length || needsLook ? "Изисква внимание" : "Чака друг"}
-          </h2>
-          <div className="border border-ink bg-card">
-            {attentionBlocks.map((block) => (
-              <DayBlock
-                key={block.title}
-                title={`${block.title} (${block.items.length})`}
-                tone={block.tone}
-              >
-                {block.items.slice(0, 5).map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      href={item.href}
-                      className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 hover:bg-muted"
-                    >
-                      <span
-                        className={cn(
-                          "font-medium",
-                          item.late ? "text-late" : null,
-                        )}
-                      >
-                        {item.title}
-                      </span>
-                      {item.detail ? (
-                        <span className="min-w-0 text-sm text-muted-foreground">
-                          {item.detail}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                ))}
-                {block.items.length > 5 ? (
-                  <li className="px-4 pb-2.5 text-sm text-muted-foreground">
-                    и още {block.items.length - 5}
-                  </li>
-                ) : null}
-              </DayBlock>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {calendar ? (
-          <StatCard
-            size="xl"
-            label="Днес"
-            value={todayCount}
-            icon={<Gavel className="size-5" />}
-            href={`/app/calendar?date=${today}`}
-            hint={todayCount ? "заседания, срокове и срещи" : "нищо насрочено"}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-x-10">
+        <div className="contents lg:flex lg:flex-col lg:gap-8">
+          <TodaySection
+            title="Изтекли срокове"
+            tone="late"
+            rows={missed}
+            className="max-lg:order-1"
           />
-        ) : null}
-        {calendar ? (
-          <StatCard
-            size="xl"
-            label="Срокове до 7 дни"
-            value={deadlines}
-            icon={<CalendarClock className="size-5" />}
-            href="/app/calendar"
-            tone={overdue.length ? "coral" : "default"}
-            hint={
-              overdue.length
-                ? `${overdue.length} ${overdue.length === 1 ? "изтекъл срок не е отметнат" : "изтекли срока не са отметнати"}`
-                : null
-            }
-          />
-        ) : null}
-        <StatCard
-          size="xl"
-          label="Активни дела"
-          value={counts.activeProjects}
-          icon={<FolderOpen className="size-5" />}
-          href="/app/projects?status=active"
-          hint={null}
-        />
-        {showFees ? (
-          <StatCard
-            size="xl"
-            label="Неплатени хонорари"
-            value={euro.format(unpaid / 100)}
-            icon={<Euro className="size-5" />}
-            href="/app/fees"
-            hint={waiting ? `${waiting} чакат потвърждение от клиента` : null}
-          />
-        ) : calendar ? (
-          <StatCard
-            size="xl"
-            label="Заседания до 7 дни"
-            value={hearings}
-            icon={<Gavel className="size-5" />}
-            href="/app/calendar"
-            hint={null}
-          />
-        ) : null}
-      </div>
-
-      {calendar ? (
-        <section className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-            <h2 className="min-w-0 text-base font-semibold">
-              Следващите 7 дни
-            </h2>
-            <Link href="/app/calendar" className={linkClass}>
-              Календар →
-            </Link>
-          </div>
-          {events.length ? (
-            <div className="border border-ink bg-card">
-              {[...byDay].map(([date, items]) => (
-                <DayBlock key={date} title={dayName(date)}>
-                  {items.map((event) => (
-                    <EventRow
-                      key={event.id}
-                      event={event}
-                      href={eventHref(event)}
-                      when={event.time ?? "цял ден"}
-                    />
-                  ))}
-                </DayBlock>
-              ))}
-            </div>
-          ) : (
-            <p className="border bg-card px-4 py-5 text-sm text-muted-foreground">
-              Няма заседания и срокове в следващите 7 дни.{" "}
-              <Link
-                href="/app/calendar"
-                className="font-medium text-blue underline-offset-4 hover:underline"
-              >
-                Добави в календара
-              </Link>
-            </p>
-          )}
-        </section>
-      ) : null}
-    </>
-  );
-}
-
-function DayBlock({
-  title,
-  tone,
-  children,
-}: {
-  title: string;
-  tone?: "late" | "warn";
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="border-b border-ink last:border-b-0">
-      <p
-        className={cn(
-          "px-4 pt-3 pb-1 font-mono text-2xs tracking-[0.06em] uppercase first-letter:uppercase",
-          tone === "late"
-            ? "text-late"
-            : tone === "warn"
-              ? "text-warn"
-              : "text-muted-foreground",
-        )}
-      >
-        {title}
-      </p>
-      <ul>{children}</ul>
-    </div>
-  );
-}
-
-function EventRow({
-  event,
-  href,
-  when,
-}: {
-  event: ReturnType<typeof toEventView>;
-  href: string;
-  when: string;
-}) {
-  return (
-    <li>
-      <Link
-        href={href}
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-muted"
-      >
-        <span className="shrink-0 font-mono text-sm tabular-nums sm:w-24">
-          {when}
-        </span>
-        <span
-          className={cn(
-            "shrink-0 border px-1.5 py-0.5 font-mono text-2xs tracking-[0.04em] uppercase",
-            eventKindTone[event.kind],
-          )}
-        >
-          {eventKindLabel(event.kind, true)}
-        </span>
-        <span className="min-w-0 flex-1 max-sm:order-1 max-sm:basis-full">
-          <span className="font-medium">{event.title}</span>
-          {event.projectName ? (
-            <span className="text-muted-foreground">
-              {" "}
-              · {event.projectName}
-            </span>
+          {calendar ? (
+            <TodaySection
+              title="За днес"
+              rows={forToday}
+              empty="Няма заседания, срокове и срещи за днес."
+              className="max-lg:order-3"
+            />
           ) : null}
-        </span>
-        {event.proceedingLabel ? (
-          <span className="text-xs text-muted-foreground max-sm:order-2">
-            {event.proceedingLabel}
-          </span>
-        ) : null}
-      </Link>
-    </li>
+          {calendar ? (
+            <TodaySection
+              title="Следващите 7 дни"
+              rows={nextDays}
+              empty="Няма заседания и срокове в следващите 7 дни."
+              className="max-lg:order-4"
+            />
+          ) : null}
+        </div>
+        <div className="contents lg:flex lg:flex-col lg:gap-8">
+          <TodaySection
+            title="Чака теб"
+            rows={forUs}
+            className="max-lg:order-2"
+          />
+          <TodaySection
+            title="Чака клиента"
+            rows={forClient}
+            empty="Нищо не чакаш от клиент."
+            className="max-lg:order-5"
+          />
+          <TodaySection
+            title="Очакват образуване в съда"
+            rows={attention.filings.map(attentionRow(""))}
+            className="max-lg:order-6"
+          />
+        </div>
+      </div>
+      <TodayTotals items={totals} />
+    </>
   );
 }
 
 export function LegalDashboardSkeleton() {
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {["Днес", "Срокове до 7 дни", "Активни дела", "Неплатени хонорари"].map(
-          (label) => (
-            <StatCardSkeleton
-              key={label}
-              size="xl"
-              label={label}
-              hint="blank"
-            />
-          ),
-        )}
-      </div>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">Следващите 7 дни</h2>
-        <Skeleton className="h-64 w-full" />
-      </section>
-    </>
-  );
+  return <TodaySkeleton titles={["За днес", "Чака клиента"]} />;
 }

@@ -57,7 +57,7 @@ const overviewCardTitles = {
   documents: "Оферти",
 };
 const pendingLabels = { offer: "Оферта", change: "Промяна" } as const;
-const overviewGridClassName = "grid gap-4 lg:grid-cols-2";
+const overviewGridClassName = "grid grid-cols-1 gap-4 lg:grid-cols-2";
 
 const linkClassName =
   "text-sm font-medium text-blue underline-offset-4 hover:underline";

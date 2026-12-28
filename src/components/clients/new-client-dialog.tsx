@@ -1,6 +1,8 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +23,21 @@ import { useVertical } from "@/components/workspace/terms-provider";
 import { createClientAction } from "@/modules/clients/actions";
 
 /** „Нов клиент“ on the clients list: the same fields as editing a client; saving opens the new card. */
-export function NewClientDialog() {
+export function NewClientDialog({
+  defaultOpen = false,
+}: {
+  /** Opened by "Ново" with `?new=1`; closing removes it from the address. */
+  defaultOpen?: boolean;
+}) {
   const legal = useVertical() === "legal";
+  const [open, setOpen] = useState(defaultOpen);
+  const router = useRouter();
+  function onOpenChange(value: boolean) {
+    setOpen(value);
+    if (!value && defaultOpen) router.replace("/app/clients");
+  }
   return (
-    <DialogTrigger>
+    <DialogTrigger isOpen={open} onOpenChange={onOpenChange}>
       <Button
         type="button"
         className="min-h-10 gap-2 rounded-xl px-4 font-semibold"

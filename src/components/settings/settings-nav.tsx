@@ -8,11 +8,15 @@ import { cn } from "@/lib/utils";
 
 const personal = [
   { href: "/app/settings", label: "Профил и вход", icon: CircleUserRound },
-  { href: "/app/settings/notifications", label: "Известия", icon: Bell },
+  {
+    href: "/app/settings/notifications",
+    label: "Известия по имейл",
+    icon: Bell,
+  },
   { href: "/app/settings/privacy", label: "Данни и профил", icon: ShieldCheck },
 ];
 
-/** Vertical grouped list on desktop, one horizontally scrolling row of pills on mobile. */
+/** The side menu on desktop; phones get the flat list of `SettingsPanes` instead. */
 export function SettingsNav({
   owner,
   companyLabel = "Фирма",
@@ -39,16 +43,10 @@ export function SettingsNav({
       : []),
   ];
   return (
-    <nav
-      aria-label="Настройки"
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 [&::-webkit-scrollbar]:hidden lg:mx-0 lg:flex-col lg:gap-6 lg:overflow-visible lg:px-0"
-    >
+    <nav aria-label="Настройки" className="hidden flex-col gap-6 lg:flex">
       {groups.map((group) => (
-        <div
-          key={group.label}
-          className="flex shrink-0 gap-2 lg:flex-col lg:gap-1"
-        >
-          <p className="hidden px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase lg:block">
+        <div key={group.label} className="flex flex-col gap-1">
+          <p className="px-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             {group.label}
           </p>
           {group.items.map((item) => {
@@ -59,7 +57,7 @@ export function SettingsNav({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl border px-3 text-sm font-medium whitespace-nowrap transition lg:border-transparent",
+                  "flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl border px-3 text-sm font-medium whitespace-nowrap transition border-transparent",
                   active
                     ? "border-primary/30 bg-primary/10 text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",

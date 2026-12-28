@@ -9,12 +9,14 @@ import {
   KeyRound,
   Signature,
   Smartphone,
+  Sun,
   Clapperboard,
   CalendarRange,
   ClipboardCheck,
   Handshake,
   Link2,
   ListChecks,
+  Mail,
   MessageCircleQuestion,
   Camera,
   Send,
@@ -78,6 +80,11 @@ const yourRules: Array<{
   show?: (features: OrganizationFeatures) => boolean;
 }> = [
   {
+    icon: Sun,
+    title: "Започваш от „Днес“",
+    text: "Началната страница събира какво чака теб, какво е за днес и какво чака клиента. „Ново“ горе вляво, или „+“ на телефона, добавя каквото ти трябва от всеки екран.",
+  },
+  {
     icon: Link2,
     title: "Клиентът потвърждава онлайн",
     text: "Получава линк и одобрява с името си и код от имейла. Не гониш отговор по телефона. В Настройки → Фирма избираш и друго: линк само за преглед, или без линк изобщо.",
@@ -121,7 +128,7 @@ const yourRules: Array<{
   {
     icon: ListChecks,
     title: "Знаеш кой какво прави днес",
-    text: "Свързваш задача с етап. Когато задачите са готови, Pakto предлага да затвориш етапа, а „Задачи“ → „Днес“ показва работата за деня.",
+    text: "Свързваш задача с етап. Когато задачите са готови, Pakto предлага да затвориш етапа, а „Днес“ показва работата за деня. На телефона отмяташ задачата направо от списъка.",
   },
   {
     icon: TrendingDown,
@@ -226,13 +233,22 @@ export default async function GuidePage() {
     <PageHeader
       page="guide"
       actions={
-        <Link
-          href="/welcome?again=1"
-          className="inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
-        >
-          <Clapperboard className="size-4 text-blue" />
-          Виж въведението отново
-        </Link>
+        <>
+          <Link
+            href="/contact?from=/app/guide"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+          >
+            <Mail className="size-4 text-blue" />
+            Пиши ни
+          </Link>
+          <Link
+            href="/welcome?again=1"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-muted"
+          >
+            <Clapperboard className="size-4 text-blue" />
+            Виж въведението
+          </Link>
+        </>
       }
     />
   );

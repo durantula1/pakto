@@ -4,6 +4,7 @@ import { and, desc, eq, exists, ilike, isNull, or, sql } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
+  changeOrderRevisions,
   changeOrders,
   clients,
   projectContacts,
@@ -11,6 +12,7 @@ import {
   projectMilestones,
   projects,
 } from "@/db/schema";
+import { can } from "@/lib/authz/permissions";
 import { seesAllProjects } from "@/lib/authz/project-access";
 import type { TenantContext } from "@/lib/authz/tenant-context";
 import { caseSearch } from "@/modules/cases/search";
@@ -54,7 +56,10 @@ export async function listProjects(
       contactName: projectContacts.name,
       clientId: clients.id,
       clientName: clients.name,
-      openChanges: sql<number>`count(${changeOrders.id}) filter (where ${changeOrders.lifecycleStatus} = 'open')::int`,
+      // Where the project's offers and changes stand: what the client decides on, and what is back with the team.
+      waiting: sql<number>`count(${changeOrderRevisions.id}) filter (where ${changeOrderRevisions.status} in ('sent', 'viewed'))::int`,
+      changesRequested: sql<number>`count(${changeOrderRevisions.id}) filter (where ${changeOrderRevisions.status} = 'changes_requested')::int`,
+      drafts: sql<number>`count(${changeOrderRevisions.id}) filter (where ${changeOrderRevisions.status} = 'draft' and (${can(context, "drafts.view_all")} or ${changeOrderRevisions.createdBy} = ${context.userId}))::int`,
     })
     .from(projects)
     .leftJoin(clients, eq(clients.id, projects.clientId))
@@ -72,6 +77,10 @@ export async function listProjects(
         eq(changeOrders.projectId, projects.id),
         isNull(changeOrders.archivedAt),
       ),
+    )
+    .leftJoin(
+      changeOrderRevisions,
+      eq(changeOrderRevisions.id, changeOrders.currentRevisionId),
     )
     .where(
       and(

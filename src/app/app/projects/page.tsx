@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { ListFilters } from "@/components/workspace/list-filters";
@@ -26,11 +25,11 @@ export default async function ProjectsPage({
   const query =
     typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const status =
-    params.status === "active" ||
+    params.status === "all" ||
     params.status === "completed" ||
     params.status === "archived"
       ? params.status
-      : "all";
+      : "active";
   const page = parsePage(params.page);
   const clientId =
     typeof params.client === "string" && /^[0-9a-f-]{36}$/i.test(params.client)
@@ -47,20 +46,10 @@ export default async function ProjectsPage({
         page="projects"
         actions={
           can(context, "projects.create") ? (
-            <div className="flex flex-wrap gap-2">
-              {context.features.vertical === "legal" ? (
-                <>
-                  <Link
-                    href="/app/projects/import"
-                    className="inline-flex min-h-10 items-center border border-ink px-4 text-sm font-medium hover:bg-muted"
-                  >
-                    Внеси от Excel
-                  </Link>
-                  <NewProjectSheet label="Импорт от ЕПЕП" variant="outline" />
-                </>
-              ) : null}
-              <NewProjectSheet defaultOpen={params.new === "1"} />
-            </div>
+            <NewProjectSheet
+              key={String(params.new)}
+              defaultOpen={params.new === "1"}
+            />
           ) : null
         }
       />
@@ -68,10 +57,10 @@ export default async function ProjectsPage({
         query={query}
         status={status}
         statusOptions={[
-          { value: "all", label: "Всички" },
           { value: "active", label: "Активни" },
           { value: "completed", label: "Приключени" },
           { value: "archived", label: "Архив" },
+          { value: "all", label: "Всички" },
         ]}
         placeholder={
           context.features.vertical === "legal"

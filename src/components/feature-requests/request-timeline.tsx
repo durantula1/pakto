@@ -81,7 +81,7 @@ export function RequestTimeline({
       </ol>
       <p className="mt-4 border-t border-hairline pt-3 text-xs text-muted-foreground">
         Когато функцията е пусната, всички в екипа получават известие, а по
-        имейл всеки, който не го е изключил в Настройки → Известия.
+        имейл всеки, който не го е изключил в Настройки → Известия по имейл.
       </p>
     </div>
   );

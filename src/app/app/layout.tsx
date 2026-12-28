@@ -13,20 +13,28 @@ import {
   FileText,
   Euro,
   Lightbulb,
-  LayoutDashboard,
+  ListChecks,
   Settings,
+  Sun,
   Users,
 } from "lucide-react";
 
 import { AnalyticsIdentity } from "@/components/analytics/posthog-loader";
 import { Wordmark } from "@/components/brand/wordmark";
 import { LiveNotifications } from "@/components/workspace/live-notifications";
-import { QuickCreateLink } from "@/components/workspace/quick-create-link";
+import {
+  NewMenu,
+  NewSheet,
+  type NewItem,
+} from "@/components/workspace/new-menu";
 import { NavLink } from "@/components/workspace/nav-link";
-import { seesClients } from "@/modules/clients/access";
+import { managesClients, seesClients } from "@/modules/clients/access";
 import { NavigationProgress } from "@/components/workspace/navigation-progress";
 import { DownloadTray } from "@/components/workspace/download-tray";
-import { MobileMoreMenu } from "@/components/workspace/mobile-more-menu";
+import {
+  MobileMoreMenu,
+  type MoreTile,
+} from "@/components/workspace/mobile-more-menu";
 import { UnreadBadge } from "@/components/workspace/unread-badge";
 import { UserMenu } from "@/components/workspace/user-menu";
 import { ActionNotice } from "@/components/workspace/action-notice";
@@ -67,13 +75,19 @@ import { SurveyDialog } from "@/components/survey/survey-dialog";
 import { surveyIsDue } from "@/modules/survey/queries";
 import { pathLabelsFor, termsFor } from "@/lib/terms";
 import { TermsProvider } from "@/components/workspace/terms-provider";
-import { NewRequestDialog } from "@/components/feature-requests/new-request-dialog";
 import {
   countRequestNews,
   unseenReleases,
 } from "@/modules/feature-requests/queries";
 
 const deletionDateFormat = dateOnly;
+
+type SidebarLink = {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  also?: string[];
+};
 
 export default async function WorkspaceLayout({
   children,
@@ -133,26 +147,7 @@ export default async function WorkspaceLayout({
   const terms = termsFor(context.features.vertical);
   const offers = context.features.offers;
   const calendar = context.features.calendar;
-  // Without offers the "+" opens a new project (case) instead.
-  const quickCreate =
-    offers && can(context, "offers.edit")
-      ? { href: "/app/offers/new", label: terms.newOffer }
-      : offers && can(context, "changes.draft")
-        ? { href: "/app/offers/changes/new", label: terms.newChange }
-        : can(context, "projects.create")
-          ? { href: "/app/projects?new=1", label: terms.newProject }
-          : null;
-  // A law firm adds hearings and deadlines more often than cases, so its "+" offers all three.
   const lawFirm = context.features.vertical === "legal";
-  const quickCreateItems = [
-    ...(quickCreate ? [quickCreate] : []),
-    ...(lawFirm && calendar
-      ? [
-          { href: "/app/calendar?new=hearing", label: "Ново заседание" },
-          { href: "/app/calendar?new=deadline", label: "Нов срок" },
-        ]
-      : []),
-  ];
   const clients = seesClients(context);
   const finance = can(context, "finance.view") && context.features.finance;
   // A law firm reaches payments from "Хонорари" (proposals and payments are two views of it).
@@ -161,124 +156,238 @@ export default async function WorkspaceLayout({
   const tasks = context.features.tasks;
   const catalog = context.features.catalog;
   const owner = context.role === "owner";
-  const groups: {
-    label: string;
-    links: {
-      href: string;
-      label: string;
-      icon: React.ReactNode;
-      badge?: React.ReactNode;
-      also?: string[];
-    }[];
-  }[] = [
+  // Everything the member can create, in the order it is used: the phone's "+" and the sidebar's "Ново".
+  const createsProjects = can(context, "projects.create");
+  const makesOffers = offers && can(context, "offers.edit");
+  const newItems: NewItem[] = [
+    ...(lawFirm && calendar
+      ? ([
+          {
+            kind: "deadline",
+            href: "/app/calendar?new=deadline",
+            label: "Срок",
+          },
+          {
+            kind: "hearing",
+            href: "/app/calendar?new=hearing",
+            label: "Заседание",
+          },
+        ] as const)
+      : []),
+    ...(makesOffers
+      ? [
+          {
+            kind: "offer" as const,
+            href: "/app/offers/new",
+            label: terms.offer,
+          },
+        ]
+      : []),
+    ...(offers && !makesOffers && can(context, "changes.draft")
+      ? [
+          {
+            kind: "change" as const,
+            href: "/app/offers/changes/new",
+            label: `${terms.change} по оферта`,
+          },
+        ]
+      : []),
+    ...(tasks
+      ? [{ kind: "task" as const, href: "/app/tasks?new=1", label: "Задача" }]
+      : []),
+    ...(createsProjects
+      ? [
+          {
+            kind: "project" as const,
+            href: "/app/projects?new=1",
+            label: terms.project,
+          },
+        ]
+      : []),
+    ...(managesClients(context)
+      ? [
+          {
+            kind: "client" as const,
+            href: "/app/clients?new=1",
+            label: "Клиент",
+          },
+        ]
+      : []),
+    ...(calendar
+      ? [
+          {
+            kind: "meeting" as const,
+            href: "/app/calendar?new=meeting",
+            label: "Среща",
+          },
+        ]
+      : []),
+  ];
+  const daily: SidebarLink[] = [
     {
-      label: "Работа",
-      links: [
-        {
-          href: "/app",
-          label: "Работен преглед",
-          icon: <LayoutDashboard className="size-4" />,
-        },
-        {
-          href: "/app/projects",
-          label: terms.projects,
-          icon: <FolderKanban className="size-4" />,
-        },
-        ...(calendar
-          ? [
-              {
-                href: "/app/calendar",
-                label: "Календар",
-                icon: <CalendarDays className="size-4" />,
-              },
-            ]
-          : []),
-        ...(tasks
-          ? [
-              {
-                href: "/app/tasks",
-                label: "Задачи",
-                icon: <CheckSquare className="size-4" />,
-              },
-            ]
-          : []),
-        ...(clients
-          ? [
-              {
-                href: "/app/clients",
-                label: "Клиенти",
-                icon: <Contact className="size-4" />,
-              },
-            ]
-          : []),
-        ...(offers
-          ? [
-              {
-                href: "/app/offers",
-                label: terms.offers,
-                icon: <FileText className="size-4" />,
-              },
-            ]
-          : []),
-        ...(lawFirm && finance
-          ? [
-              {
+      href: "/app",
+      label: "Днес",
+      icon: <Sun className="size-4" />,
+    },
+    {
+      href: "/app/projects",
+      label: terms.projects,
+      icon: <FolderKanban className="size-4" />,
+    },
+    ...(tasks
+      ? [
+          {
+            href: "/app/tasks",
+            label: "Задачи",
+            icon: <CheckSquare className="size-4" />,
+          },
+        ]
+      : []),
+    ...(calendar
+      ? [
+          {
+            href: "/app/calendar",
+            label: "Календар",
+            icon: <CalendarDays className="size-4" />,
+          },
+        ]
+      : []),
+    ...(offers
+      ? [
+          {
+            href: "/app/offers",
+            label: terms.offers,
+            icon: <FileText className="size-4" />,
+          },
+        ]
+      : []),
+    ...(clients
+      ? [
+          {
+            href: "/app/clients",
+            label: "Клиенти",
+            icon: <Contact className="size-4" />,
+          },
+        ]
+      : []),
+    // A law firm's dates are hearings and deadlines; only the others work with stages.
+    ...(lawFirm
+      ? []
+      : [
+          {
+            href: "/app/work",
+            label: "Етапи",
+            icon: <ListChecks className="size-4" />,
+          },
+        ]),
+    ...(finance
+      ? [
+          lawFirm
+            ? {
                 href: "/app/fees",
                 label: "Хонорари",
                 icon: <Euro className="size-4" />,
                 also: ["/app/finance"],
-              },
-            ]
-          : []),
-      ],
-    },
-    ...(financeInMenu
-      ? [
-          {
-            label: "Финанси",
-            links: [
-              {
+              }
+            : {
                 href: "/app/finance",
                 label: "Плащания",
                 icon: <Euro className="size-4" />,
               },
-            ],
+        ]
+      : []),
+  ];
+  // Opened once in a while, so they stay below the daily work and quieter.
+  const company: SidebarLink[] = [
+    ...(catalog
+      ? [
+          {
+            href: "/app/catalog",
+            label: "Каталог",
+            icon: <BookOpen className="size-4" />,
+          },
+        ]
+      : []),
+    ...(owner
+      ? [
+          {
+            href: "/app/team",
+            label: "Екип",
+            icon: <Users className="size-4" />,
           },
         ]
       : []),
     {
-      label: lawFirm ? "Кантора" : "Фирма",
-      links: [
-        ...(catalog
-          ? [
-              {
-                href: "/app/catalog",
-                label: "Каталог",
-                icon: <BookOpen className="size-4" />,
-              },
-            ]
-          : []),
-        ...(owner
-          ? [
-              {
-                href: "/app/team",
-                label: "Екип",
-                icon: <Users className="size-4" />,
-              },
-            ]
-          : []),
-        {
-          href: "/app/settings",
-          label: "Настройки",
-          icon: <Settings className="size-4" />,
-        },
-      ],
+      href: "/app/settings",
+      label: "Настройки",
+      icon: <Settings className="size-4" />,
     },
     // Админ (only for PLATFORM_ADMIN_EMAILS), Как работи and Връзка с нас live in the profile menu
     // at the bottom, so the sidebar fits a laptop screen without scrolling.
   ];
+  // The phone's bottom bar follows the work: offers for who makes them, tasks for who does the job.
+  const barSection: MoreTile["icon"] | null = lawFirm
+    ? calendar
+      ? "calendar"
+      : clients
+        ? "clients"
+        : null
+    : makesOffers
+      ? "offers"
+      : tasks
+        ? "tasks"
+        : offers
+          ? "offers"
+          : calendar
+            ? "calendar"
+            : null;
+  const sections: MoreTile[] = [
+    ...(tasks
+      ? [{ icon: "tasks" as const, href: "/app/tasks", label: "Задачи" }]
+      : []),
+    ...(offers
+      ? [{ icon: "offers" as const, href: "/app/offers", label: terms.offers }]
+      : []),
+    ...(calendar
+      ? [
+          {
+            icon: "calendar" as const,
+            href: "/app/calendar",
+            label: "Календар",
+          },
+        ]
+      : []),
+    ...(clients
+      ? [{ icon: "clients" as const, href: "/app/clients", label: "Клиенти" }]
+      : []),
+    ...(finance
+      ? [
+          {
+            icon: "finance" as const,
+            href: lawFirm ? "/app/fees" : "/app/finance",
+            label: lawFirm ? "Хонорари" : "Плащания",
+          },
+        ]
+      : []),
+    ...(lawFirm
+      ? []
+      : [{ icon: "stages" as const, href: "/app/work", label: "Етапи" }]),
+    ...(catalog
+      ? [{ icon: "catalog" as const, href: "/app/catalog", label: "Каталог" }]
+      : []),
+    ...(owner
+      ? [{ icon: "team" as const, href: "/app/team", label: "Екип" }]
+      : []),
+  ];
+  const inBar = sections.find((item) => item.icon === barSection);
+  const barIcons: Partial<Record<MoreTile["icon"], React.ReactNode>> = {
+    offers: <FileText className="size-5" />,
+    tasks: <CheckSquare className="size-5" />,
+    calendar: <CalendarDays className="size-5" />,
+    clients: <Contact className="size-5" />,
+  };
   const palettePages: PaletteLink[] = [
-    { href: "/app", label: "Работен преглед", icon: "dashboard" },
+    { href: "/app", label: "Днес", icon: "dashboard" },
     { href: "/app/projects", label: terms.projects, icon: "projects" },
     ...(calendar
       ? [
@@ -295,6 +404,9 @@ export default async function WorkspaceLayout({
     ...(clients
       ? [{ href: "/app/clients", label: "Клиенти", icon: "clients" as const }]
       : []),
+    ...(lawFirm
+      ? []
+      : [{ href: "/app/work", label: "Етапи", icon: "stages" as const }]),
     ...(offers
       ? [{ href: "/app/offers", label: terms.offers, icon: "offers" as const }]
       : []),
@@ -330,7 +442,7 @@ export default async function WorkspaceLayout({
     { href: "/contact?from=/app", label: "Връзка с нас", icon: "support" },
   ];
   const paletteActions: PaletteLink[] = [
-    ...(can(context, "projects.create")
+    ...(createsProjects
       ? [
           {
             href: "/app/projects?new=1",
@@ -354,7 +466,7 @@ export default async function WorkspaceLayout({
           },
         ]
       : []),
-    ...(offers && can(context, "offers.edit")
+    ...(makesOffers
       ? [
           {
             href: "/app/offers/new",
@@ -397,7 +509,7 @@ export default async function WorkspaceLayout({
         <aside className="hidden flex-col overflow-x-hidden border-r border-ink bg-paper text-foreground transition-[width] duration-200 motion-reduce:transition-none lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-[16.875rem] lg:overflow-y-auto lg:group-data-[sidebar=collapsed]/shell:w-[5.125rem]">
           <Link
             href="/app"
-            aria-label="Pakto, работен преглед"
+            aria-label="Pakto, Днес"
             className="flex h-[3.75rem] shrink-0 items-center border-b border-ink px-5 lg:group-data-[sidebar=collapsed]/shell:justify-center lg:group-data-[sidebar=collapsed]/shell:px-0"
           >
             <Image
@@ -432,43 +544,31 @@ export default async function WorkspaceLayout({
             aria-label="Основна навигация"
             className="flex flex-col gap-3 py-3"
           >
-            {groups.map((group) => (
-              <div key={group.label} className="flex flex-col">
-                <span className="px-5 pb-1.5 font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase lg:group-data-[sidebar=collapsed]/shell:sr-only">
-                  {group.label}
-                </span>
-                {group.links.map((link) => (
-                  <NavLink
-                    key={link.href}
-                    href={link.href}
-                    label={link.label}
-                    icon={link.icon}
-                    badge={link.badge}
-                    also={link.also}
-                  />
-                ))}
-              </div>
-            ))}
+            <div className="px-3 pb-1">
+              <NewMenu items={newItems} />
+            </div>
+            <div className="flex flex-col">
+              {daily.map((link) => (
+                <NavLink key={link.href} {...link} />
+              ))}
+            </div>
+            <div className="flex flex-col border-t pt-3">
+              {company.map((link) => (
+                <NavLink key={link.href} {...link} quiet />
+              ))}
+            </div>
           </nav>
-          <div className="mx-3 mt-auto mb-3 border border-blue bg-blue-tint p-3.5 lg:group-data-[sidebar=collapsed]/shell:hidden">
-            <p className="text-sm font-bold">Липсва ти нещо в Pakto?</p>
-            <p className="mt-1 mb-2.5 text-xs leading-snug text-muted-foreground">
-              Опиши го. Одобрените идеи пускаме до месец и ти пишем, когато са
-              готови.
-            </p>
-            <NewRequestDialog trigger="box" />
-            <Link
-              href="/app/requests"
-              className="mt-2.5 flex items-center gap-2 text-xs font-medium text-blue underline-offset-4 hover:underline"
-            >
-              <span className="relative inline-flex">
-                <Lightbulb className="size-4" />
-                {requestNews}
-              </span>
-              Твоите заявки
-            </Link>
-          </div>
-          {/* The collapsed sidebar has no room for the box, only for its icon. */}
+          <Link
+            href="/app/requests"
+            className="mt-auto flex items-center gap-2 px-5 py-3 text-sm text-muted-foreground hover:text-foreground lg:group-data-[sidebar=collapsed]/shell:hidden"
+          >
+            <span className="relative inline-flex">
+              <Lightbulb className="size-4" />
+              {requestNews}
+            </span>
+            Липсва ти нещо?
+          </Link>
+          {/* The collapsed sidebar has no room for the line, only for its icon. */}
           <div className="mt-auto mb-3 hidden lg:group-data-[sidebar=collapsed]/shell:block">
             <NavLink
               href="/app/requests"
@@ -544,40 +644,32 @@ export default async function WorkspaceLayout({
             {children}
           </main>
           <DownloadTray aboveMobileNav />
-          <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 border-t border-ink bg-paper px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 text-foreground lg:hidden">
+          <nav
+            aria-label="Долна лента"
+            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 border-t border-ink bg-paper px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 text-foreground lg:hidden"
+          >
+            <NavLink
+              href="/app"
+              label="Днес"
+              icon={<Sun className="size-5" />}
+              variant="tab"
+            />
             <NavLink
               href="/app/projects"
               label={terms.projects}
               icon={<FolderKanban className="size-5" />}
               variant="tab"
             />
-            {offers ? (
+            <NewSheet items={newItems} />
+            {inBar ? (
               <NavLink
-                href="/app/offers"
-                label={terms.offers}
-                icon={<FileText className="size-5" />}
-                variant="tab"
-              />
-            ) : calendar ? (
-              <NavLink
-                href="/app/calendar"
-                label="Календар"
-                icon={<CalendarDays className="size-5" />}
+                href={inBar.href}
+                label={inBar.label}
+                icon={barIcons[inBar.icon]}
                 variant="tab"
               />
             ) : (
-              <span />
-            )}
-            <QuickCreateLink items={quickCreateItems} />
-            {/* The bell in the header already opens notifications; members who see clients get them here instead. */}
-            {clients ? (
-              <NavLink
-                href="/app/clients"
-                label="Клиенти"
-                icon={<Contact className="size-5" />}
-                variant="tab"
-              />
-            ) : (
+              // Every module off: the bell's page keeps the bar whole.
               <NavLink
                 href="/app/notifications"
                 label="Известия"
@@ -587,14 +679,8 @@ export default async function WorkspaceLayout({
               />
             )}
             <MobileMoreMenu
-              owner={owner}
-              finance={financeInMenu}
-              tasks={tasks}
-              catalog={catalog}
+              tiles={sections.filter((item) => item !== inBar)}
               admin={admin}
-              calendar={calendar && offers}
-              fees={lawFirm && finance}
-              legal={lawFirm}
             />
           </nav>
         </section>

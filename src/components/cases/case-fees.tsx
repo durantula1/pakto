@@ -26,6 +26,8 @@ export type CaseFee = {
 const euro = new Intl.NumberFormat("bg-BG", {
   style: "currency",
   currency: "EUR",
+  // "5 950,00 €" as everywhere else; Bulgarian leaves the space out below 10 000 by default.
+  useGrouping: "always",
 });
 const money = (minor: number) => euro.format(minor / 100);
 

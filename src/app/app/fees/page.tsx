@@ -16,6 +16,8 @@ export const metadata: Metadata = { title: "Хонорари" };
 const euro = new Intl.NumberFormat("bg-BG", {
   style: "currency",
   currency: "EUR",
+  // "5 950,00 €" as everywhere else; Bulgarian leaves the space out below 10 000 by default.
+  useGrouping: "always",
 });
 const day = new Intl.DateTimeFormat("bg-BG", {
   day: "2-digit",
@@ -105,21 +107,23 @@ export default async function FeesPage() {
                       )}
                     </p>
                   </div>
-                  <span className="font-semibold tabular-nums">
-                    {money(fee.amountMinor)}
-                  </span>
-                  <span
-                    className={
-                      done
-                        ? "w-24 text-right text-sm font-medium text-ok"
-                        : "w-24 text-right text-sm text-muted-foreground"
-                    }
-                  >
-                    {done
-                      ? "Платен"
-                      : fee.receivedMinor
-                        ? `платени ${money(fee.receivedMinor)}`
-                        : "Неплатен"}
+                  <span className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-4">
+                    <span className="font-semibold tabular-nums">
+                      {money(fee.amountMinor)}
+                    </span>
+                    <span
+                      className={
+                        done
+                          ? "text-right text-sm sm:w-24 font-medium text-ok"
+                          : "text-right text-sm sm:w-24 text-muted-foreground"
+                      }
+                    >
+                      {done
+                        ? "Платен"
+                        : fee.receivedMinor
+                          ? `платени ${money(fee.receivedMinor)}`
+                          : "Неплатен"}
+                    </span>
                   </span>
                 </Link>
                 {!done && canRemind && (fee.requested || fee.confirmedAt) ? (

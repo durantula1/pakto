@@ -98,7 +98,8 @@ export default async function OrganizationSettingsPage({
   return (
     <>
       <DetailTabs defaultTab={tab}>
-        <TabsList>
+        {/* Phones come here from the flat list, each row straight to its part. */}
+        <TabsList className="max-lg:hidden">
           <TabsTrigger id="company">
             {legal ? "Профил на кантората" : "Фирмен профил"}
           </TabsTrigger>

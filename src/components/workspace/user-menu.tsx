@@ -76,8 +76,16 @@ export function UserMenu({
   const pathname = usePathname();
   const [signingOut, startSignOut] = useTransition();
   const links = [
-    { id: "/app/settings", label: "Профил и вход", icon: CircleUserRound },
-    { id: "/app/settings/notifications", label: "Известия", icon: Bell },
+    {
+      id: "/app/settings?view=profile",
+      label: "Профил и вход",
+      icon: CircleUserRound,
+    },
+    {
+      id: "/app/settings/notifications",
+      label: "Известия по имейл",
+      icon: Bell,
+    },
     { id: "/app/settings/privacy", label: "Данни и профил", icon: ShieldCheck },
     ...(owner
       ? [

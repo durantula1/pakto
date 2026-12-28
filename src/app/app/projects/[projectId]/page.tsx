@@ -8,7 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BreadcrumbCurrent } from "@/components/workspace/app-breadcrumb";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DetailTabs } from "@/components/workspace/detail-tabs";
+import {
+  DetailPanels,
+  DetailSections,
+  DetailTabs,
+  type DetailSection,
+} from "@/components/workspace/detail-tabs";
 import {
   loadNotes,
   NotesSection,
@@ -19,6 +24,7 @@ import {
   DataTableSkeleton,
   type DataTableColumn,
 } from "@/components/workspace/data-table";
+import { RowSummary } from "@/components/workspace/row-summary";
 import { DetailHeader } from "@/components/workspace/detail-header";
 import { seesClients } from "@/modules/clients/access";
 import { PageShell } from "@/components/workspace/page/page-shell";
@@ -34,6 +40,7 @@ import {
   ProjectPaymentsSummary,
   ProjectWorkSummary,
 } from "@/components/projects/project-summary";
+import { isOverdue } from "@/modules/tasks/labels";
 import { TaskBoard } from "@/components/tasks/task-board";
 import {
   canAssignTasks,
@@ -88,6 +95,7 @@ import {
   CaseDeadlines,
   CaseOverview,
   CaseProceedings,
+  NextUp,
 } from "@/components/cases/case-file";
 import { CaseParties } from "@/components/cases/case-parties";
 import { DocumentRequests } from "@/components/cases/document-requests";
@@ -417,15 +425,16 @@ export default async function ProjectPage({
       ? "overview"
       : tab;
   // With the client portal switched off there are no links to hand out.
-  const clientAccess =
+  const clientAccess = (row: boolean) =>
     context.features.portalMode === "off" ? null : (
       <ClientAccess
         projectId={projectId}
         contacts={contacts}
         canEdit={canSend && project.status !== "archived"}
         isOwner={isOwner}
-        defaultOpen={query.panel === "client"}
+        defaultOpen={!row && query.panel === "client"}
         legal={legal}
+        row={row}
       />
     );
 
@@ -480,11 +489,213 @@ export default async function ProjectPage({
   const caseTabMotion =
     "pt-5 animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none";
 
+  // The same tabs as rows for a phone, each with the one fact worth knowing before opening it.
+  const plural = (count: number, one: string, many: string) =>
+    `${count} ${count === 1 ? one : many}`;
+  const openTasks = projectTasks.filter((item) => item.status !== "done");
+  const lateTasks = openTasks.filter((item) => isOverdue(item, today)).length;
+  const lateStages = state.milestones.filter(
+    (item) => item.status !== "completed" && item.dueOn < today,
+  ).length;
+  const toConfirm = disputes.length + claims.length;
+  const unpaidFees = caseFees.reduce(
+    (sum, fee) => sum + Math.max(fee.amountMinor - fee.receivedMinor, 0),
+    0,
+  );
+  const activeProceeding = caseFile?.proceedings.findLast(
+    (item) => item.status === "pending",
+  );
+  const paymentsSection: DetailSection = {
+    id: "payments",
+    label: legal ? terms.offers : projectTabLabels.payments,
+    ...(toConfirm
+      ? {
+          note: disputes.length
+            ? "Клиентът оспорва плащане"
+            : "Клиентът отбеляза плащане, потвърди го",
+          tone: "blue" as const,
+        }
+      : overdueMinor > 0n && !legal
+        ? {
+            note: `Просрочено ${formatCents(overdueMinor, state.currency)}`,
+            tone: "late" as const,
+          }
+        : legal
+          ? {
+              note: caseFees.length
+                ? unpaidFees
+                  ? `Остава ${formatAmount(unpaidFees / 100)} €`
+                  : "Всичко е платено"
+                : "Още няма хонорар",
+            }
+          : {
+              note: agreed
+                ? `Платено ${formatCents(state.paidMinor, state.currency)} от ${formatCents(state.contractMinor, state.currency)}`
+                : "Още няма договорена сума",
+            }),
+  };
+  const notesSection: DetailSection[] = notesTotal
+    ? [
+        {
+          id: "notes",
+          label: projectTabLabels.notes,
+          note: notesCount ? undefined : "Вижда ги само екипът",
+          count: notesCount,
+        },
+      ]
+    : [];
+  const sections: DetailSection[] = legal
+    ? [
+        ...(caseFile
+          ? [
+              {
+                id: "deadlines",
+                label: "Срокове и заседания",
+                note: caseUpcoming
+                  ? plural(caseUpcoming, "предстоящо", "предстоящи")
+                  : "Нищо предстоящо",
+              },
+            ]
+          : []),
+        {
+          id: "files",
+          label: "Документи",
+          ...(documentsToReview
+            ? {
+                note: `${documentsToReview} за преглед от клиента`,
+                tone: "blue" as const,
+              }
+            : {
+                note: storeDocuments.length
+                  ? plural(storeDocuments.length, "файл", "файла")
+                  : "Още няма файлове",
+              }),
+        },
+        ...(caseFile
+          ? [
+              {
+                id: "parties",
+                label: "Страни",
+                ...(caseParties.alerts.length
+                  ? {
+                      note: "Има промяна при страна по делото",
+                      tone: "late" as const,
+                    }
+                  : {
+                      note:
+                        caseParties.parties
+                          .map((party) => party.name)
+                          .join(", ") || "Още не са добавени",
+                    }),
+              },
+              {
+                id: "proceedings",
+                label: "Производства",
+                note: activeProceeding
+                  ? [activeProceeding.caseNumber, activeProceeding.court]
+                      .filter(Boolean)
+                      .join(" · ") || "Без номер"
+                  : caseFile.proceedings.length
+                    ? plural(
+                        caseFile.proceedings.length,
+                        "производство",
+                        "производства",
+                      )
+                    : "Още няма",
+              },
+            ]
+          : []),
+        ...(showPayments ? [paymentsSection] : []),
+        ...(caseFile
+          ? [
+              {
+                id: "case",
+                label: "Какво се случи досега",
+                note: "Всичко по делото, подредено по дати",
+              },
+            ]
+          : []),
+        ...notesSection,
+      ]
+    : [
+        ...(offersOn
+          ? [
+              {
+                id: "documents",
+                label: "Оферти и промени",
+                ...(state.pendingDocuments.length
+                  ? {
+                      note: plural(
+                        state.pendingDocuments.length,
+                        "чака клиента",
+                        "чакат клиента",
+                      ),
+                      tone: "blue" as const,
+                    }
+                  : {
+                      note: offersTotal
+                        ? plural(offersTotal, "оферта", "оферти")
+                        : "Още няма оферта",
+                    }),
+              },
+            ]
+          : []),
+        {
+          id: "work",
+          label: projectTabLabels.work,
+          ...(lateStages
+            ? {
+                note: plural(lateStages, "просрочен етап", "просрочени етапа"),
+                tone: "late" as const,
+              }
+            : {
+                note: openStages
+                  ? `${plural(openStages, "етап", "етапа")} до края`
+                  : state.milestones.length
+                    ? "Всички етапи са завършени"
+                    : "Етапи и снимки от работата",
+              }),
+        },
+        ...(showTasks
+          ? [
+              {
+                id: "tasks",
+                label: projectTabLabels.tasks,
+                ...(lateTasks
+                  ? {
+                      note: plural(lateTasks, "просрочена", "просрочени"),
+                      tone: "late" as const,
+                    }
+                  : {
+                      note: openTasks.length ? undefined : "Няма отворени",
+                    }),
+                count: openTasks.length,
+              },
+            ]
+          : []),
+        ...(showPayments ? [paymentsSection] : []),
+        ...(showChoices
+          ? [
+              {
+                id: "choices",
+                label: "Въпроси към клиента",
+                note: openChoices
+                  ? plural(openChoices, "чака отговор", "чакат отговор")
+                  : "Нищо не чака отговор",
+              },
+            ]
+          : []),
+        ...notesSection,
+      ];
+  // While a phone shows one section, the rest of the page's top makes room for it.
+  const hideInSection = "max-md:group-has-data-section-open/detail:hidden";
+
   return (
-    <PageShell>
+    <PageShell className="group/detail max-md:gap-5">
       <BreadcrumbCurrent label={project.name} />
       <DetailHeader
         inBreadcrumb
+        compact
         backHref="/app/projects"
         backLabel={terms.projects}
         title={project.name}
@@ -525,12 +736,12 @@ export default async function ProjectPage({
           </>
         }
         action={
-          <div className="flex flex-wrap items-center gap-2 [&_a]: [&>button]:">
+          <div className="flex flex-wrap items-center gap-2">
             {canOffer && !legal ? (
               <Link
                 href={`/app/offers/new?projectId=${project.id}`}
                 className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium",
+                  "inline-flex h-8 items-center gap-1.5 px-2.5 text-sm font-medium max-md:hidden",
                   offersTotal
                     ? "border bg-card"
                     : "bg-primary text-primary-foreground",
@@ -542,12 +753,12 @@ export default async function ProjectPage({
             {canDraft && inForce.length ? (
               <Link
                 href={`/app/offers/changes/new?projectId=${project.id}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-sm font-medium"
+                className="inline-flex h-8 items-center gap-1.5 border bg-card px-2.5 text-sm font-medium max-md:hidden"
               >
                 <Plus className="size-4" /> {terms.newChange}
               </Link>
             ) : null}
-            {clientAccess}
+            <div className="max-md:hidden">{clientAccess(false)}</div>
             <ProjectMenu
               project={project}
               canManage={canSend}
@@ -583,8 +794,9 @@ export default async function ProjectPage({
           </span>
         </p>
       ) : null}
+      {/* On phones the same numbers are in the list of sections. */}
       {legal ? null : (
-        <div className={projectStatsClassName}>
+        <div className={cn(projectStatsClassName, "max-md:hidden")}>
           {/* Price, paid and remaining are finance: a role without "finance.view" sees the deadline only. */}
           {showPayments ? (
             <>
@@ -666,14 +878,45 @@ export default async function ProjectPage({
         </div>
       )}
       {showPayments ? (
-        <PaymentDisputesAlert
-          projectId={projectId}
-          disputes={disputes}
-          canResolve={canRecordPayments}
-        />
+        <div className={cn("empty:hidden", hideInSection)}>
+          <PaymentDisputesAlert
+            projectId={projectId}
+            disputes={disputes}
+            canResolve={canRecordPayments}
+          />
+        </div>
       ) : null}
-      <DetailTabs key={tab} defaultTab={openTab}>
-        <TabsList>
+      <DetailTabs key={tab} defaultTab={openTab} sections={sections}>
+        <DetailSections
+          lead={
+            legal ? (
+              <NextUp
+                upcoming={caseEventViews.filter(
+                  (event) =>
+                    event.date >= today && event.status === "scheduled",
+                )}
+                today={today}
+              />
+            ) : state.deadline && active ? (
+              <p className="text-sm">
+                <span className="text-muted-foreground">Краен срок</span>{" "}
+                <span
+                  className={cn(
+                    "font-semibold",
+                    daysToDeadline !== null &&
+                      daysToDeadline < 0 &&
+                      "text-late",
+                  )}
+                >
+                  {formatDay(state.deadline)}
+                </span>
+              </p>
+            ) : null
+          }
+        >
+          {clientAccess(true)}
+        </DetailSections>
+        <TabsList className="max-md:hidden">
           {legal ? <TabsTrigger id="case">Преглед</TabsTrigger> : null}
           {legal && caseFile ? (
             <TabsTrigger id="deadlines">
@@ -756,230 +999,239 @@ export default async function ProjectPage({
             </TabsTrigger>
           ) : null}
         </TabsList>
-        {legal && caseFile && eventOptions ? (
-          <>
-            <TabsContent id="case" className={caseTabMotion}>
-              <CaseOverview
-                projectId={projectId}
-                proceedings={caseProceedingViews}
-                events={caseEventViews}
-                requests={caseRequests}
-                options={eventOptions}
-                canManage={caseCanManage}
-                calendar={context.features.calendar}
-                today={today}
-              />
-            </TabsContent>
-            <TabsContent id="deadlines" className={caseTabMotion}>
-              <CaseDeadlines
-                projectId={projectId}
-                proceedings={caseProceedingViews}
-                events={caseEventViews}
-                options={eventOptions}
-                canManage={caseCanManage}
-                calendar={context.features.calendar}
-                today={today}
-              />
-            </TabsContent>
-            <TabsContent id="proceedings" className={caseTabMotion}>
-              <CaseProceedings
-                projectId={projectId}
-                caseKind={caseFile.caseKind}
-                customKind={caseFile.customKind}
-                customKinds={customKinds}
-                proceedings={caseProceedingViews}
-                links={caseLinkList}
-                canManage={caseCanManage}
-              />
-            </TabsContent>
-            <TabsContent id="parties" className={caseTabMotion}>
-              <div className="grid gap-10">
-                <CaseParties
+        <DetailPanels>
+          {legal && caseFile && eventOptions ? (
+            <>
+              <TabsContent id="case" className={caseTabMotion}>
+                <CaseOverview
                   projectId={projectId}
-                  parties={caseParties.parties}
-                  client={caseParties.client}
-                  alerts={caseParties.alerts}
-                  canManage={caseCanManage}
-                />
-              </div>
-            </TabsContent>
-          </>
-        ) : null}
-        {legal ? (
-          <TabsContent id="files" className={cn(caseTabMotion, "grid gap-10")}>
-            {caseFile ? (
-              <div>
-                <DocumentRequests
-                  projectId={projectId}
+                  proceedings={caseProceedingViews}
+                  events={caseEventViews}
                   requests={caseRequests}
+                  options={eventOptions}
                   canManage={caseCanManage}
-                  hasClient={clientLinked}
+                  calendar={context.features.calendar}
                   today={today}
                 />
-              </div>
-            ) : null}
-            <DocumentStore
-              projectId={projectId}
-              documents={storeDocuments.map((item) => ({
-                ...item,
-                created: dayFormat.format(item.createdAt),
-                versions: item.versions.map((version) => ({
-                  ...version,
-                  created: dayFormat.format(version.createdAt),
-                })),
-              }))}
-              defaultFolders={defaultFolders.legal}
-              canEdit={
-                can(member, "changes.draft") && project.status !== "archived"
-              }
-              portal={context.features.portalMode !== "off"}
-              used={storageUsed}
-              quota={ORGANIZATION_QUOTA_BYTES}
-              templates={documentTemplates}
+              </TabsContent>
+              <TabsContent id="deadlines" className={caseTabMotion}>
+                <CaseDeadlines
+                  projectId={projectId}
+                  proceedings={caseProceedingViews}
+                  events={caseEventViews}
+                  options={eventOptions}
+                  canManage={caseCanManage}
+                  calendar={context.features.calendar}
+                  today={today}
+                />
+              </TabsContent>
+              <TabsContent id="proceedings" className={caseTabMotion}>
+                <CaseProceedings
+                  projectId={projectId}
+                  caseKind={caseFile.caseKind}
+                  customKind={caseFile.customKind}
+                  customKinds={customKinds}
+                  proceedings={caseProceedingViews}
+                  links={caseLinkList}
+                  canManage={caseCanManage}
+                />
+              </TabsContent>
+              <TabsContent id="parties" className={caseTabMotion}>
+                <div className="grid gap-10">
+                  <CaseParties
+                    projectId={projectId}
+                    parties={caseParties.parties}
+                    client={caseParties.client}
+                    alerts={caseParties.alerts}
+                    canManage={caseCanManage}
+                  />
+                </div>
+              </TabsContent>
+            </>
+          ) : null}
+          {legal ? (
+            <TabsContent
+              id="files"
+              className={cn(caseTabMotion, "grid gap-10")}
+            >
+              {caseFile ? (
+                <div>
+                  <DocumentRequests
+                    projectId={projectId}
+                    requests={caseRequests}
+                    canManage={caseCanManage}
+                    hasClient={clientLinked}
+                    today={today}
+                  />
+                </div>
+              ) : null}
+              <DocumentStore
+                projectId={projectId}
+                documents={storeDocuments.map((item) => ({
+                  ...item,
+                  created: dayFormat.format(item.createdAt),
+                  versions: item.versions.map((version) => ({
+                    ...version,
+                    created: dayFormat.format(version.createdAt),
+                  })),
+                }))}
+                defaultFolders={defaultFolders.legal}
+                canEdit={
+                  can(member, "changes.draft") && project.status !== "archived"
+                }
+                portal={context.features.portalMode !== "off"}
+                used={storageUsed}
+                quota={ORGANIZATION_QUOTA_BYTES}
+                templates={documentTemplates}
+              />
+            </TabsContent>
+          ) : null}
+          <TabsContent id="overview" className="pt-4">
+            <ProjectDashboard
+              state={state}
+              today={today}
+              showPayments={showPayments}
+              showDrafts={can(member, "drafts.view_all")}
+              openDisputes={disputes.length}
+              pendingClaims={claims.length}
             />
           </TabsContent>
-        ) : null}
-        <TabsContent id="overview" className="pt-4">
-          <ProjectDashboard
-            state={state}
-            today={today}
-            showPayments={showPayments}
-            showDrafts={can(member, "drafts.view_all")}
-            openDisputes={disputes.length}
-            pendingClaims={claims.length}
-          />
-        </TabsContent>
-        {offersOn ? (
-          <TabsContent id="documents" className="flex flex-col gap-5 pt-5">
-            {feesTogether ? (
-              <>
-                <PaymentClaimsBlock
-                  projectId={projectId}
-                  claims={pendingClaims}
-                  canResolve={canRecordPayments}
+          {offersOn ? (
+            <TabsContent id="documents" className="flex flex-col gap-5 pt-5">
+              {feesTogether ? (
+                <>
+                  <PaymentClaimsBlock
+                    projectId={projectId}
+                    claims={pendingClaims}
+                    canResolve={canRecordPayments}
+                  />
+                  <CaseFees
+                    projectId={projectId}
+                    fees={caseFees}
+                    canManage={
+                      canRecordPayments && project.status !== "archived"
+                    }
+                    portal={context.features.portalMode !== "off"}
+                  />
+                </>
+              ) : null}
+              {/* Keyed by page, so a page link shows the skeleton instead of the old rows. */}
+              <Suspense
+                key={`${offersPage}-${changesPage}`}
+                fallback={<ProjectDocumentsSkeleton />}
+              >
+                <ProjectDocuments
+                  documents={documents}
+                  path={path}
+                  legal={legal}
                 />
+              </Suspense>
+              {feesTogether && state.offers.length ? (
+                <ProjectPaymentsSummary
+                  state={state}
+                  projectId={projectId}
+                  canRecord={canRecordPayments}
+                  today={today}
+                  inbox={inbox}
+                  allReceiptsHref={allReceiptsHref}
+                  legal
+                />
+              ) : null}
+            </TabsContent>
+          ) : null}
+          <TabsContent id="work" className="flex flex-col gap-8 pt-5">
+            <ProjectWorkSummary
+              state={state}
+              projectId={projectId}
+              canManage={canManage}
+              today={today}
+              handover={
+                context.features.portalMode === "full" ? "portal" : "staff"
+              }
+            />
+            <WorkPhotos
+              projectId={projectId}
+              photos={workPhotos}
+              canEdit={can(member, "changes.draft") && active}
+              portal={context.features.portalMode !== "off"}
+            />
+          </TabsContent>
+          {showChoices ? (
+            <TabsContent id="choices" className="pt-5">
+              <ClientChoices
+                projectId={projectId}
+                choices={choices}
+                canAsk={canSend && active}
+                portal={context.features.portalMode === "full"}
+              />
+            </TabsContent>
+          ) : null}
+          {showTasks ? (
+            <TabsContent id="tasks" className="pt-5">
+              <TaskBoard
+                tasks={projectTasks}
+                stages={taskStages}
+                people={
+                  can(member, "tasks.view_all") || canAssignTasks(context)
+                    ? taskPeople
+                    : taskPeople.filter(
+                        (person) => person.userId === context.userId,
+                      )
+                }
+                projects={
+                  active ? [{ id: project.id, name: project.name }] : []
+                }
+                fixedProject={{ id: project.id, name: project.name }}
+                today={today}
+                currentUserId={context.userId}
+                canAssign={canAssignTasks(context)}
+                seesEveryone={can(member, "tasks.view_all")}
+                canCreate={active}
+              />
+            </TabsContent>
+          ) : null}
+          {showPayments && !feesTogether ? (
+            <TabsContent id="payments" className="flex flex-col gap-5 pt-5">
+              <PaymentClaimsBlock
+                projectId={projectId}
+                claims={pendingClaims}
+                canResolve={canRecordPayments}
+              />
+              {legal ? (
                 <CaseFees
                   projectId={projectId}
                   fees={caseFees}
                   canManage={canRecordPayments && project.status !== "archived"}
                   portal={context.features.portalMode !== "off"}
                 />
-              </>
-            ) : null}
-            {/* Keyed by page, so a page link shows the skeleton instead of the old rows. */}
-            <Suspense
-              key={`${offersPage}-${changesPage}`}
-              fallback={<ProjectDocumentsSkeleton />}
-            >
-              <ProjectDocuments
-                documents={documents}
-                path={path}
-                legal={legal}
-              />
-            </Suspense>
-            {feesTogether && state.offers.length ? (
-              <ProjectPaymentsSummary
-                state={state}
-                projectId={projectId}
-                canRecord={canRecordPayments}
-                today={today}
-                inbox={inbox}
-                allReceiptsHref={allReceiptsHref}
-                legal
-              />
-            ) : null}
-          </TabsContent>
-        ) : null}
-        <TabsContent id="work" className="flex flex-col gap-8 pt-5">
-          <ProjectWorkSummary
-            state={state}
-            projectId={projectId}
-            canManage={canManage}
-            today={today}
-            handover={
-              context.features.portalMode === "full" ? "portal" : "staff"
-            }
-          />
-          <WorkPhotos
-            projectId={projectId}
-            photos={workPhotos}
-            canEdit={can(member, "changes.draft") && active}
-            portal={context.features.portalMode !== "off"}
-          />
-        </TabsContent>
-        {showChoices ? (
-          <TabsContent id="choices" className="pt-5">
-            <ClientChoices
-              projectId={projectId}
-              choices={choices}
-              canAsk={canSend && active}
-              portal={context.features.portalMode === "full"}
-            />
-          </TabsContent>
-        ) : null}
-        {showTasks ? (
-          <TabsContent id="tasks" className="pt-5">
-            <TaskBoard
-              tasks={projectTasks}
-              stages={taskStages}
-              people={
-                can(member, "tasks.view_all") || canAssignTasks(context)
-                  ? taskPeople
-                  : taskPeople.filter(
-                      (person) => person.userId === context.userId,
-                    )
-              }
-              projects={active ? [{ id: project.id, name: project.name }] : []}
-              fixedProject={{ id: project.id, name: project.name }}
-              today={today}
-              currentUserId={context.userId}
-              canAssign={canAssignTasks(context)}
-              seesEveryone={can(member, "tasks.view_all")}
-              canCreate={active}
-            />
-          </TabsContent>
-        ) : null}
-        {showPayments && !feesTogether ? (
-          <TabsContent id="payments" className="flex flex-col gap-5 pt-5">
-            <PaymentClaimsBlock
-              projectId={projectId}
-              claims={pendingClaims}
-              canResolve={canRecordPayments}
-            />
-            {legal ? (
-              <CaseFees
-                projectId={projectId}
-                fees={caseFees}
-                canManage={canRecordPayments && project.status !== "archived"}
-                portal={context.features.portalMode !== "off"}
-              />
-            ) : (
-              <ProjectPaymentsSummary
-                state={state}
-                projectId={projectId}
-                canRecord={canRecordPayments}
-                today={today}
-                inbox={inbox}
-                allReceiptsHref={allReceiptsHref}
-              />
-            )}
-          </TabsContent>
-        ) : null}
-        {notesTotal ? (
-          <TabsContent id="notes" className="pt-5">
-            <Suspense key={notesPage} fallback={<NotesSectionSkeleton />}>
-              <NotesSection
-                organizationId={context.organizationId}
-                projectId={projectId}
-                notes={notes!}
-                page={notesPage}
-                path={path}
-                currentUserId={context.userId}
-                isOwner={isOwner}
-              />
-            </Suspense>
-          </TabsContent>
-        ) : null}
+              ) : (
+                <ProjectPaymentsSummary
+                  state={state}
+                  projectId={projectId}
+                  canRecord={canRecordPayments}
+                  today={today}
+                  inbox={inbox}
+                  allReceiptsHref={allReceiptsHref}
+                />
+              )}
+            </TabsContent>
+          ) : null}
+          {notesTotal ? (
+            <TabsContent id="notes" className="pt-5">
+              <Suspense key={notesPage} fallback={<NotesSectionSkeleton />}>
+                <NotesSection
+                  organizationId={context.organizationId}
+                  projectId={projectId}
+                  notes={notes!}
+                  page={notesPage}
+                  path={path}
+                  currentUserId={context.userId}
+                  isOwner={isOwner}
+                />
+              </Suspense>
+            </TabsContent>
+          ) : null}
+        </DetailPanels>
       </DetailTabs>
     </PageShell>
   );
@@ -1144,7 +1396,6 @@ async function ProjectDocuments({
 
 function documentColumns(label: string): DataTableColumn[] {
   return [
-    { id: "code", header: "Код" },
     { id: "title", header: label, mobile: "primary", skeleton: "stack" },
     { id: "status", header: "Статус", skeleton: "badge" },
     { id: "total", header: "Сума", className: "text-right" },
@@ -1199,11 +1450,6 @@ function DocumentTable({
         </CardContent>
       </Card>
     );
-  const kind =
-    rows[0]?.documentKind ??
-    (label === "Оферти" || label === "Предложения за хонорар"
-      ? "offer"
-      : "change");
   return (
     <DataTable
       label={label}
@@ -1211,10 +1457,15 @@ function DocumentTable({
       rows={rows.map((row) => ({
         id: row.id,
         href: `/app/offers/${row.id}`,
+        summary: (
+          <RowSummary
+            title={row.title}
+            aside={`${formatAmount(row.total ?? 0)} ${currencySymbol(row.currency)}`}
+            detail={`Версия ${row.revisionNumber}`}
+            state={<DocumentStatusBadge status={row.revisionStatus} />}
+          />
+        ),
         cells: [
-          <span key="code" className="font-mono text-xs text-muted-foreground">
-            {documentCode(kind, row.sequenceNumber)}
-          </span>,
           <div key="title">
             <p className="font-medium">{row.title}</p>
             <p className="text-sm text-muted-foreground">
