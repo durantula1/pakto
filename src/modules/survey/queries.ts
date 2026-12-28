@@ -1,19 +1,30 @@
 import "server-only";
 
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, isNull, sql, type SQLWrapper } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import { profiles, surveyResponses } from "@/db/schema";
 import { realOrganization, realUser } from "@/modules/platform-admin/queries";
-import { SURVEY, SURVEY_SINCE, surveyIsOpen } from "./config";
+import { SURVEY, SURVEY_ALSO, SURVEY_SINCE, surveyIsOpen } from "./config";
 
-/** The survey is open and this person was in Pakto before it started. */
+/** Joined before the survey started, or added to it by name; over the profile's `created_at` and `email`. */
+function joinedInTime(createdAt: SQLWrapper, email: SQLWrapper) {
+  return sql`(${createdAt} < ${SURVEY_SINCE.toISOString()}::timestamptz
+    or encode(sha256(convert_to(lower(${email}), 'UTF8')), 'hex') in ${SURVEY_ALSO})`;
+}
+
+/** The survey is open and this person is one of those it asks. */
 export async function isInvited(userId: string) {
   if (!surveyIsOpen()) return false;
   const [row] = await getDatabase()
     .select({ id: profiles.id })
     .from(profiles)
-    .where(and(eq(profiles.id, userId), lt(profiles.createdAt, SURVEY_SINCE)))
+    .where(
+      and(
+        eq(profiles.id, userId),
+        joinedInTime(profiles.createdAt, profiles.email),
+      ),
+    )
     .limit(1);
   return !!row;
 }
@@ -37,7 +48,7 @@ export async function surveyIsDue(userId: string) {
     .where(
       and(
         eq(profiles.id, userId),
-        lt(profiles.createdAt, SURVEY_SINCE),
+        joinedInTime(profiles.createdAt, profiles.email),
         isNull(surveyResponses.rating),
       ),
     )
@@ -80,7 +91,7 @@ export async function adminSurveyResults() {
       from app.profiles p
       join app.organization_members m on m.user_id = p.id and m.status = 'active'
       join app.organizations o on o.id = m.organization_id
-      where p.created_at < ${SURVEY_SINCE.toISOString()}::timestamptz and p.deleted_at is null
+      where ${joinedInTime(sql`p.created_at`, sql`p.email`)} and p.deleted_at is null
         and ${realUser(sql`coalesce(p.email, '')`)} and ${realOrganization(sql`o.id`)}
       group by 1`) as unknown as Promise<{ legal: boolean; people: number }[]>,
   ]);

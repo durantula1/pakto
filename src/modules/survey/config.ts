@@ -5,6 +5,13 @@
 export const SURVEY = "holidays-2026";
 /** People who joined after this moment are new and are not asked. */
 export const SURVEY_SINCE = new Date("2026-12-24T18:00:00+02:00");
+/**
+ * Asked although they joined later, one by one at Mitko's request. SHA-256 of the lower-case profile email,
+ * so that no address sits in the code.
+ */
+export const SURVEY_ALSO = [
+  "4bf18825792a5cf73c1b897f935d5e17df94cdcb1192ee276276e89768b913ef",
+];
 /** The first moment the survey is over: 3 January 2027, 00:00 in Sofia. */
 export const SURVEY_ENDS = new Date("2027-01-03T00:00:00+02:00");
 
