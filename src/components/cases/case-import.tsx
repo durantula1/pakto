@@ -223,7 +223,7 @@ export function CaseImport() {
               setFileName(null);
             }}
           >
-            Внеси още
+            Качи още
           </Button>
         </div>
       </div>
@@ -436,7 +436,7 @@ export function CaseImport() {
             >
               {busy
                 ? "Внасям…"
-                : `Внеси ${counts.new} ${counts.new === 1 ? "дело" : "дела"}`}
+                : `Качи ${counts.new} ${counts.new === 1 ? "дело" : "дела"}`}
             </Button>
           </div>
         </section>

@@ -47,8 +47,11 @@ import { useTerms, useVertical } from "@/components/workspace/terms-provider";
  */
 export function NewProjectForm({
   defaultClient = null,
+  defaultManual = false,
 }: {
   defaultClient?: ClientOption | null;
+  /** A law firm that already chose to type the case in, without ЕПЕП. */
+  defaultManual?: boolean;
 }) {
   const [mode, setMode] = useState<"new" | "existing">(
     defaultClient ? "existing" : "new",
@@ -56,7 +59,7 @@ export function NewProjectForm({
   const [client, setClient] = useState<ClientOption | null>(defaultClient);
   const legal = useVertical() === "legal";
   // A law firm starts from ЕПЕП: the case found there fills court, number and kind and is linked on creation.
-  const [manual, setManual] = useState(false);
+  const [manual, setManual] = useState(defaultManual);
   const [found, setFound] = useState<EpepFound | null>(null);
   const [name, setName] = useState("");
   const [caseKind, setCaseKind] = useState("civil");
@@ -85,7 +88,7 @@ export function NewProjectForm({
             href="/app/projects/import"
             className="font-medium text-blue underline-offset-4 hover:underline"
           >
-            Внеси много дела наведнъж от Excel
+            Качи много дела наведнъж от Excel
           </Link>
         </p>
       </div>
@@ -358,8 +361,10 @@ const projectSheetClassName =
 
 function NewProjectPanel({
   defaultClient = null,
+  defaultManual = false,
 }: {
   defaultClient?: ClientOption | null;
+  defaultManual?: boolean;
 }) {
   const terms = useTerms();
   return (
@@ -370,7 +375,10 @@ function NewProjectPanel({
         </SheetTitle>
       </SheetHeader>
       <div className="px-6 pb-8">
-        <NewProjectForm defaultClient={defaultClient} />
+        <NewProjectForm
+          defaultClient={defaultClient}
+          defaultManual={defaultManual}
+        />
       </div>
     </>
   );
@@ -424,10 +432,12 @@ export function NewProjectSheetControlled({
   open,
   onOpenChange,
   defaultClient = null,
+  defaultManual = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultClient?: ClientOption | null;
+  defaultManual?: boolean;
 }) {
   return (
     <SheetContent
@@ -436,7 +446,10 @@ export function NewProjectSheetControlled({
       onOpenChange={onOpenChange}
       className={projectSheetClassName}
     >
-      <NewProjectPanel defaultClient={defaultClient} />
+      <NewProjectPanel
+        defaultClient={defaultClient}
+        defaultManual={defaultManual}
+      />
     </SheetContent>
   );
 }
