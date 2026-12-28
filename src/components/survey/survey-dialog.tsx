@@ -59,8 +59,8 @@ const optionClassName =
   "cursor-pointer border border-ink bg-card font-medium outline-none select-none transition-colors hover:bg-blue-tint data-selected:border-blue data-selected:bg-blue data-selected:text-white data-selected:hover:bg-blue focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
- * The holiday survey: a wish, a rating from 1 to 5 that lights up the tree, and what to improve. Opens until the
- * person answers or presses X (survey_responses); a tap outside or Esc only hides it for this visit.
+ * The holiday survey: a wish, a rating from 1 to 5 that lights up the tree, and what to improve. Opens at every visit
+ * until the person answers; the X, a tap outside or Esc only hide it for this visit (the X is also counted).
  */
 export function SurveyDialog({ legal }: { legal: boolean }) {
   const text = legal ? copy.legal : copy.general;
@@ -80,9 +80,9 @@ export function SurveyDialog({ legal }: { legal: boolean }) {
     () => false,
   );
 
-  /** Only the X (or "Към Pakto" after an answer) closes it for good. */
+  /** The X: gone for this visit and counted as "closed" in the admin, but it comes back at the next visit. */
   function close() {
-    setOpen(false);
+    hide();
     if (!sent) void dismissSurveyAction().catch(() => {});
   }
 

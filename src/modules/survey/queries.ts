@@ -18,7 +18,10 @@ export async function isInvited(userId: string) {
   return !!row;
 }
 
-/** Whether to open the survey now: invited, and neither answered nor closed yet. */
+/**
+ * Whether to open the survey now: invited and not answered yet. Closing it with the X leaves a row without a
+ * rating, which counts in the admin numbers but does not stop it from opening at the next visit.
+ */
 export async function surveyIsDue(userId: string) {
   if (!surveyIsOpen()) return false;
   const [row] = await getDatabase()
@@ -35,7 +38,7 @@ export async function surveyIsDue(userId: string) {
       and(
         eq(profiles.id, userId),
         lt(profiles.createdAt, SURVEY_SINCE),
-        isNull(surveyResponses.userId),
+        isNull(surveyResponses.rating),
       ),
     )
     .limit(1);
