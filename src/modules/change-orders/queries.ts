@@ -1,6 +1,19 @@
 import "server-only";
 
-import { and, asc, desc, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
@@ -28,8 +41,16 @@ import { expireOverdue } from "@/modules/change-orders/reminders";
 import { verifyRevision } from "@/modules/change-orders/fingerprint";
 import { isUuid } from "@/lib/uuid";
 
-/** `waiting` is the dashboard's "awaiting decision": sent to the client, seen or not. */
-export type ChangeOrderStatusFilter = "draft" | "sent" | "viewed" | "approved" | "declined" | "changes_requested" | "waiting";
+/** `open` leaves out what is decided (approved, declined) and what is no longer valid. `waiting` is the dashboard's "awaiting decision": sent to the client, seen or not. */
+export type ChangeOrderStatusFilter =
+  | "draft"
+  | "sent"
+  | "viewed"
+  | "approved"
+  | "declined"
+  | "changes_requested"
+  | "waiting"
+  | "open";
 
 export async function listChangeOrders(input: {
   context: TenantContext;
@@ -83,13 +104,50 @@ function changeOrderFilters(input: {
   const db = getDatabase();
   return and(
     eq(changeOrders.organizationId, input.context.organizationId),
-    seesAllProjects(input.context) ? undefined : exists(db.select({ id: projectMembers.projectId }).from(projectMembers).where(and(eq(projectMembers.projectId, changeOrders.projectId), eq(projectMembers.userId, input.context.userId)))),
-    !can(input.context, "drafts.view_all") ? or(isNotNull(changeOrderRevisions.frozenAt), eq(changeOrderRevisions.createdBy, input.context.userId)) : undefined,
+    seesAllProjects(input.context)
+      ? undefined
+      : exists(
+          db
+            .select({ id: projectMembers.projectId })
+            .from(projectMembers)
+            .where(
+              and(
+                eq(projectMembers.projectId, changeOrders.projectId),
+                eq(projectMembers.userId, input.context.userId),
+              ),
+            ),
+        ),
+    !can(input.context, "drafts.view_all")
+      ? or(
+          isNotNull(changeOrderRevisions.frozenAt),
+          eq(changeOrderRevisions.createdBy, input.context.userId),
+        )
+      : undefined,
     input.projectId ? eq(changeOrders.projectId, input.projectId) : undefined,
-    input.baselineOfferId ? eq(changeOrders.baselineOfferId, input.baselineOfferId) : undefined,
-    input.documentKind ? eq(changeOrders.documentKind, input.documentKind) : undefined,
-    input.status === "waiting" ? inArray(changeOrderRevisions.status, ["sent", "viewed"]) : input.status ? eq(changeOrderRevisions.status, input.status) : undefined,
-    input.query ? or(ilike(changeOrderRevisions.title, `%${input.query}%`), ilike(projects.name, `%${input.query}%`)) : undefined,
+    input.baselineOfferId
+      ? eq(changeOrders.baselineOfferId, input.baselineOfferId)
+      : undefined,
+    input.documentKind
+      ? eq(changeOrders.documentKind, input.documentKind)
+      : undefined,
+    input.status === "waiting"
+      ? inArray(changeOrderRevisions.status, ["sent", "viewed"])
+      : input.status === "open"
+        ? inArray(changeOrderRevisions.status, [
+            "draft",
+            "sent",
+            "viewed",
+            "changes_requested",
+          ])
+        : input.status
+          ? eq(changeOrderRevisions.status, input.status)
+          : undefined,
+    input.query
+      ? or(
+          ilike(changeOrderRevisions.title, `%${input.query}%`),
+          ilike(projects.name, `%${input.query}%`),
+        )
+      : undefined,
     isNull(changeOrders.archivedAt),
   );
 }
@@ -102,16 +160,24 @@ export async function countChangeOrders(input: {
   query?: string;
   status?: ChangeOrderStatusFilter;
 }) {
-  const [row] = await getDatabase().select({ total: sql<number>`count(*)::int` })
+  const [row] = await getDatabase()
+    .select({ total: sql<number>`count(*)::int` })
     .from(changeOrders)
     .innerJoin(projects, eq(projects.id, changeOrders.projectId))
-    .leftJoin(changeOrderRevisions, eq(changeOrderRevisions.id, changeOrders.currentRevisionId))
+    .leftJoin(
+      changeOrderRevisions,
+      eq(changeOrderRevisions.id, changeOrders.currentRevisionId),
+    )
     .where(changeOrderFilters(input));
   return row?.total ?? 0;
 }
 
-export async function countChangesByOffer(context: TenantContext, offerIds: string[]) {
-  if (!offerIds.length) return new Map<string, { total: number; pending: number }>();
+export async function countChangesByOffer(
+  context: TenantContext,
+  offerIds: string[],
+) {
+  if (!offerIds.length)
+    return new Map<string, { total: number; pending: number }>();
   const rows = await getDatabase()
     .select({
       offerId: changeOrders.baselineOfferId,
@@ -120,10 +186,23 @@ export async function countChangesByOffer(context: TenantContext, offerIds: stri
     })
     .from(changeOrders)
     .innerJoin(projects, eq(projects.id, changeOrders.projectId))
-    .leftJoin(changeOrderRevisions, eq(changeOrderRevisions.id, changeOrders.currentRevisionId))
-    .where(and(changeOrderFilters({ context, documentKind: "change" }), inArray(changeOrders.baselineOfferId, offerIds)))
+    .leftJoin(
+      changeOrderRevisions,
+      eq(changeOrderRevisions.id, changeOrders.currentRevisionId),
+    )
+    .where(
+      and(
+        changeOrderFilters({ context, documentKind: "change" }),
+        inArray(changeOrders.baselineOfferId, offerIds),
+      ),
+    )
     .groupBy(changeOrders.baselineOfferId);
-  return new Map(rows.map((row) => [row.offerId!, { total: row.total, pending: row.pending }]));
+  return new Map(
+    rows.map((row) => [
+      row.offerId!,
+      { total: row.total, pending: row.pending },
+    ]),
+  );
 }
 
 export async function listApprovedOffers(
@@ -131,36 +210,56 @@ export async function listApprovedOffers(
   projectId?: string,
 ) {
   const db = getDatabase();
-  return db
-    .select({
-      id: changeOrders.id,
-      projectId: changeOrders.projectId,
-      sequenceNumber: changeOrders.sequenceNumber,
-      title: changeOrderRevisions.title,
-      taxRate: changeOrderRevisions.taxRate,
-    })
-    .from(changeOrders)
-    // Titled as approved: a newer version under negotiation may still change.
-    .innerJoin(
-      changeOrderRevisions,
-      eq(changeOrderRevisions.id, changeOrders.approvedRevisionId),
-    )
-    .where(
-      and(
-        eq(changeOrders.organizationId, context.organizationId),
-        seesAllProjects(context) ? undefined : exists(db.select({ id: projectMembers.projectId }).from(projectMembers).where(and(eq(projectMembers.projectId, changeOrders.projectId), eq(projectMembers.userId, context.userId)))),
-        eq(changeOrders.documentKind, "offer"),
-        projectId ? eq(changeOrders.projectId, projectId) : undefined,
-        isNull(changeOrders.archivedAt),
-      ),
-    )
-    .orderBy(desc(changeOrders.updatedAt));
+  return (
+    db
+      .select({
+        id: changeOrders.id,
+        projectId: changeOrders.projectId,
+        sequenceNumber: changeOrders.sequenceNumber,
+        title: changeOrderRevisions.title,
+        taxRate: changeOrderRevisions.taxRate,
+      })
+      .from(changeOrders)
+      // Titled as approved: a newer version under negotiation may still change.
+      .innerJoin(
+        changeOrderRevisions,
+        eq(changeOrderRevisions.id, changeOrders.approvedRevisionId),
+      )
+      .where(
+        and(
+          eq(changeOrders.organizationId, context.organizationId),
+          seesAllProjects(context)
+            ? undefined
+            : exists(
+                db
+                  .select({ id: projectMembers.projectId })
+                  .from(projectMembers)
+                  .where(
+                    and(
+                      eq(projectMembers.projectId, changeOrders.projectId),
+                      eq(projectMembers.userId, context.userId),
+                    ),
+                  ),
+              ),
+          eq(changeOrders.documentKind, "offer"),
+          projectId ? eq(changeOrders.projectId, projectId) : undefined,
+          isNull(changeOrders.archivedAt),
+        ),
+      )
+      .orderBy(desc(changeOrders.updatedAt))
+  );
 }
 
 /** Timeline events shown per page on the document screen. */
 const TIMELINE_PAGE_SIZE = 30;
 
-type ChangeOrderHead = { projectId: string; revisionId: number; contactId: string | null; documentKind: "offer" | "change"; approvedRevisionId: number | null };
+type ChangeOrderHead = {
+  projectId: string;
+  revisionId: number;
+  contactId: string | null;
+  documentKind: "offer" | "change";
+  approvedRevisionId: number | null;
+};
 
 export async function getChangeOrder<Extra = undefined>(
   organizationId: string,
@@ -169,19 +268,34 @@ export async function getChangeOrder<Extra = undefined>(
    * `eventsBefore`: id of the oldest event already shown; loads the page of events before it (keyset on created_at, id).
    * `extra`: more reads a page needs about the same document; they run in the same parallel round as the details.
    */
-  options: { eventsBefore?: number; extra?: (head: ChangeOrderHead) => Promise<Extra> } = {},
+  options: {
+    eventsBefore?: number;
+    extra?: (head: ChangeOrderHead) => Promise<Extra>;
+  } = {},
 ) {
   if (!isUuid(changeOrderId)) return null;
   const result = await loadChangeOrder(organizationId, changeOrderId, options);
   // The daily job may not have run yet: a version past its validity is expired, then read again.
-  if (result && (result.revisionStatus === "sent" || result.revisionStatus === "viewed") && result.responseDueAt && result.responseDueAt < new Date()) {
+  if (
+    result &&
+    (result.revisionStatus === "sent" || result.revisionStatus === "viewed") &&
+    result.responseDueAt &&
+    result.responseDueAt < new Date()
+  ) {
     await expireOverdue(new Date(), { changeOrderId });
     return loadChangeOrder(organizationId, changeOrderId, options);
   }
   return result;
 }
 
-async function loadChangeOrder<Extra>(organizationId: string, changeOrderId: string, options: { eventsBefore?: number; extra?: (head: ChangeOrderHead) => Promise<Extra> }) {
+async function loadChangeOrder<Extra>(
+  organizationId: string,
+  changeOrderId: string,
+  options: {
+    eventsBefore?: number;
+    extra?: (head: ChangeOrderHead) => Promise<Extra>;
+  },
+) {
   const [change] = await getDatabase()
     .select({
       id: changeOrders.id,
@@ -262,7 +376,19 @@ async function loadChangeOrder<Extra>(organizationId: string, changeOrderId: str
   if (!change) return null;
 
   const isOffer = change.documentKind === "offer";
-  const [extra, revisions, eventRows, disputeEvent, decision, agreement, lineItems, baselineOffer, schedule, terms, absorbedChanges] = await Promise.all([
+  const [
+    extra,
+    revisions,
+    eventRows,
+    disputeEvent,
+    decision,
+    agreement,
+    lineItems,
+    baselineOffer,
+    schedule,
+    terms,
+    absorbedChanges,
+  ] = await Promise.all([
     options.extra ? options.extra(change) : Promise.resolve(undefined as Extra),
     getDatabase()
       .select()
@@ -272,29 +398,50 @@ async function loadChangeOrder<Extra>(organizationId: string, changeOrderId: str
     getDatabase()
       .select()
       .from(timelineEvents)
-      .where(and(
-        eq(timelineEvents.changeOrderId, changeOrderId),
-        // Row comparison against the cursor event's own values keeps full timestamp precision.
-        options.eventsBefore !== undefined
-          ? sql`(${timelineEvents.createdAt}, ${timelineEvents.id}) < (select c.created_at, c.id from app.timeline_events c where c.id = ${options.eventsBefore} and c.change_order_id = ${changeOrderId})`
-          : undefined,
-      ))
+      .where(
+        and(
+          eq(timelineEvents.changeOrderId, changeOrderId),
+          // Row comparison against the cursor event's own values keeps full timestamp precision.
+          options.eventsBefore !== undefined
+            ? sql`(${timelineEvents.createdAt}, ${timelineEvents.id}) < (select c.created_at, c.id from app.timeline_events c where c.id = ${options.eventsBefore} and c.change_order_id = ${changeOrderId})`
+            : undefined,
+        ),
+      )
       .orderBy(desc(timelineEvents.createdAt), desc(timelineEvents.id))
       .limit(TIMELINE_PAGE_SIZE + 1),
     // Looked up on its own so the dispute banner does not depend on which timeline page is open.
     getDatabase()
       .select()
       .from(timelineEvents)
-      .where(and(eq(timelineEvents.changeOrderId, changeOrderId), eq(timelineEvents.eventType, "decision_disputed"), eq(timelineEvents.revisionId, change.revisionId)))
+      .where(
+        and(
+          eq(timelineEvents.changeOrderId, changeOrderId),
+          eq(timelineEvents.eventType, "decision_disputed"),
+          eq(timelineEvents.revisionId, change.revisionId),
+        ),
+      )
       .orderBy(desc(timelineEvents.createdAt), desc(timelineEvents.id))
       .limit(1)
       .then(async (rows) => {
         const dispute = rows[0];
         if (!dispute) return null;
         // Dealt with: a later resolving note from the team (the timeline is append-only, so it is a new event).
-        const [resolved] = await getDatabase().select({ createdAt: timelineEvents.createdAt, metadata: timelineEvents.metadata }).from(timelineEvents)
-          .where(and(eq(timelineEvents.changeOrderId, changeOrderId), eq(timelineEvents.eventType, "decision_dispute_resolved"), eq(timelineEvents.revisionId, change.revisionId), gt(timelineEvents.id, dispute.id)))
-          .orderBy(desc(timelineEvents.id)).limit(1);
+        const [resolved] = await getDatabase()
+          .select({
+            createdAt: timelineEvents.createdAt,
+            metadata: timelineEvents.metadata,
+          })
+          .from(timelineEvents)
+          .where(
+            and(
+              eq(timelineEvents.changeOrderId, changeOrderId),
+              eq(timelineEvents.eventType, "decision_dispute_resolved"),
+              eq(timelineEvents.revisionId, change.revisionId),
+              gt(timelineEvents.id, dispute.id),
+            ),
+          )
+          .orderBy(desc(timelineEvents.id))
+          .limit(1);
         return { ...dispute, resolved: resolved ?? null };
       }),
     getDatabase()
@@ -305,13 +452,21 @@ async function loadChangeOrder<Extra>(organizationId: string, changeOrderId: str
       .then((rows) => rows[0] ?? null),
     getDatabase()
       .select({
-        method: recordedAgreements.method, agreedOn: recordedAgreements.agreedOn, note: recordedAgreements.note,
-        revisionContentHash: recordedAgreements.revisionContentHash, createdAt: recordedAgreements.createdAt,
+        method: recordedAgreements.method,
+        agreedOn: recordedAgreements.agreedOn,
+        note: recordedAgreements.note,
+        revisionContentHash: recordedAgreements.revisionContentHash,
+        createdAt: recordedAgreements.createdAt,
         recordedByName: profiles.displayName,
       })
       .from(recordedAgreements)
       .leftJoin(profiles, eq(profiles.id, recordedAgreements.recordedBy))
-      .where(and(eq(recordedAgreements.revisionId, change.revisionId), eq(recordedAgreements.organizationId, organizationId)))
+      .where(
+        and(
+          eq(recordedAgreements.revisionId, change.revisionId),
+          eq(recordedAgreements.organizationId, organizationId),
+        ),
+      )
       .limit(1)
       .then((rows) => rows[0] ?? null),
     getDatabase()
@@ -321,16 +476,36 @@ async function loadChangeOrder<Extra>(organizationId: string, changeOrderId: str
       .orderBy(asc(changeOrderLineItems.position)),
     change.baselineOfferId
       ? getDatabase()
-        .select({ id: changeOrders.id, sequenceNumber: changeOrders.sequenceNumber, title: changeOrderRevisions.title })
-        .from(changeOrders)
-        .innerJoin(changeOrderRevisions, eq(changeOrderRevisions.id, changeOrders.currentRevisionId))
-        .where(and(eq(changeOrders.id, change.baselineOfferId), eq(changeOrders.organizationId, organizationId)))
-        .limit(1)
-        .then((rows) => rows[0] ?? null)
+          .select({
+            id: changeOrders.id,
+            sequenceNumber: changeOrders.sequenceNumber,
+            title: changeOrderRevisions.title,
+          })
+          .from(changeOrders)
+          .innerJoin(
+            changeOrderRevisions,
+            eq(changeOrderRevisions.id, changeOrders.currentRevisionId),
+          )
+          .where(
+            and(
+              eq(changeOrders.id, change.baselineOfferId),
+              eq(changeOrders.organizationId, organizationId),
+            ),
+          )
+          .limit(1)
+          .then((rows) => rows[0] ?? null)
       : Promise.resolve(null),
     listRevisionSchedule(change.revisionId),
-    isOffer ? getDatabase().select().from(changeOrderPaymentTerms).where(eq(changeOrderPaymentTerms.revisionId, change.revisionId)).orderBy(asc(changeOrderPaymentTerms.position)) : Promise.resolve([]),
-    isOffer ? listRevisionAbsorbedChanges(change.revisionId) : Promise.resolve([]),
+    isOffer
+      ? getDatabase()
+          .select()
+          .from(changeOrderPaymentTerms)
+          .where(eq(changeOrderPaymentTerms.revisionId, change.revisionId))
+          .orderBy(asc(changeOrderPaymentTerms.position))
+      : Promise.resolve([]),
+    isOffer
+      ? listRevisionAbsorbedChanges(change.revisionId)
+      : Promise.resolve([]),
   ]);
   // Terms point at schedule lines by key; the schedule was read in the same round.
   const paymentTerms = withStages(terms, schedule);
@@ -338,30 +513,88 @@ async function loadChangeOrder<Extra>(organizationId: string, changeOrderId: str
   const hasOlderEvents = eventRows.length > TIMELINE_PAGE_SIZE;
   // Newest first; the last row is the cursor for "По-стари събития".
   const events = eventRows.slice(0, TIMELINE_PAGE_SIZE);
-  const { revisionLogoPath, organizationLogoPath, organizationLogoSize, ...rest } = change;
-  const logo = documentLogo({ revisionLogoPath, organizationLogoPath, size: organizationLogoSize });
+  const {
+    revisionLogoPath,
+    organizationLogoPath,
+    organizationLogoSize,
+    ...rest
+  } = change;
+  const logo = documentLogo({
+    revisionLogoPath,
+    organizationLogoPath,
+    size: organizationLogoSize,
+  });
   // Read again from the stored rows: proves the version is still what was sent and what the client decided on.
-  const decidedHash = decision?.revisionContentHash ?? agreement?.revisionContentHash;
-  const fingerprint = decidedHash ? await verifyRevision(change.revisionId, decidedHash) : null;
+  const decidedHash =
+    decision?.revisionContentHash ?? agreement?.revisionContentHash;
+  const fingerprint = decidedHash
+    ? await verifyRevision(change.revisionId, decidedHash)
+    : null;
   // Whether the client confirms this document in the portal or the team records the agreement.
   // Without the full client portal the client has nowhere to approve, so the team records it.
-  const approvalMode = rest.portalMode === "full" ? rest.documentApprovalMode ?? rest.organizationApprovalMode : "staff";
-  return { ...rest, approvalMode, logo, revisions, events, hasOlderEvents, disputeEvent, decision, agreement, fingerprint, lineItems, baselineOffer, schedule, paymentTerms, absorbedChanges, extra };
+  const approvalMode =
+    rest.portalMode === "full"
+      ? (rest.documentApprovalMode ?? rest.organizationApprovalMode)
+      : "staff";
+  return {
+    ...rest,
+    approvalMode,
+    logo,
+    revisions,
+    events,
+    hasOlderEvents,
+    disputeEvent,
+    decision,
+    agreement,
+    fingerprint,
+    lineItems,
+    baselineOffer,
+    schedule,
+    paymentTerms,
+    absorbedChanges,
+    extra,
+  };
 }
 
 /** Tab title for an offer or change page, under the same project and draft visibility as the page itself. */
-export async function getChangeOrderTitle(context: TenantContext, changeOrderId: string) {
+export async function getChangeOrderTitle(
+  context: TenantContext,
+  changeOrderId: string,
+) {
   if (!/^[0-9a-f-]{36}$/i.test(changeOrderId)) return null;
   const db = getDatabase();
-  const [change] = await db.select({ title: changeOrderRevisions.title })
+  const [change] = await db
+    .select({ title: changeOrderRevisions.title })
     .from(changeOrders)
-    .innerJoin(changeOrderRevisions, eq(changeOrderRevisions.id, changeOrders.currentRevisionId))
-    .where(and(
-      eq(changeOrders.organizationId, context.organizationId),
-      eq(changeOrders.id, changeOrderId),
-      seesAllProjects(context) ? undefined : exists(db.select({ id: projectMembers.projectId }).from(projectMembers).where(and(eq(projectMembers.projectId, changeOrders.projectId), eq(projectMembers.userId, context.userId)))),
-      !can(context, "drafts.view_all") ? or(isNotNull(changeOrderRevisions.frozenAt), eq(changeOrderRevisions.createdBy, context.userId)) : undefined,
-    ))
+    .innerJoin(
+      changeOrderRevisions,
+      eq(changeOrderRevisions.id, changeOrders.currentRevisionId),
+    )
+    .where(
+      and(
+        eq(changeOrders.organizationId, context.organizationId),
+        eq(changeOrders.id, changeOrderId),
+        seesAllProjects(context)
+          ? undefined
+          : exists(
+              db
+                .select({ id: projectMembers.projectId })
+                .from(projectMembers)
+                .where(
+                  and(
+                    eq(projectMembers.projectId, changeOrders.projectId),
+                    eq(projectMembers.userId, context.userId),
+                  ),
+                ),
+            ),
+        !can(context, "drafts.view_all")
+          ? or(
+              isNotNull(changeOrderRevisions.frozenAt),
+              eq(changeOrderRevisions.createdBy, context.userId),
+            )
+          : undefined,
+      ),
+    )
     .limit(1);
   return change?.title ?? null;
 }
@@ -369,7 +602,13 @@ export async function getChangeOrderTitle(context: TenantContext, changeOrderId:
 /** The indicative schedule of one version, in order. Empty for changes and for offers without one. */
 export async function listRevisionSchedule(revisionId: number) {
   return getDatabase()
-    .select({ id: changeOrderScheduleItems.id, position: changeOrderScheduleItems.position, title: changeOrderScheduleItems.title, durationDays: changeOrderScheduleItems.durationDays, lineKey: changeOrderScheduleItems.lineKey })
+    .select({
+      id: changeOrderScheduleItems.id,
+      position: changeOrderScheduleItems.position,
+      title: changeOrderScheduleItems.title,
+      durationDays: changeOrderScheduleItems.durationDays,
+      lineKey: changeOrderScheduleItems.lineKey,
+    })
     .from(changeOrderScheduleItems)
     .where(eq(changeOrderScheduleItems.revisionId, revisionId))
     .orderBy(asc(changeOrderScheduleItems.position));
@@ -377,42 +616,97 @@ export async function listRevisionSchedule(revisionId: number) {
 
 /** Payment terms of one offer version, in order. Pass `schedule` (even empty) to skip reading it: callers that
  * already load the schedule map the stages with `withStages`. */
-export async function listRevisionPaymentTerms(revisionId: number, schedule?: Array<{ position: number; title: string; lineKey: string }>) {
+export async function listRevisionPaymentTerms(
+  revisionId: number,
+  schedule?: Array<{ position: number; title: string; lineKey: string }>,
+) {
   const [terms, lines] = await Promise.all([
-    getDatabase().select().from(changeOrderPaymentTerms).where(eq(changeOrderPaymentTerms.revisionId, revisionId)).orderBy(asc(changeOrderPaymentTerms.position)),
+    getDatabase()
+      .select()
+      .from(changeOrderPaymentTerms)
+      .where(eq(changeOrderPaymentTerms.revisionId, revisionId))
+      .orderBy(asc(changeOrderPaymentTerms.position)),
     schedule ? Promise.resolve(schedule) : listRevisionSchedule(revisionId),
   ]);
   return withStages(terms, lines);
 }
 
 /** Terms with the position and title of the schedule line an "after a stage" term points at. */
-export function withStages(terms: Array<typeof changeOrderPaymentTerms.$inferSelect>, schedule: Array<{ position: number; title: string; lineKey: string }>) {
+export function withStages(
+  terms: Array<typeof changeOrderPaymentTerms.$inferSelect>,
+  schedule: Array<{ position: number; title: string; lineKey: string }>,
+) {
   return terms.map((term) => {
-    const stage = term.scheduleLineKey ? schedule.find((line) => line.lineKey === term.scheduleLineKey) : undefined;
-    return { id: term.id, position: term.position, title: term.title, percent: Number(term.percent), dueTrigger: term.dueTrigger, dueOn: term.dueOn, stage: stage?.position ?? null, stageTitle: stage?.title ?? null };
+    const stage = term.scheduleLineKey
+      ? schedule.find((line) => line.lineKey === term.scheduleLineKey)
+      : undefined;
+    return {
+      id: term.id,
+      position: term.position,
+      title: term.title,
+      percent: Number(term.percent),
+      dueTrigger: term.dueTrigger,
+      dueOn: term.dueOn,
+      stage: stage?.position ?? null,
+      stageTitle: stage?.title ?? null,
+    };
   });
 }
 
 /** Approved changes an offer version includes (see `revisionAbsorbedChanges`). */
 export async function listRevisionAbsorbedChanges(revisionId: number) {
   return getDatabase()
-    .select({ id: changeOrders.id, sequenceNumber: changeOrders.sequenceNumber, title: changeOrderRevisions.title, total: changeOrderRevisions.total })
+    .select({
+      id: changeOrders.id,
+      sequenceNumber: changeOrders.sequenceNumber,
+      title: changeOrderRevisions.title,
+      total: changeOrderRevisions.total,
+    })
     .from(revisionAbsorbedChanges)
-    .innerJoin(changeOrders, eq(changeOrders.id, revisionAbsorbedChanges.changeOrderId))
-    .innerJoin(changeOrderRevisions, eq(changeOrderRevisions.id, changeOrders.approvedRevisionId))
+    .innerJoin(
+      changeOrders,
+      eq(changeOrders.id, revisionAbsorbedChanges.changeOrderId),
+    )
+    .innerJoin(
+      changeOrderRevisions,
+      eq(changeOrderRevisions.id, changeOrders.approvedRevisionId),
+    )
     .where(eq(revisionAbsorbedChanges.revisionId, revisionId))
     .orderBy(asc(changeOrders.sequenceNumber));
 }
 
 /** Approved changes of an offer that a new version could include: not absorbed yet. */
-export async function listAbsorbableChanges(organizationId: string, offerId: string) {
+export async function listAbsorbableChanges(
+  organizationId: string,
+  offerId: string,
+) {
   return getDatabase()
-    .select({ id: changeOrders.id, sequenceNumber: changeOrders.sequenceNumber, title: changeOrderRevisions.title, total: changeOrderRevisions.total })
+    .select({
+      id: changeOrders.id,
+      sequenceNumber: changeOrders.sequenceNumber,
+      title: changeOrderRevisions.title,
+      total: changeOrderRevisions.total,
+    })
     .from(changeOrders)
-    .innerJoin(changeOrderRevisions, eq(changeOrderRevisions.id, changeOrders.approvedRevisionId))
-    .where(and(eq(changeOrders.organizationId, organizationId), eq(changeOrders.baselineOfferId, offerId), eq(changeOrders.documentKind, "change"), isNull(changeOrders.absorbedByRevisionId), isNull(changeOrders.archivedAt)))
+    .innerJoin(
+      changeOrderRevisions,
+      eq(changeOrderRevisions.id, changeOrders.approvedRevisionId),
+    )
+    .where(
+      and(
+        eq(changeOrders.organizationId, organizationId),
+        eq(changeOrders.baselineOfferId, offerId),
+        eq(changeOrders.documentKind, "change"),
+        isNull(changeOrders.absorbedByRevisionId),
+        isNull(changeOrders.archivedAt),
+      ),
+    )
     .orderBy(asc(changeOrders.sequenceNumber));
 }
 
-export type RevisionPaymentTerm = Awaited<ReturnType<typeof listRevisionPaymentTerms>>[number];
-export type AbsorbedChange = Awaited<ReturnType<typeof listRevisionAbsorbedChanges>>[number];
+export type RevisionPaymentTerm = Awaited<
+  ReturnType<typeof listRevisionPaymentTerms>
+>[number];
+export type AbsorbedChange = Awaited<
+  ReturnType<typeof listRevisionAbsorbedChanges>
+>[number];

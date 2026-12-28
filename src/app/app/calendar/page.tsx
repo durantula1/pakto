@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { EventItem, NewEventButton } from "@/components/calendar/event-sheet";
@@ -31,6 +32,12 @@ const dayTitle = new Intl.DateTimeFormat("bg-BG", {
   month: "long",
   timeZone: "UTC",
 });
+const shortDay = new Intl.DateTimeFormat("bg-BG", {
+  weekday: "short",
+  day: "numeric",
+  month: "numeric",
+  timeZone: "UTC",
+});
 const weekdays = ["Пон", "Вт", "Ср", "Чет", "Пет", "Съб", "Нед"];
 
 function utcDate(date: string) {
@@ -55,7 +62,11 @@ export default async function CalendarPage({
     typeof query.event === "string" && isUuid(query.event) ? query.event : null;
 
   const newKind =
-    query.new === "hearing" || query.new === "deadline" ? query.new : null;
+    query.new === "hearing" ||
+    query.new === "deadline" ||
+    query.new === "meeting"
+      ? query.new
+      : null;
   const newProjectId =
     typeof query.projectId === "string" && isUuid(query.projectId)
       ? query.projectId
@@ -122,6 +133,14 @@ export default async function CalendarPage({
     },
     (_, index) => addDays(from, index),
   );
+  // On phones neighbouring days with nothing in them share one line; keyed by the first day of each run.
+  const emptyRuns = new Map<string, string[]>();
+  let run: string[] | null = null;
+  for (const day of view === "week" ? days : []) {
+    if (byDay.has(day) || day === today) run = null;
+    else if (run) run.push(day);
+    else emptyRuns.set(day, (run = [day]));
+  }
   const upcomingDeadlines = events.filter(
     (event) =>
       event.kind === "deadline" &&
@@ -224,38 +243,59 @@ export default async function CalendarPage({
         <div className="grid gap-6">
           {days.map((day) => {
             const items = byDay.get(day) ?? [];
+            const run = emptyRuns.get(day);
             return (
-              <section
-                key={day}
-                className={cn("grid gap-1", day < today && "opacity-70")}
-              >
-                <h3
+              <Fragment key={day}>
+                {run ? (
+                  <p
+                    className={cn(
+                      "-my-2 flex justify-between gap-3 text-sm text-muted-foreground sm:hidden",
+                      run.at(-1)! < today && "opacity-70",
+                    )}
+                  >
+                    <span className="first-letter:uppercase">
+                      {run.length === 1
+                        ? shortDay.format(utcDate(day))
+                        : `${shortDay.format(utcDate(day))} – ${shortDay.format(utcDate(run.at(-1)!))}`}
+                    </span>
+                    <span>нищо</span>
+                  </p>
+                ) : null}
+                <section
                   className={cn(
-                    "flex items-baseline justify-between border-b border-ink pb-1.5 font-mono text-xs tracking-[0.06em] uppercase",
-                    day === today && "text-blue",
+                    "grid gap-1",
+                    day < today && "opacity-70",
+                    !items.length && day !== today && "max-sm:hidden",
                   )}
                 >
-                  <span>
-                    {day === today ? "Днес · " : ""}
-                    {dayTitle.format(utcDate(day))}
-                  </span>
-                  <span className="text-muted-foreground">
-                    {items.length || ""}
-                  </span>
-                </h3>
-                {items.length ? (
-                  items.map((event) => (
-                    <EventItem
-                      key={event.id}
-                      event={event}
-                      options={options}
-                      initiallyOpen={event.id === openId}
-                    />
-                  ))
-                ) : (
-                  <p className="py-2 text-sm text-muted-foreground">Нищо.</p>
-                )}
-              </section>
+                  <h3
+                    className={cn(
+                      "flex items-baseline justify-between border-b border-ink pb-1.5 font-mono text-xs tracking-[0.06em] uppercase",
+                      day === today && "text-blue",
+                    )}
+                  >
+                    <span>
+                      {day === today ? "Днес · " : ""}
+                      {dayTitle.format(utcDate(day))}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {items.length || ""}
+                    </span>
+                  </h3>
+                  {items.length ? (
+                    items.map((event) => (
+                      <EventItem
+                        key={event.id}
+                        event={event}
+                        options={options}
+                        initiallyOpen={event.id === openId}
+                      />
+                    ))
+                  ) : (
+                    <p className="py-2 text-sm text-muted-foreground">Нищо.</p>
+                  )}
+                </section>
+              </Fragment>
             );
           })}
         </div>

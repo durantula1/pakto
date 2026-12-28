@@ -57,6 +57,8 @@ const feeColumns: DataTableColumn[] = [
 const euro = new Intl.NumberFormat("bg-BG", {
   style: "currency",
   currency: "EUR",
+  // "5 950,00 €" as everywhere else; Bulgarian leaves the space out below 10 000 by default.
+  useGrouping: "always",
 });
 
 const dateTime = dateWithTime;

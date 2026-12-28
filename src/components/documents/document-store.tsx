@@ -99,6 +99,11 @@ export function DocumentStore({
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const [newFolder, setNewFolder] = useState("");
+  // Folders with files come first; the empty ones share one line at the end.
+  const full = folders.filter((name) =>
+    documents.some((item) => item.folder === name),
+  );
+  const empty = folders.filter((name) => !full.includes(name));
   const loose = documents.filter((item) => item.folder === "");
 
   function upload(files: FileList | null) {
@@ -271,7 +276,7 @@ export function DocumentStore({
       </div>
 
       {[
-        ...folders.map((name) => ({
+        ...full.map((name) => ({
           name,
           items: documents.filter((item) => item.folder === name),
         })),
@@ -284,21 +289,26 @@ export function DocumentStore({
               {group.items.length || ""}
             </span>
           </h3>
-          {group.items.length ? (
-            group.items.map((item) => (
-              <DocumentRow
-                key={item.id}
-                item={item}
-                folders={folders}
-                canEdit={canEdit}
-                portal={portal}
-              />
-            ))
-          ) : (
-            <p className="py-2 text-sm text-muted-foreground">Празна.</p>
-          )}
+          {group.items.map((item) => (
+            <DocumentRow
+              key={item.id}
+              item={item}
+              folders={folders}
+              canEdit={canEdit}
+              portal={portal}
+            />
+          ))}
         </section>
       ))}
+      {empty.length ? (
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <Folder className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {empty.length === 1 ? "Празна папка" : "Празни папки"}:{" "}
+            {empty.join(", ")}
+          </span>
+        </p>
+      ) : null}
     </div>
   );
 }

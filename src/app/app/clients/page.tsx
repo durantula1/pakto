@@ -44,7 +44,12 @@ export default async function ClientsPage({
                 Повтарящи се клиенти ({duplicates})
               </Link>
             ) : null}
-            {managesClients(context) ? <NewClientDialog /> : null}
+            {managesClients(context) ? (
+              <NewClientDialog
+                key={String(params.new)}
+                defaultOpen={params.new === "1"}
+              />
+            ) : null}
           </>
         }
       />

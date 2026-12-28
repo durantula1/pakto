@@ -17,7 +17,7 @@ import {
 import { updateNotificationPreferencesAction } from "@/modules/notifications/preference-actions";
 import { getEmailPreferences } from "@/modules/notifications/preferences";
 
-export const metadata: Metadata = { title: "Известия · Настройки" };
+export const metadata: Metadata = { title: "Известия по имейл · Настройки" };
 
 export default async function NotificationSettingsPage() {
   const context = await requireTenantContext();

@@ -43,6 +43,7 @@ import {
   type TaskStatus,
 } from "@/modules/tasks/labels";
 import { offerStageDone } from "@/components/tasks/stage-ready";
+import { cn } from "@/lib/utils";
 
 const NONE = "none";
 
@@ -174,15 +175,22 @@ function TaskPanel({
           {task ? task.projectName : "Към кой проект е и кой я прави."}
         </SheetDescription>
       </SheetHeader>
-      <div className="grid gap-5 px-6 pb-8">
+      <div className="grid grid-cols-1 gap-5 px-6 pb-8">
         {task && editable ? (
           <div
             role="radiogroup"
             aria-label="Статус"
-            className={segmentGroupClassName}
+            // Four choices do not fit in one row on a phone, so there they are two by two.
+            className={cn(
+              segmentGroupClassName,
+              "max-sm:grid max-sm:h-auto max-sm:grid-cols-2",
+            )}
           >
             {taskStatuses.map((status: TaskStatus) => (
-              <label key={status} className={segmentClassName}>
+              <label
+                key={status}
+                className={cn(segmentClassName, "max-sm:h-10")}
+              >
                 <input
                   type="radio"
                   name="status"
@@ -208,7 +216,7 @@ function TaskPanel({
           action={task ? updateTaskAction : createTaskAction}
           success={task ? "Задачата е записана" : "Задачата е създадена"}
           onSuccess={onClose}
-          className="grid gap-5"
+          className="grid grid-cols-1 gap-5"
         >
           {task ? <input type="hidden" name="taskId" value={task.id} /> : null}
           <Field>

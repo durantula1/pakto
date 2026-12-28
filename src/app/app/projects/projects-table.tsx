@@ -7,10 +7,9 @@ import {
   DataTableSkeleton,
   type DataTableColumn,
 } from "@/components/workspace/data-table";
-import {
-  ListPagination,
-  ListPaginationSkeleton,
-} from "@/components/workspace/list-filters";
+import { ListPagination } from "@/components/workspace/list-filters";
+import { AllStatusesHint } from "@/components/workspace/all-statuses-hint";
+import { RowSummary } from "@/components/workspace/row-summary";
 import { EmptyState } from "@/components/workspace/page/page-shell";
 import type { TenantContext } from "@/lib/authz/tenant-context";
 import { lastPage, PAGE_SIZE, pageHref, pageOffset } from "@/lib/pagination";
@@ -37,12 +36,84 @@ const nextFormat = new Intl.DateTimeFormat("bg-BG", {
   timeZone: "Europe/Sofia",
 });
 
+const shortFormat = new Intl.DateTimeFormat("bg-BG", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "Europe/Sofia",
+});
+
 const columns: DataTableColumn[] = [
   { id: "name", header: "Проект", skeleton: "stack" },
   { id: "client", header: "Клиент" },
   { id: "status", header: "Статус", skeleton: "badge" },
-  { id: "open", header: "Отворени", className: "text-right" },
+  { id: "state", header: "Какво става" },
 ];
+
+type Project = Awaited<ReturnType<typeof listProjects>>[number];
+
+function statusBadge(status: string, legal: boolean) {
+  return (
+    <Badge
+      key="status"
+      variant={
+        projectStatusBadgeVariants[
+          status as keyof typeof projectStatusBadgeVariants
+        ] ?? "secondary"
+      }
+    >
+      {projectStatusLabel(status, legal)}
+    </Badge>
+  );
+}
+
+/** The one thing about the project's offers worth knowing from the list; the team's own move comes first. */
+function projectState(project: Project) {
+  if (project.changesRequested)
+    return (
+      <Badge key="state" variant="warning-soft">
+        Иска промяна
+      </Badge>
+    );
+  if (project.waiting)
+    return (
+      <Badge key="state" variant="sent">
+        Чака клиента
+      </Badge>
+    );
+  if (project.drafts)
+    return (
+      <Badge key="state" variant="draft">
+        Чернова
+      </Badge>
+    );
+  return null;
+}
+
+/** A case on a phone: its name and client, then the next hearing, deadline or meeting. */
+function CaseSummary({
+  project,
+  next,
+}: {
+  project: Project;
+  next?: { startsAt: Date; title: string };
+}) {
+  return (
+    <RowSummary
+      title={project.name}
+      aside={next ? shortFormat.format(next.startsAt) : undefined}
+      detail={
+        next?.title ?? project.clientName ?? project.contactName ?? "Без клиент"
+      }
+      state={
+        project.status === "active"
+          ? next
+            ? null
+            : "нищо насрочено"
+          : statusBadge(project.status, true)
+      }
+    />
+  );
+}
 
 export async function ProjectsTable({
   context,
@@ -59,19 +130,42 @@ export async function ProjectsTable({
   page: number;
   searchState: Record<string, string>;
 }) {
-  const [projects, total] = await Promise.all([
+  // The list starts with the active ones; the rest are counted, so nobody thinks they are gone.
+  const [projects, total, everything] = await Promise.all([
     listProjects(context, {
       ...filters,
       limit: PAGE_SIZE,
       offset: pageOffset(page),
     }),
     countProjects(context, filters),
+    filters.status === "active"
+      ? countProjects(context, { ...filters, status: undefined })
+      : 0,
   ]);
+  const hidden = everything - total;
   if (!projects.length && page > lastPage(total))
     redirect(pageHref("/app/projects", searchState, "page", lastPage(total)));
   const linkClients = seesClients(context);
   const legal = context.features.vertical === "legal";
-  const filtered = Boolean(filters.query || filters.status || filters.clientId);
+  const filtered = Boolean(
+    filters.query ||
+    filters.clientId ||
+    hidden > 0 ||
+    (filters.status && filters.status !== "active"),
+  );
+  const hint = (
+    <AllStatusesHint
+      count={hidden}
+      href={pageHref(
+        "/app/projects",
+        { ...searchState, status: "all" },
+        "page",
+        1,
+      )}
+    >
+      приключените
+    </AllStatusesHint>
+  );
   if (!projects.length) {
     if (legal)
       return (
@@ -82,7 +176,9 @@ export async function ProjectsTable({
               ? "Пробвай с друго търсене или статус."
               : "Клиент, вид на делото, съд и номер. Заседанията и сроковете добавяш после в самото дело."
           }
-        />
+        >
+          {hint}
+        </EmptyState>
       );
     return (
       <EmptyState
@@ -92,7 +188,9 @@ export async function ProjectsTable({
             ? "Пробвай с друго търсене или статус."
             : "Преди да изпратиш оферта, ти трябват проект и одобряващ."
         }
-      />
+      >
+        {hint}
+      </EmptyState>
     );
   }
   const next =
@@ -103,74 +201,85 @@ export async function ProjectsTable({
         )
       : new Map<string, { startsAt: Date; title: string }>();
   return (
-    <DataTable
-      label={legal ? "Дела" : label}
-      columns={legal ? legalColumns : columns}
-      rows={projects.map((project) => ({
-        id: project.id,
-        href: `/app/projects/${project.id}`,
-        cells: [
-          <div key="name">
-            <p className="font-medium">{project.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {project.siteAddress}
-            </p>
-          </div>,
-          project.clientId && project.clientName ? (
-            linkClients ? (
-              <Link
-                key="client"
-                href={`/app/clients/${project.clientId}`}
-                className="font-medium hover:underline"
-              >
-                {project.clientName}
-              </Link>
-            ) : (
-              project.clientName
-            )
+    <>
+      <DataTable
+        label={legal ? "Дела" : label}
+        columns={legal ? legalColumns : columns}
+        rows={projects.map((project) => ({
+          id: project.id,
+          href: `/app/projects/${project.id}`,
+          summary: legal ? (
+            <CaseSummary project={project} next={next.get(project.id)} />
           ) : (
-            (project.contactName ?? "Без клиент")
+            <RowSummary
+              title={project.name}
+              detail={project.clientName ?? project.contactName ?? "Без клиент"}
+              state={
+                project.status === "active"
+                  ? projectState(project)
+                  : statusBadge(project.status, false)
+              }
+            />
           ),
-          <Badge
-            key="status"
-            variant={
-              projectStatusBadgeVariants[
-                project.status as keyof typeof projectStatusBadgeVariants
-              ] ?? "secondary"
-            }
-          >
-            {projectStatusLabel(project.status, legal)}
-          </Badge>,
-          legal
-            ? (() => {
-                const event = next.get(project.id);
-                return event ? (
-                  <div key="next">
-                    <p className="font-mono text-sm tabular-nums">
-                      {nextFormat.format(event.startsAt)}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {event.title}
-                    </p>
-                  </div>
-                ) : (
-                  <span key="next" className="text-muted-foreground">
+          cells: [
+            <div key="name">
+              <p className="font-medium">{project.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {project.siteAddress}
+              </p>
+            </div>,
+            project.clientId && project.clientName ? (
+              linkClients ? (
+                <Link
+                  key="client"
+                  href={`/app/clients/${project.clientId}`}
+                  className="font-medium hover:underline"
+                >
+                  {project.clientName}
+                </Link>
+              ) : (
+                project.clientName
+              )
+            ) : (
+              (project.contactName ?? "Без клиент")
+            ),
+            statusBadge(project.status, legal),
+            legal
+              ? (() => {
+                  const event = next.get(project.id);
+                  return event ? (
+                    <div key="next">
+                      <p className="font-mono text-sm tabular-nums">
+                        {nextFormat.format(event.startsAt)}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {event.title}
+                      </p>
+                    </div>
+                  ) : (
+                    <span key="next" className="text-muted-foreground">
+                      —
+                    </span>
+                  );
+                })()
+              : (projectState(project) ?? (
+                  <span key="state" className="text-muted-foreground">
                     —
                   </span>
-                );
-              })()
-            : project.openChanges,
-        ],
-      }))}
-      footer={
-        <ListPagination
-          path="/app/projects"
-          params={searchState}
-          page={page}
-          total={total}
-        />
-      }
-    />
+                )),
+          ],
+        }))}
+        footer={
+          <ListPagination
+            path="/app/projects"
+            params={searchState}
+            page={page}
+            total={total}
+          />
+        }
+      />
+      {hint}
+    </>
   );
 }
 
@@ -179,7 +288,6 @@ export function ProjectsTableSkeleton({ legal = false }: { legal?: boolean }) {
     <DataTableSkeleton
       label={legal ? "Дела" : label}
       columns={legal ? legalColumns : columns}
-      footer={<ListPaginationSkeleton />}
     />
   );
 }

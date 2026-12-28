@@ -22,14 +22,18 @@ export async function PageHeader({
   page,
   back,
   actions,
+  description,
 }: {
   page: WorkspacePage;
   /** Omit `href` in loading states, where the real target is not known yet. */
   back?: { href?: string; label: string };
   actions?: ReactNode;
+  /** In place of the page's fixed subtitle, such as today's date. */
+  description?: string;
 }) {
   const context = await getOptionalTenantContext();
   const copy = pageCopyFor(page, termsFor(context?.features.vertical));
+  const subtitle = description ?? copy.description;
   return (
     <div className="flex flex-col gap-4">
       {back ? (
@@ -41,19 +45,20 @@ export async function PageHeader({
           <span className={backClassName}>← {back.label}</span>
         )
       ) : null}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {/* One row on phones too: the title and its "Нов" button; a long title pushes the button below. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4 sm:items-end">
         <div className="min-w-0">
-          <h1 className="text-4xl leading-[0.95] font-black tracking-[-0.05em] sm:text-5xl">
+          <h1 className="text-3xl leading-[0.95] font-black tracking-[-0.05em] sm:text-5xl">
             {copy.title}
           </h1>
-          {copy.description ? (
-            <p className="mt-3 max-w-2xl text-muted-foreground">
-              {copy.description}
+          {subtitle ? (
+            <p className="mt-2 max-w-2xl sm:mt-3 text-muted-foreground">
+              {subtitle}
             </p>
           ) : null}
         </div>
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 max-lg:[&:not(:has(>:not(.hidden)))]:hidden">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 max-lg:[&:not(:has(>:not(.hidden)))]:hidden">
             {actions}
           </div>
         ) : null}

@@ -17,7 +17,7 @@ export const workspacePageCopy: Record<
     title: "Как работи Pakto",
   },
   dashboard: {
-    title: "Какво изисква внимание",
+    title: "Днес",
   },
   projects: {
     title: "Проекти",

@@ -230,7 +230,7 @@ export function ProjectWorkSummary({
             title="Етапи по оферти"
             description="Графикът, приемането на работата и допълнителната работа са в самата оферта. Отвори я, за да ги управляваш."
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {offers.map((offer) => {
               const done = offer.milestones.filter(
                 (item) => item.status === "completed",
@@ -562,7 +562,7 @@ export function ProjectPaymentsSummary({
             }
           />
           {offers.length ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {offers.map((offer) => (
                 <OfferRow
                   key={offer.id}
@@ -674,7 +674,7 @@ export function ProjectPaymentsSummary({
           }
         />
         {offers.length ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {offers.map((offer) => {
               const overdue = offer.installments
                 .filter(

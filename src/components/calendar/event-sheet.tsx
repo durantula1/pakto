@@ -182,11 +182,14 @@ export function EventItem({
   event,
   options,
   compact = false,
+  inCase = false,
   initiallyOpen = false,
 }: {
   event: EventView;
   options: EventFormOptions;
   compact?: boolean;
+  /** On the case's own page: its name is already the page's title. */
+  inCase?: boolean;
   initiallyOpen?: boolean;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
@@ -222,7 +225,7 @@ export function EventItem({
           type="button"
           variant="ghost"
           className={cn(
-            "grid h-auto w-full grid-cols-[4rem_1fr_auto] items-start gap-3 rounded-none border-b px-0 py-3 text-left font-normal whitespace-normal hover:bg-muted/50",
+            "grid h-auto w-full grid-cols-[3.5rem_minmax(0,1fr)_auto] sm:grid-cols-[4rem_minmax(0,1fr)_auto] items-start gap-3 rounded-none border-b px-0 py-3 text-left font-normal whitespace-normal hover:bg-muted/50",
             event.kind === "deadline" &&
               event.status === "scheduled" &&
               "bg-late/5",
@@ -230,7 +233,7 @@ export function EventItem({
         >
           <span
             className={cn(
-              "pt-0.5 font-mono text-sm",
+              "pt-0.5 font-mono text-sm whitespace-nowrap max-sm:text-xs",
               event.kind === "deadline" && "font-semibold text-late",
             )}
           >
@@ -247,7 +250,7 @@ export function EventItem({
             </span>
             <span className="block text-sm text-muted-foreground">
               {[
-                event.proceedingLabel ?? event.projectName,
+                event.proceedingLabel ?? (inCase ? null : event.projectName),
                 event.location,
                 event.assigneeName,
               ]
