@@ -56,7 +56,7 @@ export async function answerSurveyAction(input: {
   }, "Отговорът не беше изпратен. Опитай отново.");
 }
 
-/** Closed without an answer: it does not open again for this person. */
+/** Closed with the X: counted for the admin (first time only); it still opens at the next visit until answered. */
 export async function dismissSurveyAction() {
   const context = await requireTenantContext();
   if (!(await isInvited(context.userId))) return;
