@@ -2,14 +2,19 @@ import {
   removePushDeviceAction,
   savePushDeviceAction,
 } from "@/modules/push/actions";
-import { pushKindIds, type PushKind } from "@/modules/push/config";
+import {
+  laterPushKinds,
+  pushKindIds,
+  type PushKind,
+} from "@/modules/push/config";
 
 /** The browser's side of the notifications on a phone or computer. The choice is kept per device. */
 
 const KEY = "pakto:push";
 /** Set once this visit has checked that the server still knows the device. */
 export const SYNCED = "pakto:push-synced";
-type Saved = { user: string; kinds: PushKind[] };
+/** `v` 2: chosen when "Днес" and the hearings and meetings were already on the list. */
+type Saved = { user: string; kinds: PushKind[]; v?: number };
 
 export type PushSupport = "yes" | "install" | "denied" | "no";
 
@@ -35,12 +40,12 @@ export function pushSupport(): PushSupport {
 export function savedPush(user: string): Saved | null {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Saved;
-    return saved?.user === user && Array.isArray(saved.kinds)
-      ? {
-          user,
-          kinds: saved.kinds.filter((kind) => pushKindIds.includes(kind)),
-        }
-      : null;
+    if (saved?.user !== user || !Array.isArray(saved.kinds)) return null;
+    const kinds = saved.kinds.filter((kind) => pushKindIds.includes(kind));
+    // The same rule as in the migration that added the new kinds.
+    if (!saved.v && kinds.includes("deadline"))
+      kinds.push(...laterPushKinds.filter((kind) => !kinds.includes(kind)));
+    return { user, kinds };
   } catch {
     return null;
   }
@@ -48,7 +53,7 @@ export function savedPush(user: string): Saved | null {
 
 function keep(value: Saved | null) {
   try {
-    if (value) localStorage.setItem(KEY, JSON.stringify(value));
+    if (value) localStorage.setItem(KEY, JSON.stringify({ ...value, v: 2 }));
     else localStorage.removeItem(KEY);
   } catch {
     // Private mode: the choice lasts as long as the subscription.
