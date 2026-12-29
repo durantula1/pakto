@@ -273,7 +273,6 @@
       grid-column: 1 / -1;
     }
   }
-  .lb-n,
   .tag,
   .mono,
   .adv-card-top,
@@ -284,20 +283,10 @@
     font-variant-numeric: tabular-nums;
   }
   .adv-client-firm,
-  .adv-client-card > span:first-child,
-  .lb-lb,
-  .lb-d,
-  .lb-mh,
-  .lb-fold div span:last-child {
+  .adv-client-card > span:first-child {
     font-size: 0.8rem;
     letter-spacing: 0;
     font-variant-numeric: tabular-nums;
-  }
-  .lb-lb {
-    color: #b9b8b2;
-  }
-  .lb-chain .cur .mono {
-    color: #fff;
   }
   .adv-client-list li {
     grid-template-columns: minmax(0, 1fr);
@@ -326,6 +315,235 @@
   font-weight: 700;
   letter-spacing: -0.055em;
   line-height: 0.98;
+}
+
+/* Every feature by topic (law-folder.tsx): topics on the left, the open one on the right. */
+.lf {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  margin-inline: var(--gut);
+  border: 1px solid var(--ink);
+}
+.lf-tabs {
+  display: grid;
+  grid-auto-rows: 1fr;
+  border-right: 1px solid var(--ink);
+}
+.lf-tabs button,
+.lf-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1.6rem;
+  border-bottom: 1px solid var(--ink);
+  font-size: clamp(1.5rem, 2.35vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-align: left;
+
+  span {
+    color: var(--g);
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  &:hover {
+    background: #fff;
+  }
+  &:focus-visible {
+    outline-offset: -5px;
+  }
+  &[aria-selected="true"],
+  &[aria-expanded="true"] {
+    background: var(--blue);
+    color: #fff;
+
+    &:focus-visible {
+      outline-color: #fff;
+    }
+    span {
+      color: #fff;
+    }
+  }
+}
+.lf-tabs button:last-child {
+  border-bottom: 0;
+}
+/* All topics share one cell, so the box is as tall as the longest and does not jump between them. */
+.lf-panes {
+  display: grid;
+  background: #fff;
+}
+.lf-topic {
+  display: contents;
+}
+.lf-open {
+  display: none;
+}
+.lf-pane {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-area: 1 / 1;
+
+  &:not(.on) {
+    visibility: hidden;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 2.2rem;
+    padding: 2rem 2.2rem 2.4rem;
+  }
+  h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  p {
+    margin-top: 0.2rem;
+    color: var(--g);
+    line-height: 1.4;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    color: var(--blue);
+    font-weight: 600;
+    text-underline-offset: 0.25rem;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+.lf-top {
+  display: grid;
+  place-items: center;
+  padding: 2.2rem;
+  background: var(--blue);
+}
+.lf-screen {
+  width: min(100%, 31rem);
+  border: 1px solid var(--ink);
+  background: #fff;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.lf-bar,
+.lf-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 1rem;
+}
+.lf-bar {
+  border-bottom: 1px solid var(--ink);
+
+  span {
+    color: var(--g);
+    white-space: nowrap;
+  }
+}
+.lf-row {
+  border-bottom: 1px solid var(--hairline);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+  b {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  &.blue b {
+    color: var(--blue);
+  }
+  &.ok b {
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--ok);
+    background: var(--ok-tint);
+    color: var(--ok);
+    font-size: 0.9rem;
+  }
+  &.sum {
+    border-top: 1px solid var(--ink);
+    font-weight: 700;
+  }
+}
+.lf-go {
+  display: block;
+  margin: 0.8rem 1rem 1rem;
+  padding: 0.7rem;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+.lf-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  border-bottom: 1px solid var(--ink);
+  background: var(--hairline);
+
+  i {
+    min-height: 2.4rem;
+    padding: 0.4rem 0.5rem;
+    background: var(--blue-tint);
+    font-style: normal;
+    font-weight: 600;
+  }
+  .off {
+    background: #f7f6f2;
+    color: #8a8983;
+    font-weight: 400;
+  }
+  .start {
+    background: var(--ink);
+    color: #fff;
+  }
+  .end {
+    background: var(--blue);
+    color: #fff;
+  }
+}
+@media (max-width: 48rem) {
+  .lf,
+  .lf-panes,
+  .lf-topic {
+    display: block;
+  }
+  .lf-tabs,
+  .lf-pane:not(.on),
+  .lf-panes.closed .lf-pane {
+    display: none;
+  }
+  .lf-open {
+    display: flex;
+    width: 100%;
+    min-height: 4.2rem;
+    padding: 0.6rem 1.1rem;
+    background: var(--paper);
+    font-size: 1.6rem;
+  }
+  .lf-topic:last-child .lf-open:not([aria-expanded="true"]) {
+    border-bottom: 0;
+  }
+  .lf-topic:not(:last-child) .lf-pane {
+    border-bottom: 1px solid var(--ink);
+  }
+  .lf-top {
+    padding: 1.1rem;
+  }
+  .lf-pane ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.05rem;
+    padding: 1.3rem 1.1rem 1.6rem;
+  }
 }
 
 /* Three moments of the day; what happens today is crossed out as the row comes in. */

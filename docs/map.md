@@ -14,9 +14,9 @@
 - `src/components/marketing/process-video.tsx` — видеата (от 20.12 не са на началната, пазят се за реклами и други страници); `ticker.tsx` — лента
 - `src/components/marketing/platform-demos/` — миниатюри на продукта в началната (offer, portal, finance, …)
 - `src/components/marketing/site-chrome.tsx` — хедър/футър на публичните страници; `cookie-consent.tsx`, `mobile-cta-bar.tsx`
-- `src/app/advokati/funkcii/page.tsx` — „Всички функции“; списъкът е в `src/components/marketing/law-features.ts` (нов ред с всяка нова функция за кантори)
+- `src/components/marketing/law-folder.tsx` — всички функции на /advokati по теми (`/advokati/funkcii` води там); списъкът е в `src/components/marketing/law-features.ts` (нов ред с всяка нова функция за кантори)
 - `src/app/advokati/kalkulator-srok|kalkulator-lihva/page.tsx` — безплатните калкулатори; `src/components/marketing/tools/`, черновата до профила `src/lib/deadline-draft.ts`
-- `src/app/advokati/page.tsx` — страница за адвокати; секции `legal-bento.tsx`, `legal-problems.tsx`, `legal-signup-link.tsx` (в `components/marketing/`)
+- `src/app/advokati/page.tsx` — страница за адвокати; секции `legal-problems.tsx`, `legal-signup-link.tsx` (в `components/marketing/`)
 - `src/app/faq/page.tsx` — FAQ; текстовете в `src/components/marketing/faq-content.ts`, `faq.tsx`, `faq-item.tsx`
 - `src/app/(legal)/terms|privacy/page.tsx` — условия и поверителност (`legal-document.tsx`)
 - `src/app/contact/page.tsx` — контакт; `src/app/robots.ts`, `sitemap.ts`, `src/lib/seo/site.ts` — SEO

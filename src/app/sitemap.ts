@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: `${siteUrl}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${siteUrl}/advokati`, changeFrequency: "monthly", priority: 0.8 },
-    ...["funkcii", "kalkulator-srok", "kalkulator-lihva"].map((page) => ({
+    ...["kalkulator-srok", "kalkulator-lihva"].map((page) => ({
       url: `${siteUrl}/advokati/${page}`,
       changeFrequency: "monthly" as const,
       priority: 0.7,
