@@ -184,6 +184,14 @@ type Status = {
 };
 
 function statusOf(line: Line): Status {
+  const status = plainStatus(line);
+  // It can be tried again, but the row must not say "Готово" next to the reason it was not saved.
+  return line.problem && status.ready
+    ? { ...status, label: "Не е записано", variant: "danger-soft" }
+    : status;
+}
+
+function plainStatus(line: Line): Status {
   const client = (line.fields.client ?? "").trim().length >= 2;
   const no = (label: string, variant: BadgeVariant, found = false) => ({
     label,
@@ -238,19 +246,23 @@ export function CaseImport({
   const [saved, setSaved] = useState({ all: 0, linked: 0 });
   const [restored, setRestored] = useState(false);
 
-  // A refresh or a closed tab does not lose the list: the lines stay in this tab until they are saved.
+  // A refresh does not lose the list: the lines stay in this tab until they are saved.
   useEffect(() => {
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as {
-        text?: string;
-        lines?: Line[] | null;
-      } | null;
-      if (draft?.text) setText(draft.text);
-      if (draft?.lines?.length) setLines(draft.lines);
-    } catch {
-      sessionStorage.removeItem(DRAFT_KEY);
-    }
-    setRestored(true);
+    queueMicrotask(() => {
+      try {
+        const draft = JSON.parse(
+          sessionStorage.getItem(DRAFT_KEY) ?? "null",
+        ) as {
+          text?: string;
+          lines?: Line[] | null;
+        } | null;
+        if (draft?.text) setText(draft.text);
+        if (draft?.lines?.length) setLines(draft.lines);
+      } catch {
+        sessionStorage.removeItem(DRAFT_KEY);
+      }
+      setRestored(true);
+    });
   }, []);
   useEffect(() => {
     if (!restored) return;
@@ -416,7 +428,15 @@ export function CaseImport({
             ?.filter((line) => !gone.has(line.id))
             .map((line) =>
               problems.has(line.id)
-                ? { ...line, problem: problems.get(line.id)! }
+                ? problems.get(line.id)!.match(/вече е в Pakto|Повтаря ред/)
+                  ? {
+                      ...line,
+                      lookup: {
+                        state: "duplicate",
+                        message: problems.get(line.id)!,
+                      },
+                    }
+                  : { ...line, problem: problems.get(line.id)! }
                 : line,
             ) ?? null,
       );
@@ -752,6 +772,14 @@ function ListLine({
   });
   const linkClass = "min-h-9 text-left text-blue underline underline-offset-4";
 
+  function saveClient(name: string) {
+    setEditing(null);
+    onChange((current) => ({
+      ...current,
+      fields: { ...current.fields, client: name.trim() },
+    }));
+  }
+
   function saveNumber() {
     setEditing(null);
     const parts = caseNumberIn(draft);
@@ -842,10 +870,9 @@ function ListLine({
             onClick={() => setEditing("court")}
             className="block min-h-9 text-left underline-offset-4 hover:underline"
           >
-            {court?.name ?? row.court ?? "Без съд"}
-            {!court && !row.court ? (
+            {court?.name || row.court || (
               <span className="text-muted-foreground">Без съд</span>
-            ) : null}
+            )}
           </button>
         )}
       </div>
@@ -856,17 +883,14 @@ function ListLine({
             className="flex gap-1"
             onSubmit={(event) => {
               event.preventDefault();
-              setEditing(null);
-              onChange((current) => ({
-                ...current,
-                fields: { ...current.fields, client: draft.trim() },
-              }));
+              saveClient(draft);
             }}
           >
             <SuggestInput
               aria-label="Клиент"
               value={draft}
               onChange={setDraft}
+              onPick={saveClient}
               suggestions={clients}
               placeholder="Име или фирма"
               emptyText="Ще се запише като нов клиент."

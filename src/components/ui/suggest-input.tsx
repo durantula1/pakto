@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 export function SuggestInput({
   value,
   onChange,
+  onPick,
   suggestions,
   placeholder,
   className,
@@ -23,6 +24,8 @@ export function SuggestInput({
 }: {
   value: string;
   onChange: (value: string) => void;
+  /** A known name was chosen from the list: usually the end of the editing. */
+  onPick: (value: string) => void;
   suggestions: string[];
   placeholder?: string;
   className?: string;
@@ -42,7 +45,7 @@ export function SuggestInput({
       onInputChange={onChange}
       selectedKey={null}
       onSelectionChange={(key) => {
-        if (key != null) onChange(String(key));
+        if (key != null) onPick(String(key));
       }}
       allowsCustomValue
       allowsEmptyCollection

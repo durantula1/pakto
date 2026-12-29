@@ -43,13 +43,49 @@ function namesCity(text: string, courts: EpepOption[]) {
   );
 }
 
+/** Names whose adjective is not the city plus "ски". */
+const cityAdjectives: Record<string, string> = {
+  врачански: "враца",
+  старозагорски: "стара загора",
+  новозагорски: "нова загора",
+  великотърновски: "велико търново",
+  малкотърновски: "малко търново",
+  горнооряховски: "горна оряховица",
+  гоцеделчевски: "гоце делчев",
+  белослатински: "бяла слатина",
+  червенобрежки: "червен бряг",
+};
+
+/** "Варненски" before "районен съд" is Варна: the city that shares the longest beginning with it. */
+function cityOfAdjective(word: string, courts: EpepOption[]) {
+  if (cityAdjectives[word]) return cityAdjectives[word];
+  if (!/(?:ски|шки|чки|щки)$/.test(word)) return null;
+  let best = "";
+  let size = 0;
+  for (const court of courts) {
+    const city = words(court.name.split(" - ")[1] ?? "").join(" ");
+    let same = 0;
+    while (same < city.length && city[same] === word[same]) same++;
+    if (
+      same >= Math.max(3, city.length - (city.length > 6 ? 2 : 1)) &&
+      same > size
+    ) {
+      best = city;
+      size = same;
+    }
+  }
+  return best || null;
+}
+
 /** The court a text names, when exactly one fits; with the words of the text it used. */
 export function matchCourt(text: string, courts: EpepOption[], hint = "") {
   const source = words(text);
   // "АС Бургас" is the Court of Appeal, unless the number is of an administrative case ("адм.д.", "к.а.н.д.").
+  // Only the administrative courts of Sofia are "София-град" and "София-област".
+  const administrative =
+    /адм|а\.?н|анд/i.test(hint) || /софия\s*-?\s*(град|област)/i.test(text);
   const expand = (word: string) =>
-    shortCourts[word === "ас" && /адм|а\.?н|анд/i.test(hint) ? "адмс" : word] ??
-    [];
+    shortCourts[word === "ас" && administrative ? "адмс" : word] ?? [];
   const known = new Map<string, string>();
   source.forEach((word, index) => {
     if (word.startsWith("софийск")) known.set("софия", word);
@@ -60,6 +96,13 @@ export function matchCourt(text: string, courts: EpepOption[], hint = "") {
     else {
       known.set(word, word);
       for (const full of expand(word)) known.set(full, word);
+      if (
+        /^(районен|окръжен|апелативен|административен)$/.test(
+          source[index + 1] ?? "",
+        )
+      )
+        for (const part of words(cityOfAdjective(word, courts) ?? ""))
+          known.set(part, word);
     }
   });
   let best: { court: EpepOption; size: number } | null = null;
