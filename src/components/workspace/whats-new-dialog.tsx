@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import {
+  BellRing,
   CalendarRange,
   Camera,
   ChevronLeft,
@@ -56,6 +57,63 @@ type Features = {
 
 /** Each slide says what is new and where to find it; slides for a module that is off are left out. */
 const slides = [
+  {
+    icon: FileSpreadsheet,
+    title: "Зареди всичките си дела наведнъж",
+    text: "В „Дела“ натисни „Зареди много дела“ и постави списъка си, по едно дело на ред: номер, съд и клиент. Виждаш какво е намерено в ЕПЕП, преди да запишеш.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: Stamp,
+    title: "Нов акт? Срокът е на едно натискане",
+    text: "„Днес“ те пита връчен ли ти е. Избираш датата, а Pakto смята последния ден и го слага в календара. За електронно съобщение от съда: „Ново“, „Съобщение от съда“.",
+    show: (features: Features) => !!features.calendar,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: FileText,
+    title: "Текстът на акта е в делото",
+    text: "Щом съдът публикува акта в ЕПЕП, той идва като PDF в „Решения и определения“. Търсачката намира делото и по думи от текста.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: CalendarClock,
+    title: "Клиентът сам научава за заседанията",
+    text: "В „Производства“ отметни „Клиентът вижда заседанията от съда“. Щом съдът насрочи, премести или отмени заседание, той получава имейл.",
+    show: (features: Features) =>
+      features.portalMode !== "off" && !!features.calendar,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: Wallet,
+    title: "Разноски и списък по чл. 80 ГПК",
+    text: "В „Хонорари“ на делото записваш таксите и депозитите с документа за плащането. „Създай списък за съда“ го прави в Word.",
+    show: (features: Features) => features.finance && !!features.costs,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: BellRing,
+    title: "Известия на телефона",
+    text: "За нов акт, заседание, срок и когато клиентът пише. Включваш ги от Настройки, „Известия“. На заключен екран не се вижда име на клиент.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: ShieldAlert,
+    title: "Втори код и „Кой е отварял делото“",
+    text: "Код от телефона при вход: Настройки, „Профил и вход“. Собственикът вижда кой е отварял делото и файловете от менюто ⋮ горе вдясно.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
   {
     icon: ListChecks,
     title: "„Днес“ ти показва какво да свършиш",

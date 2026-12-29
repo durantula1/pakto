@@ -83,7 +83,9 @@ export function ToolPage({
         <div className="g12 doc print:!block print:!py-4">
           <div className="rail print:!static">
             <h1 className="text-balance print:hidden">{title}</h1>
-            <p className="hidden text-2xl font-bold print:block">{printTitle}</p>
+            <p className="hidden text-2xl font-bold print:block">
+              {printTitle}
+            </p>
             <p className="print:hidden">{text}</p>
             <p className="print:hidden">
               <Link
@@ -96,10 +98,7 @@ export function ToolPage({
           </div>
           <div className="body flex flex-col gap-14 print:!mt-6">
             {children}
-            <section
-              aria-labelledby="tool-questions"
-              className="print:hidden"
-            >
+            <section aria-labelledby="tool-questions" className="print:hidden">
               <h2
                 id="tool-questions"
                 className="mb-4 text-3xl font-bold tracking-[-0.04em]"

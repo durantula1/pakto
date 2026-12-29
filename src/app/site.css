@@ -1515,6 +1515,9 @@ html:not([data-auth="in"]) .ys .nav .menu nav a {
 .ys .lb-fee .okb { background: var(--ok); color: #fff; padding: 0.5rem; justify-content: center; font-weight: 600; margin-top: 0.5rem; border: 0; }
 .ys .lb-dl { font-family: var(--font-mono); font-size: 0.85rem; }
 .ys .lb-dl .res { border-top: 2px solid var(--ink); font-weight: 600; color: var(--late); }
+.ys .lb-t .lb-try a { color: var(--blue); font-weight: 600; text-underline-offset: 0.25rem; }
+.ys .lb-t .lb-try a:hover { text-decoration: underline; }
+.ys .lb-all { margin-top: 1.5rem; }
 @media (max-width: 62rem) {
   .ys .lb-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ys .lb-c3, .ys .lb-c4, .ys .lb-c5 { grid-column: span 3; }

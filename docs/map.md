@@ -14,6 +14,8 @@
 - `src/components/marketing/process-video.tsx` — видеата (от 20.12 не са на началната, пазят се за реклами и други страници); `ticker.tsx` — лента
 - `src/components/marketing/platform-demos/` — миниатюри на продукта в началната (offer, portal, finance, …)
 - `src/components/marketing/site-chrome.tsx` — хедър/футър на публичните страници; `cookie-consent.tsx`, `mobile-cta-bar.tsx`
+- `src/app/advokati/funkcii/page.tsx` — „Всички функции“; списъкът е в `src/components/marketing/law-features.ts` (нов ред с всяка нова функция за кантори)
+- `src/app/advokati/kalkulator-srok|kalkulator-lihva/page.tsx` — безплатните калкулатори; `src/components/marketing/tools/`, черновата до профила `src/lib/deadline-draft.ts`
 - `src/app/advokati/page.tsx` — страница за адвокати; секции `legal-bento.tsx`, `legal-problems.tsx`, `legal-signup-link.tsx` (в `components/marketing/`)
 - `src/app/faq/page.tsx` — FAQ; текстовете в `src/components/marketing/faq-content.ts`, `faq.tsx`, `faq-item.tsx`
 - `src/app/(legal)/terms|privacy/page.tsx` — условия и поверителност (`legal-document.tsx`)
@@ -26,6 +28,7 @@
 
 - `src/app/(auth)/sign-in|sign-up|forgot-password|update-password/page.tsx`, `src/modules/auth/actions.ts`; текстът до формата: `src/components/onboarding/signup-profile.tsx`
 - `src/lib/auth/server.ts` — Better Auth (персонал); `src/proxy.ts` — проверка на бисквитката за /app
+- Втори код при вход: `src/modules/account/second-code-actions.ts`, `src/components/settings/second-code-dialog.tsx`, `secondCodeAction` в `src/modules/auth/actions.ts`
 - `src/lib/authz/tenant-context.ts` — организация/роля на викащия; `permissions.ts` (`can`), `project-access.ts`, `page-access.ts`, `vertical.ts` (фирма vs кантора)
 - `src/app/onboarding/page.tsx`, `src/components/onboarding/` — първоначална настройка (вкл. тип „Адвокатска кантора“); `src/app/welcome/page.tsx` — приветствени слайдове
 - `src/app/join/[token]/page.tsx` — приемане на покана; `src/modules/team/`, `src/app/app/team/`, `src/components/team/` — екип и достъп
@@ -64,13 +67,16 @@
 ## Адвокати (дела)
 
 - Дело = проект; страница `src/app/app/projects/[projectId]/page.tsx` с табове (Преглед, Срокове, Производства, Страни, Документи, Хонорари, Бележки), компоненти в `src/components/cases/` и `components/projects/`
-- `src/modules/cases/` — заявки (`queries.ts`), действия, `search.ts` (търсене), `attention.ts` („Днес“), `import-actions.ts` (Excel), `labels.ts`
+- `src/modules/cases/` — заявки (`queries.ts`), действия, `search.ts` (търсене), `attention.ts` („Днес“), `import-actions.ts` (много дела: списък или Excel; UI `src/components/cases/case-import.tsx`), `labels.ts`
 - Свързани дела: `src/modules/cases/link-actions.ts`, `link-queries.ts`, `links.ts`; `src/components/cases/case-links.tsx`
 - Страни и ЕИК мониторинг: `src/modules/cases/party-*.ts`, `src/modules/registry/` (`monitor.ts`, `portal.ts` Търговски регистър, `watch.ts`), `src/lib/eik.ts`, `src/components/cases/case-parties.tsx`
 - Конфликт на интереси: `src/modules/cases/conflicts.ts`, `src/components/cases/conflict-notice.tsx` (в „Ново дело“, „Нов клиент“ и „Страни“)
 - Видове дела: `src/modules/cases/labels.ts`, `src/modules/cases/custom-kinds.ts` (собствените видове на кантората, „Друг вид…“), `src/components/cases/case-kind-field.tsx`
-- ЕПЕП: `src/modules/epep/` (`client.ts` справка, `sync.ts`, `kinds.ts`), `src/components/cases/epep-*.tsx`; празният списък „Дела“ с вградена търсачка `src/components/cases/first-case.tsx`
+- ЕПЕП: `src/modules/epep/` (`client.ts` справка, `sync.ts` четене и опашка, `case-list.ts` разчитане на поставен списък, `lookup.ts`, `acts.ts` + `act-actions.ts` „Връчено ли ти е?“, `act-files.ts` текстът на публикуваните актове, `kinds.ts`), `src/components/cases/epep-*.tsx`; празният списък „Дела“ с вградена търсачка `src/components/cases/first-case.tsx`
 - „Изчисли срок“: `src/lib/legal-deadlines.ts`, `src/components/cases/deadline-calculator.tsx`; лихви `src/lib/legal-interest.ts`, `src/modules/interest/rates.ts`, `interest-calculator.tsx`
+- „Нов акт“ и „Съобщение от съда“: `src/components/cases/new-acts.tsx`, `act-deadline-sheet.tsx`, `deadline-fields.tsx`, `court-message.tsx` (`src/app/app/court-message/page.tsx`)
+- Разноски и списък по чл. 80 ГПК: `src/modules/cases/costs.ts`, `cost-queries.ts`, `cost-actions.ts`, `src/components/cases/case-costs.tsx`; Word в `src/modules/documents/templates.ts`; напомняне `runCostsReminders` в `src/modules/calendar/reminders.ts`
+- „Кой е отварял делото“: `src/modules/cases/access-log.ts`, `src/app/app/projects/[projectId]/access/page.tsx`, `src/app/api/cases/opened/route.ts`, Excel `src/app/api/projects/[projectId]/access/route.ts`
 - Документи и шаблони: `src/modules/documents/` (`templates.ts`, `zip.ts`), `src/components/documents/`, `src/components/cases/case-file.tsx`
 - Заявки за документи от клиента: `src/modules/document-requests/`, `src/components/cases/document-requests.tsx`
 - Хонорари: `src/app/app/fees/page.tsx`, `src/modules/cases/fee-actions.ts`, `fee-queries.ts`, `src/components/cases/case-fees.tsx`; потвърждение от клиента `src/components/portal/fee-confirmation.tsx`
@@ -85,6 +91,7 @@
 
 ## Имейли
 
+- Известия на телефона (web push, кантори): `src/modules/push/` (`keys.ts`, `send.ts`, `actions.ts`, `config.ts`), `src/components/push/`, `public/sw.js`
 - `src/lib/email/send.ts` — SMTP + таблица `email_outbox` с повторения; `logo.ts`
 - Шаблоните са в кода на домейна: известия `src/modules/notifications/client.ts|staff.ts`, поканa `src/lib/auth/invite-email.ts`, auth имейли в `src/lib/auth/server.ts`, напомняния `src/modules/change-orders/reminders.ts`, календар `src/modules/calendar/reminders.ts`
 
