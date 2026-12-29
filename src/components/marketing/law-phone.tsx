@@ -14,9 +14,10 @@ export function LawPhone() {
       <div className="pad">
         <InstallGuide voice="formal" legal large />
         <p className="law-phone-note">
-          Инсталира се от браузъра, без App Store и Google Play. На iPhone
-          известията искат iOS 16.4 или по-нова версия. На заключен екран не се
-          вижда име на клиент. За работа е нужен интернет.
+          Без App Store и Google Play. Не се обновява ръчно: винаги отваряте
+          последната версия. На iPhone известията искат iOS 16.4 или по-нова
+          версия. На заключен екран не се вижда име на клиент. За работа е нужен
+          интернет.
         </p>
       </div>
     </section>
