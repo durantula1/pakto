@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 import "../site.css";
 import "../story.css";
+import "../safe.css";
 import "./law.css";
 
 import { AuthHint } from "@/components/marketing/auth-hint";
@@ -14,6 +15,7 @@ import { LawStory } from "@/components/marketing/law-story";
 import { LegalProblems } from "@/components/marketing/legal-problems";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
 import { Pricing } from "@/components/marketing/pricing";
+import { Safe } from "@/components/marketing/safe";
 import { SiteFooter, SiteNav } from "@/components/marketing/site-chrome";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@/lib/legal";
 
@@ -53,6 +55,13 @@ const secrecy = [
     "Данните са Ваши",
     `Изтегляте цялото дело в един ZIP. Ако закриете кантората, данните се изтриват от приложението след ${ACCOUNT_DELETION_GRACE_DAYS} дни.`,
   ],
+] as const;
+
+/** What goes into the safe: things only the firm sees. */
+const papers = [
+  ["Искова молба", "гр. д. 1482/2026"],
+  ["Бележка", "Клиентът иска спогодба"],
+  ["Хонорар", "1 800 €"],
 ] as const;
 
 const navLinks = [
@@ -187,10 +196,16 @@ export default function LawFirmsPage() {
         </section>
 
         <section id="taina" className="law-secrecy pad">
-          <h2>Делата на кантората са само Ваши.</h2>
-          <p>
-            Нищо не излиза извън кантората, докато не решите да го споделите.
-          </p>
+          <div className="law-secrecy-top">
+            <div>
+              <h2>Делата на кантората са само Ваши.</h2>
+              <p>
+                Нищо не излиза извън кантората, докато не решите да го
+                споделите.
+              </p>
+            </div>
+            <Safe papers={papers} />
+          </div>
           <ul>
             {secrecy.map(([title, text]) => (
               <li key={title}>

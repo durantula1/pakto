@@ -1,12 +1,12 @@
 import Image from "next/image";
 
 /*
- * The safe of "Данните ти са защитени.": what belongs to the company goes in, the door closes and the
- * lock turns. Plain HTML and CSS 3D (home.css, `.safe*`) on a scroll timeline, so it ships no
+ * The safe of the security sections on the home page and /advokati: what belongs to the firm goes in, the
+ * door closes and the lock turns. Plain HTML and CSS 3D (src/app/safe.css) on a scroll timeline, so it ships no
  * JavaScript; where the timeline is unsupported or motion is reduced the safe simply stands locked.
  */
 
-const papers = [
+const companyPapers = [
   ["Оферта", "8 474 €"],
   ["Бележка", "Плотът идва в петък"],
   ["Печалба", "1 860 €"],
@@ -14,7 +14,12 @@ const papers = [
 
 const ticks = Array.from({ length: 40 }, (_, i) => i * 9);
 
-export function Safe() {
+/** `papers`: three private things of the firm, each a name and a short value. */
+export function Safe({
+  papers = companyPapers,
+}: {
+  papers?: readonly (readonly [name: string, value: string])[];
+}) {
   return (
     <div className="safe" aria-hidden="true">
       <div className="safe-body">
