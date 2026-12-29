@@ -15,6 +15,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(message.title || "Pakto", {
       body: message.body || "",
       icon: "/icon-192.png",
+      // Android draws only its outline, in the status bar.
+      badge: "/badge-96.png",
       lang: "bg",
       tag: message.tag,
       data: { href: message.href },

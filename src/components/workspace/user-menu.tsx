@@ -141,9 +141,9 @@ export function UserMenu({
       ) : (
         <AriaButton
           aria-label="Профил и настройки"
-          className="grid size-10 place-items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="grid size-9 place-items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <UserAvatar name={name} />
+          <UserAvatar name={name} className="size-9" />
         </AriaButton>
       )}
       <DropdownMenu

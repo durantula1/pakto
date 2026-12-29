@@ -734,7 +734,7 @@ export function OfferForm({
             </aside>
           </div>
           {/* Phones: the next step stays in reach above the bottom navigation, the reason it failed right above it. */}
-          <div className="sticky bottom-20 z-20 mt-4 flex flex-col gap-2 border-t bg-background/95 py-3 backdrop-blur lg:hidden">
+          <div className="sticky bottom-(--mobile-bar) z-20 mt-4 flex flex-col gap-2 border-t bg-background/95 py-3 backdrop-blur lg:hidden">
             {error ? <FormProblem>{error}</FormProblem> : null}
             <div className="flex gap-2">
               <Button
@@ -774,7 +774,7 @@ export function OfferForm({
           </div>
         </form>
       ) : (
-        <div className="sticky bottom-20 z-20 mt-4 flex flex-col gap-2 border-t bg-background/95 py-3 backdrop-blur lg:hidden">
+        <div className="sticky bottom-(--mobile-bar) z-20 mt-4 flex flex-col gap-2 border-t bg-background/95 py-3 backdrop-blur lg:hidden">
           {error ? <FormProblem>{error}</FormProblem> : null}
           <Button
             type="button"

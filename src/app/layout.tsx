@@ -40,6 +40,8 @@ export const metadata: Metadata = {
   },
   description: productDefinition,
   applicationName: "Pakto",
+  // The name under the icon on an iPhone's home screen, whichever page it was added from.
+  appleWebApp: { title: "Pakto" },
   openGraph: {
     title: "Pakto",
     description: "Оферти и промени, одобрени от клиента с код от имейла.",
@@ -79,8 +81,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           sizes="any"
           type="image/svg+xml"
         />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=yasno" />
-        <link rel="manifest" href="/manifest.webmanifest?v=yasno" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+        <link rel="manifest" href="/manifest.webmanifest?v=2" />
         {/* Before the first paint: marks <html data-auth> so the marketing pages show the right buttons (no flash).
             The root layout is never rendered again on the client, so this runs once per page load; `AuthHint` covers client navigations. */}
         <script dangerouslySetInnerHTML={{ __html: authHintScript }} />

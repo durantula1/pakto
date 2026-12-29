@@ -39,7 +39,7 @@ export function AppToaster() {
             warning: "[&_[data-icon]]:text-warn",
           },
         }}
-        mobileOffset={{ bottom: "6rem" }}
+        mobileOffset={{ bottom: "calc(var(--mobile-bar) + 1rem)" }}
       />
     );
   }

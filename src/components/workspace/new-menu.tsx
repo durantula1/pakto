@@ -6,7 +6,6 @@ import {
   CalendarClock,
   CalendarDays,
   CheckSquare,
-  CirclePlus,
   Contact,
   FilePenLine,
   FileText,
@@ -81,9 +80,9 @@ export function NewSheet({ items: all }: { items: NewItem[] }) {
       <Button
         type="button"
         aria-label="Ново"
-        className="mx-auto grid size-12 -translate-y-4 place-items-center rounded-none bg-primary p-0 text-primary-foreground shadow-[6px_6px_0_var(--ink)] ring-4 ring-card"
+        className="mx-auto grid size-14 place-items-center bg-primary p-0 text-primary-foreground"
       >
-        <CirclePlus className="size-6" />
+        <Plus className="size-7" />
       </Button>
       <SheetContent
         side="bottom"

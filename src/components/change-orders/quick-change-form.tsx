@@ -378,7 +378,7 @@ export function QuickChangeForm({
           {state.error}
         </p>
       )}
-      <div className="sticky bottom-20 z-20 -mx-4 border-t bg-background/95 p-4 backdrop-blur lg:bottom-0 lg:mx-0 lg:rounded-2xl lg:border">
+      <div className="sticky bottom-(--mobile-bar) z-20 -mx-4 border-t bg-background/95 p-4 backdrop-blur lg:bottom-0 lg:mx-0 lg:rounded-2xl lg:border">
         <Button
           type="submit"
           className="h-12 w-full text-base"

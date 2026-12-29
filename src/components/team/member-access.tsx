@@ -345,7 +345,7 @@ export function MemberAccess({
 
       {/* Phones: the save bar appears above the bottom navigation only while something changed. */}
       {dirty ? (
-        <div className="sticky bottom-20 z-20 -mx-4 flex items-center gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="sticky bottom-(--mobile-bar) z-20 -mx-4 flex items-center gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">
             Незапазени промени
           </p>

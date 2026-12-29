@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,6 +22,7 @@ import {
 
 import { AnalyticsIdentity } from "@/components/analytics/posthog-loader";
 import { Wordmark } from "@/components/brand/wordmark";
+import { InstallOffer } from "@/components/install/device";
 import { PushOffer } from "@/components/push/push-offer";
 import { LiveNotifications } from "@/components/workspace/live-notifications";
 import {
@@ -83,6 +85,15 @@ import {
 } from "@/modules/feature-requests/queries";
 
 const deletionDateFormat = dateOnly;
+
+/**
+ * Installed on an iPhone the app is drawn to the very edge of the screen, whose corners are round. `cover` is what
+ * makes env(safe-area-inset-*) report that edge, so the bars keep their buttons away from it.
+ */
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#f1f0eb",
+};
 
 type SidebarLink = {
   href: string;
@@ -506,6 +517,7 @@ export default async function WorkspaceLayout({
           <NavigationProgress />
         </Suspense>
         <LiveNotifications />
+        <InstallOffer />
         {lawFirm ? (
           <PushOffer
             userId={context.userId}
@@ -594,8 +606,8 @@ export default async function WorkspaceLayout({
             <UserMenu variant="sidebar" {...userMenu} />
           </div>
         </aside>
-        <section className="min-w-0 pb-24 lg:pb-0">
-          <header className="sticky top-0 z-30 flex h-[3.75rem] items-center justify-between gap-3 border-b border-ink bg-background/90 px-4 backdrop-blur sm:px-6 lg:px-7">
+        <section className="min-w-0 pr-[env(safe-area-inset-right)] pb-[calc(var(--mobile-bar)+1rem)] pl-[env(safe-area-inset-left)] lg:pb-0">
+          <header className="sticky top-0 z-30 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-ink bg-background/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-6 lg:px-7">
             <Wordmark href="/app" className="lg:hidden" />
             <div className="hidden min-w-0 items-center gap-3 lg:flex">
               <SidebarToggle />
@@ -659,7 +671,7 @@ export default async function WorkspaceLayout({
           <DownloadTray aboveMobileNav />
           <nav
             aria-label="Долна лента"
-            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center gap-1 border-t border-ink bg-paper px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 text-foreground lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-40 grid h-(--mobile-bar) grid-cols-5 items-start gap-1 border-t border-ink bg-paper pt-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] text-foreground lg:hidden"
           >
             <NavLink
               href="/app"

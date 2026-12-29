@@ -15,6 +15,7 @@ Shapes decided on 06.10.2026; recoloured for the "Ясно" design on 20.11.2026
 
 - `pakto-icon.svg`: ink rounded square, paper "p" stem, the bowl of the "p" is a blue circle with a white tick.
 - Rendered: `pakto-icon-512.png`, `pakto-icon-192.png` (PWA manifest), `apple-touch-icon.png` (180 px), `favicon-32.png`.
+- `apple-touch-icon.png` is a full square without transparency: iOS rounds the corners itself. `public/icon-maskable-192.png` / `-512.png` are the same for Android (the mark at 88%, inside the circle Android may cut). `public/badge-96.png` is the white outline for the Android status bar.
 - Checked down to 16 px.
 
 ## Palette

@@ -145,7 +145,7 @@ export function ActionForm({
  */
 export function PanelSubmit({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid in-data-[slot=sheet]:sticky in-data-[slot=sheet]:bottom-0 in-data-[slot=sheet]:z-10 in-data-[slot=sheet]:-mx-6 in-data-[slot=sheet]:border-t in-data-[slot=sheet]:bg-popover in-data-[slot=sheet]:px-6 in-data-[slot=sheet]:py-3">
+    <div className="grid in-data-[slot=sheet]:sticky in-data-[slot=sheet]:bottom-[env(safe-area-inset-bottom)] in-data-[slot=sheet]:z-10 in-data-[slot=sheet]:shadow-[0_env(safe-area-inset-bottom)_0_var(--popover)] in-data-[slot=sheet]:-mx-6 in-data-[slot=sheet]:border-t in-data-[slot=sheet]:bg-popover in-data-[slot=sheet]:px-6 in-data-[slot=sheet]:py-3">
       <ActionSubmit className="h-11">{children}</ActionSubmit>
     </div>
   );

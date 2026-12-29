@@ -389,7 +389,7 @@ export function RevisionForm({ initial, revisionNumber, frozen, withdrawsRevisio
       </div>
 
       {/* Phones: the total and the save buttons stay in reach above the bottom navigation. */}
-      <div className="sticky bottom-20 z-20 -mx-4 flex flex-col gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="sticky bottom-(--mobile-bar) z-20 -mx-4 flex flex-col gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
         <p className="flex items-baseline justify-between gap-3 text-sm">
           <span className="text-muted-foreground">Общо · версия {nextVersion}</span>
           <span className="font-semibold tabular-nums">{sign}{formatMoney(bill.total)} {currencySymbol(currency)}</span>

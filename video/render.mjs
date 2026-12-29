@@ -18,11 +18,33 @@ const formats = [
   { id: "desktop-portrait", name: "pakto-desktop-4x5" },
 ];
 
+// How Pakto gets on a phone; the poster is the icon on the home screen.
+const install = ["legal", "general"].flatMap((firm) =>
+  ["iphone", "android"].map((platform) => ({
+    id: `install-${firm}-${platform}`,
+    name: `pakto-install-${firm}-${platform}`,
+    poster: 500,
+  })),
+);
+
+// A Chromium that is already on the machine, instead of the one Remotion downloads.
+const browser = process.env.REMOTION_BROWSER
+  ? [`--browser-executable=${process.env.REMOTION_BROWSER}`]
+  : [];
+
 function remotion(...args) {
-  execFileSync("pnpm", ["exec", "remotion", ...args], { stdio: "inherit" });
+  execFileSync("pnpm", ["exec", "remotion", ...args, ...browser], {
+    stdio: "inherit",
+  });
 }
 
-for (const { id, name } of formats) {
+// `pnpm video:render install` renders only the clips whose name contains the word.
+const only = process.argv[2] ?? "";
+
+for (const { id, name, poster = POSTER_FRAME } of [
+  ...formats,
+  ...install,
+].filter((clip) => clip.name.includes(only))) {
   // PNG frames keep the H.264 stream in standard (TV) range; JPEG frames would make it yuvj420p.
   remotion(
     "render",
@@ -39,7 +61,7 @@ for (const { id, name } of formats) {
     "src/index.ts",
     id,
     `${out}${name}.jpg`,
-    `--frame=${POSTER_FRAME}`,
+    `--frame=${poster}`,
     "--image-format=jpeg",
     "--jpeg-quality=82",
   );

@@ -16,11 +16,13 @@ import {
   ListChecks,
   Menu,
   Settings,
+  Smartphone,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
 
+import { useInstalled } from "@/components/install/device";
 import { Button } from "@/components/ui/button";
 import {
   SheetContent,
@@ -59,9 +61,19 @@ export function MobileMoreMenu({
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const installed = useInstalled();
   const rows = [
     { href: "/app/settings", label: "Настройки", icon: Settings },
     { href: "/app/guide", label: "Помощ и връзка с нас", icon: LifeBuoy },
+    ...(installed
+      ? []
+      : [
+          {
+            href: "/app/guide#telefon",
+            label: "Pakto на телефона",
+            icon: Smartphone,
+          },
+        ]),
     { href: "/app/requests", label: "Заяви функция", icon: Lightbulb },
     ...(admin
       ? [{ href: "/app/admin", label: "Админ", icon: ChartNoAxesColumn }]

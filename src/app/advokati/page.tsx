@@ -10,6 +10,7 @@ import "./law.css";
 import { AuthHint } from "@/components/marketing/auth-hint";
 import { LawCalendar } from "@/components/marketing/law-calendar";
 import { LawFolder } from "@/components/marketing/law-folder";
+import { LawPhone } from "@/components/marketing/law-phone";
 import { LawStory } from "@/components/marketing/law-story";
 import { LegalProblems } from "@/components/marketing/legal-problems";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
@@ -112,6 +113,8 @@ export default function LawFirmsPage() {
         </section>
 
         <LawFolder />
+
+        <LawPhone />
 
         <section id="klientat" className="sec">
           <Head
