@@ -358,6 +358,70 @@ html[data-auth="in"] .mf-when-out {
   display: none !important;
 }
 
+/*
+ * iOS zooms the page when a field with text under 16px gets focus. Unlayered, so it wins over `text-sm`
+ * (the px is Safari's threshold; rem still applies when the person reads with larger text).
+ */
+@media (max-width: 47.9375rem) {
+  :is(input, textarea).text-sm,
+  :is(input, textarea).text-xs {
+    font-size: max(16px, 1rem);
+  }
+}
+
+/* A list of results shrinks with its popover (the keyboard leaves little room) instead of being cut off. */
+[data-trigger="ComboBox"] {
+  display: flex;
+  flex-direction: column;
+}
+[data-trigger="ComboBox"] > [role="listbox"] {
+  min-height: 0;
+}
+
+/*
+ * The phone keyboard is open (KeyboardViewport in /app): panels and dialogs fit the area above it, and
+ * nothing fixed to the bottom stays in the way.
+ */
+html[data-keyboard] {
+  --mobile-bar: 0px;
+}
+html[data-keyboard] [data-mobile-bar] {
+  display: none;
+}
+html[data-keyboard] [class*="bottom-(--mobile-bar)"],
+html[data-keyboard] [data-sheet-submit] {
+  position: static;
+}
+/* Room to scroll the last field of a page above the keyboard and its own bar. */
+html[data-keyboard] body {
+  padding-bottom: calc(var(--keyboard-size) + 5rem);
+}
+html[data-keyboard]
+  [data-slot="sheet-content"]:is([data-side="right"], [data-side="left"]) {
+  top: var(--keyboard-top);
+  bottom: auto;
+  height: var(--keyboard-height);
+}
+html[data-keyboard]
+  [data-slot="sheet-content"]:not([data-side="top"])
+  > [data-slot="sheet"]::after {
+  content: "";
+  flex: none;
+  height: 4rem;
+}
+html[data-keyboard] [data-slot="sheet-content"][data-side="bottom"] {
+  bottom: var(--keyboard-bottom);
+  max-height: var(--keyboard-height);
+  overflow-y: auto;
+}
+html[data-keyboard] [data-slot="dialog-content"] {
+  top: calc(var(--keyboard-top) + 0.5rem);
+  translate: -50% 0;
+  max-height: calc(var(--keyboard-height) - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* While the cookie banner waits for an answer, the page can scroll past it: no button stays underneath. */
 body:has([data-cookie-banner]) {
   padding-bottom: 13rem;

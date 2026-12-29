@@ -32,6 +32,7 @@ import {
 } from "@/components/workspace/new-menu";
 import { NavLink } from "@/components/workspace/nav-link";
 import { managesClients, seesClients } from "@/modules/clients/access";
+import { KeyboardViewport } from "@/components/workspace/keyboard-viewport";
 import { NavigationProgress } from "@/components/workspace/navigation-progress";
 import { DownloadTray } from "@/components/workspace/download-tray";
 import {
@@ -516,6 +517,7 @@ export default async function WorkspaceLayout({
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
+        <KeyboardViewport />
         <LiveNotifications />
         <InstallOffer />
         {lawFirm ? (
@@ -670,6 +672,7 @@ export default async function WorkspaceLayout({
           </main>
           <DownloadTray aboveMobileNav />
           <nav
+            data-mobile-bar=""
             aria-label="Долна лента"
             className="fixed inset-x-0 bottom-0 z-40 grid h-(--mobile-bar) grid-cols-5 items-start gap-1 border-t border-ink bg-paper pt-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] text-foreground lg:hidden"
           >
