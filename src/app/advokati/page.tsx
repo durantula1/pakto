@@ -66,6 +66,7 @@ const papers = [
 
 const navLinks = [
   { href: "#vazmozhnosti", label: "Всички функции" },
+  { href: "#telefon", label: "Мобилно приложение" },
   { href: "#taina", label: "Сигурност" },
   { href: "#ceni", label: "Цени" },
   { href: "/faq", label: "Въпроси" },
