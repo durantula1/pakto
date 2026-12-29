@@ -604,11 +604,24 @@
   background: var(--ink);
   color: var(--paper);
 
-  > p {
-    max-width: 30rem;
-    margin-top: 1.4rem;
-    font-size: 1.15rem;
-    line-height: 1.45;
+  .law-secrecy-top {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2rem 3rem;
+    align-items: center;
+
+    /* Smaller than the other titles: two lines that the papers flying into the safe do not cover. */
+    h2 {
+      max-width: none;
+      font-size: clamp(2.5rem, 4.4vw, 4.2rem);
+    }
+
+    p {
+      max-width: 30rem;
+      margin-top: 1.4rem;
+      font-size: 1.15rem;
+      line-height: 1.45;
+    }
   }
   ul {
     display: grid;
@@ -634,6 +647,7 @@
 @media (max-width: 48rem) {
   .law-head,
   .law-day li,
+  .law-secrecy .law-secrecy-top,
   .law-secrecy ul {
     grid-template-columns: minmax(0, 1fr);
   }

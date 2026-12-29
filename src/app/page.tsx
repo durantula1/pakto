@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import "./site.css";
 import "./home.css";
+import "./safe.css";
 import "./story.css";
 
 import { faqQuestions } from "@/components/marketing/faq";
