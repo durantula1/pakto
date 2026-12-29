@@ -32,8 +32,15 @@ export function SettingsPanes({
     {
       label: "Аз",
       rows: [
-        ["/app/settings?view=profile", "Име, имейл и парола"],
-        ["/app/settings/notifications", "Кои писма получавам"],
+        [
+          "/app/settings?view=profile",
+          legal ? "Профил и вход" : "Име, имейл и парола",
+        ],
+        // Only law firms have push notifications on this page; the others choose e-mails.
+        [
+          "/app/settings/notifications",
+          legal ? "Известия" : "Кои писма получавам",
+        ],
         ["/app/settings/privacy", "Изтегли данните си или изтрий профила"],
       ],
     },

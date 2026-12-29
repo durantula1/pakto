@@ -112,7 +112,7 @@ const legalFooterColumns = [
     title: "За адвокати",
     links: [
       { href: "/advokati", label: "Pakto за кантори" },
-      { href: "/advokati/funkcii", label: "Всички функции" },
+      { href: "/advokati#vazmozhnosti", label: "Всички функции" },
       { href: "/advokati/kalkulator-srok", label: "Изчисляване на срок" },
       { href: "/advokati/kalkulator-lihva", label: "Законна лихва" },
       { href: "/faq", label: "Въпроси" },

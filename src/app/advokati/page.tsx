@@ -8,8 +8,8 @@ import "./law.css";
 
 import { AuthHint } from "@/components/marketing/auth-hint";
 import { LawCalendar } from "@/components/marketing/law-calendar";
+import { LawFolder } from "@/components/marketing/law-folder";
 import { LawStory } from "@/components/marketing/law-story";
-import { LegalBento } from "@/components/marketing/legal-bento";
 import { LegalProblems } from "@/components/marketing/legal-problems";
 import { LegalSignupLink } from "@/components/marketing/legal-signup-link";
 import { Pricing } from "@/components/marketing/pricing";
@@ -55,8 +55,7 @@ const secrecy = [
 ] as const;
 
 const navLinks = [
-  { href: "#vazmozhnosti", label: "Възможности" },
-  { href: "/advokati/funkcii", label: "Всички функции" },
+  { href: "#vazmozhnosti", label: "Всички функции" },
   { href: "#taina", label: "Сигурност" },
   { href: "#ceni", label: "Цени" },
   { href: "/faq", label: "Въпроси" },
@@ -103,7 +102,7 @@ export default function LawFirmsPage() {
           <LegalProblems />
         </section>
 
-        <LegalBento />
+        <LawFolder />
 
         <section id="klientat" className="sec">
           <Head

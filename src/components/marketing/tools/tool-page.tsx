@@ -9,7 +9,7 @@ import { siteUrl } from "@/lib/seo/site";
 /** The links of the law-firm pages other than /advokati itself. */
 export const lawSubpageLinks = [
   { href: "/advokati", label: "За адвокати" },
-  { href: "/advokati/funkcii", label: "Всички функции" },
+  { href: "/advokati#vazmozhnosti", label: "Всички функции" },
   { href: "/advokati/kalkulator-srok", label: "Срок" },
   { href: "/advokati/kalkulator-lihva", label: "Лихва" },
   { href: "/faq", label: "Въпроси" },

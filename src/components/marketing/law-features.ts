@@ -1,11 +1,19 @@
 /**
- * Everything Pakto does for a law firm, for /advokati/funkcii. Only what works today: add a line here in the
+ * Everything Pakto does for a law firm, for the folder on /advokati (law-folder.tsx). Only what works today: add a line here in the
  * same change that ships the feature, and remove it when the feature goes.
  */
 export type LawFeature = { title: string; text: string; href?: string };
 
-export const lawFeatures: { title: string; items: LawFeature[] }[] = [
+export type LawFeatureGroupId =
+  "cases" | "deadlines" | "client" | "documents" | "fees" | "security";
+
+export const lawFeatures: {
+  id: LawFeatureGroupId;
+  title: string;
+  items: LawFeature[];
+}[] = [
   {
+    id: "cases",
     title: "Дела",
     items: [
       {
@@ -43,6 +51,7 @@ export const lawFeatures: { title: string; items: LawFeature[] }[] = [
     ],
   },
   {
+    id: "deadlines",
     title: "Срокове и календар",
     items: [
       {
@@ -78,6 +87,7 @@ export const lawFeatures: { title: string; items: LawFeature[] }[] = [
     ],
   },
   {
+    id: "client",
     title: "Клиентът",
     items: [
       {
@@ -103,6 +113,7 @@ export const lawFeatures: { title: string; items: LawFeature[] }[] = [
     ],
   },
   {
+    id: "documents",
     title: "Документи",
     items: [
       {
@@ -125,6 +136,7 @@ export const lawFeatures: { title: string; items: LawFeature[] }[] = [
     ],
   },
   {
+    id: "fees",
     title: "Хонорари и такси",
     items: [
       {
@@ -152,6 +164,7 @@ export const lawFeatures: { title: string; items: LawFeature[] }[] = [
     ],
   },
   {
+    id: "security",
     title: "Сигурност",
     items: [
       {

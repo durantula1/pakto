@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
       { source: "/app/changes/new", destination: "/app/offers/changes/new", permanent: true },
       { source: "/app/changes/:id", destination: "/app/offers/:id", permanent: true },
       { source: "/app/changes", destination: "/app/offers", permanent: true },
+      { source: "/advokati/funkcii", destination: "/advokati#vazmozhnosti", permanent: true },
     ];
   },
   async headers() {

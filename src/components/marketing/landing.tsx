@@ -10,7 +10,7 @@ import {
   PriceRise,
   ProjectsBoard,
 } from "./landing-islands";
-import { LegalTeaser } from "./legal-bento";
+import { LegalTeaser } from "./legal-teaser";
 import { MobileCtaBar } from "./mobile-cta-bar";
 import { Pricing } from "./pricing";
 import { ProcessSides } from "./process-sides";
