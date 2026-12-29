@@ -37,7 +37,7 @@
 
 ## Приложение /app (персонал)
 
-- Оформление/навигация: `src/app/app/layout.tsx`, `src/components/workspace/` (shell, data-table, филтри, команден панел, `user-menu.tsx`, `mobile-more-menu.tsx` „Още“ на телефон, `detail-tabs.tsx` раздели на проект/дело, `src/components/workspace/row-summary.tsx` ред в списък на телефон)
+- Оформление/навигация: `src/app/app/layout.tsx`, `src/components/workspace/` (shell, data-table, филтри, команден панел, `user-menu.tsx`, `mobile-more-menu.tsx` „Още“ на телефон, `src/components/workspace/keyboard-viewport.tsx` клавиатурата на телефон: панели, диалози и полето на фокус, `detail-tabs.tsx` раздели на проект/дело, `src/components/workspace/row-summary.tsx` ред в списък на телефон)
 - Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` за адвокати), `src/components/dashboard/today-list.tsx`, `src/modules/dashboard/queries.ts`, `src/modules/dashboard/today.ts` (какво чака екипа)
 - Проекти: `src/app/app/projects/` (списък, `new`, `import`, `[projectId]`), `src/modules/projects/`, `src/components/projects/`
 - Оферти и промени: `src/app/app/offers/` (`new`, `changes/new`, `[changeOrderId]`, `edit`), `src/modules/change-orders/` (pricing, revision-diff, reminders), `src/components/change-orders/`; PDF в `src/modules/pdf/` и `src/app/api/changes/[changeOrderId]/pdf`
