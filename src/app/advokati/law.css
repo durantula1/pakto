@@ -317,6 +317,13 @@
   line-height: 0.98;
 }
 
+/* The phone section (law-phone.tsx). */
+.law-phone-note {
+  max-width: 46rem;
+  margin-top: 2.5rem;
+  color: var(--g);
+}
+
 /* Every feature by topic (law-folder.tsx): topics on the left, the open one on the right. */
 .lf {
   display: grid;

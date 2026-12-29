@@ -85,7 +85,9 @@ export function PushOffer({
           изпрати документ. На заключен екран не се вижда име на клиент.
         </DialogDescription>
       </DialogHeader>
-      {open === "install" ? <InstallSteps /> : null}
+      {open === "install" ? (
+        <InstallSteps onNavigate={() => setOpen(null)} />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {open === "install" ? (
           <Button onPress={() => setOpen(null)} className="h-11 flex-1">

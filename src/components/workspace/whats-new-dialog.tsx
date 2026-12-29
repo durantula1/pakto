@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
   BellRing,
@@ -26,18 +27,20 @@ import {
   ShieldAlert,
   Sparkles,
   SlidersHorizontal,
+  Smartphone,
   Stamp,
   TrendingDown,
   Wallet,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { dismissWhatsNewAction } from "@/modules/account/actions";
 import type { ReleaseSlide } from "@/modules/feature-requests/queries";
 
@@ -58,6 +61,23 @@ type Features = {
 
 /** Each slide says what is new and where to find it; slides for a module that is off are left out. */
 const slides = [
+  {
+    icon: Smartphone,
+    title: "Pakto на телефона ти, като приложение",
+    text: "Слагаш иконата на началния екран и Pakto се отваря на цял екран. Включваш и известията: за наближаващ срок, нов акт, промяна в заседание и документ от клиент. С кратко видео показваме как става на iPhone и на Android.",
+    link: { href: "/app/guide#telefon", label: "Виж стъпките" },
+    show: () => true,
+    legal: "only",
+    since: "2026-12-30",
+  },
+  {
+    icon: Smartphone,
+    title: "Pakto на телефона ти, като приложение",
+    text: "Слагаш иконата на началния екран и Pakto се отваря на цял екран, без да търсиш страницата в браузъра. С кратко видео показваме как става на iPhone и на Android.",
+    link: { href: "/app/guide#telefon", label: "Виж стъпките" },
+    show: () => true,
+    since: "2026-12-30",
+  },
   {
     icon: FileSpreadsheet,
     title: "Всички дела с едно зареждане",
@@ -387,6 +407,7 @@ type Slide = {
   icon: typeof Sparkles;
   title: string;
   text: string;
+  link?: { href: string; label: string };
   requested?: boolean;
 };
 
@@ -428,6 +449,7 @@ export function WhatsNewDialog({
         icon: slide.icon,
         title: slide.title,
         text: slide.text,
+        link: "link" in slide ? slide.link : undefined,
       })),
     ...releases.map((release) => ({
       key: release.id,
@@ -474,6 +496,18 @@ export function WhatsNewDialog({
         <DialogDescription className="text-sm leading-relaxed">
           {slide.text}
         </DialogDescription>
+        {slide.link ? (
+          <Link
+            href={slide.link.href}
+            onClick={close}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "mt-1 h-11 px-4",
+            )}
+          >
+            {slide.link.label} <ChevronRight aria-hidden />
+          </Link>
+        ) : null}
       </DialogHeader>
       <div className="flex items-center justify-between gap-3">
         {/* With many slides the bars would push the buttons out; "3 от 11" above already says it. */}

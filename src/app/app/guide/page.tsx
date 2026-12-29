@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { DocumentStatusBadge } from "@/components/change-orders/document-status-badge";
 import { ScenarioPlayer } from "@/components/guide/scenario-player";
+import { InstallSection } from "@/components/install/install-section";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
 import {
@@ -278,6 +279,8 @@ export default async function GuidePage() {
           </div>
         ))}
       </div>
+
+      <InstallSection legal={false} />
 
       <section className="rounded-2xl border bg-card p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Клиенти и проекти</h2>

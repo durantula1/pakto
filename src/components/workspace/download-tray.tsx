@@ -151,7 +151,7 @@ export function DownloadTray({ aboveMobileNav = false }: { aboveMobileNav?: bool
     <div
       className={cn(
         "pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end sm:px-0",
-        aboveMobileNav ? "bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-4" : "bottom-[max(1rem,env(safe-area-inset-bottom))]",
+        aboveMobileNav ? "bottom-[calc(var(--mobile-bar)+1rem)] lg:bottom-4" : "bottom-[max(1rem,env(safe-area-inset-bottom))]",
       )}
     >
       {items.map((item) => {

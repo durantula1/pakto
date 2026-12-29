@@ -177,7 +177,7 @@ export function EditorSkeleton() {
             </div>
           </div>
         </div>
-        <div className="sticky bottom-20 z-20 -mx-4 flex flex-col gap-2 border-t bg-background/95 px-4 py-3 lg:hidden">
+        <div className="sticky bottom-(--mobile-bar) z-20 -mx-4 flex flex-col gap-2 border-t bg-background/95 px-4 py-3 lg:hidden">
           <div className="flex justify-between"><Skeleton className="h-3.5 w-28" /><Skeleton className="h-3.5 w-24" /></div>
           <div className="flex gap-2"><Skeleton className="h-11 flex-1 rounded-lg" /><Skeleton className="h-11 w-22 rounded-lg" /></div>
         </div>

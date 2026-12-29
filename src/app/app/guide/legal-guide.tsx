@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { InstallSection } from "@/components/install/install-section";
 import type { OrganizationFeatures } from "@/lib/authz/tenant-context";
 
 /**
@@ -144,6 +145,8 @@ export function LegalGuide({ features }: { features: OrganizationFeatures }) {
           </div>
         ))}
       </div>
+
+      <InstallSection legal />
 
       <section className="border border-ink bg-card p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Как се води едно дело</h2>

@@ -32,7 +32,7 @@ export function SwitchGroupToggle({ names }: { names: string[] }) {
         type="button"
         variant="ghost"
         size="sm"
-        className="text-muted-foreground"
+        className="-mr-2.5 text-muted-foreground"
         onPress={() => inputs().filter((input) => input.checked === allOn).forEach((input) => input.click())}
       >
         {allOn ? "Изключи всички" : "Включи всички"}

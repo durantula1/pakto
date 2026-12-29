@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
 
 import { DesktopClip } from "./DesktopClip";
+import { InstallClip, installFrames } from "./InstallClip";
 import { PhoneClip } from "./PhoneClip";
 import { FPS } from "./theme";
 import { TOTAL_FRAMES } from "./timeline";
@@ -34,6 +35,21 @@ export function Root() {
             fps={FPS}
             width={frame.width}
             height={frame.height}
+          />
+        )),
+      )}
+      {/* "Pakto на телефона": /advokati and "Как работи" in the app. */}
+      {(["legal", "general"] as const).flatMap((firm) =>
+        (["iphone", "android"] as const).map((platform) => (
+          <Composition
+            key={`${firm}-${platform}`}
+            id={`install-${firm}-${platform}`}
+            component={InstallClip}
+            defaultProps={{ platform, firm }}
+            durationInFrames={installFrames(firm)}
+            fps={FPS}
+            width={1080}
+            height={1350}
           />
         )),
       )}

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 import { SignupConversionSlot } from "@/components/analytics/signup-conversion-slot";
 import { WelcomeCarousel } from "@/components/onboarding/welcome-carousel";
@@ -8,6 +8,12 @@ import { getOptionalTenantContext } from "@/lib/authz/tenant-context";
 import { getAccountSummary } from "@/modules/account/queries";
 
 export const metadata: Metadata = { title: "Добре дошъл в Pakto" };
+
+// Same edge as in src/app/app/layout.tsx.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#f1f0eb",
+};
 
 /** Shown once after sign-up or after joining a team; `?again` replays it from "Как работи". */
 export default async function WelcomePage({

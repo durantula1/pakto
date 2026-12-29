@@ -82,6 +82,8 @@
 }
 
 :root {
+  /* Height of the phone's bottom bar in /app, with the strip iPhones keep for the home indicator. */
+  --mobile-bar: calc(4rem + 1px + max(0.5rem, env(safe-area-inset-bottom)));
   /*
    * The "Ясно" palette (approved 20.11.2026): paper, ink, one blue, and status colours that each mean
    * one thing. Structure is drawn with 1px ink lines and square corners, not shadows or tints.

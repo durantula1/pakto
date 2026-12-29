@@ -67,12 +67,13 @@ export default async function NotificationSettingsPage() {
       action={updateNotificationPreferencesAction}
       className="flex flex-col gap-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
+      <div className="relative rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
         <p>
           В приложението получаваш всичко. Тук избираш кои известия да получаваш
           и по имейл, за да не пропуснеш нещо, докато работиш.
         </p>
-        <AutoSaveStatus />
+        {/* Outside the box, so "Запазено" never moves the switches below. */}
+        <AutoSaveStatus className="absolute right-0 bottom-full mb-1" />
       </div>
       {groups.map((group) => (
         <SettingsGroup

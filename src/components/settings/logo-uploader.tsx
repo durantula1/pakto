@@ -296,8 +296,8 @@ export function LogoUploader({
             dragging && "ring-2 ring-primary",
           )}
         >
-          <div className="rounded-t-md bg-white px-5 pt-4 pb-3 text-ink">
-            <div className="flex items-start justify-between gap-4 border-b-2 border-ink pb-3">
+          <div className="rounded-t-md bg-white px-3 pt-4 sm:px-5 pb-3 text-ink">
+            <div className="flex items-start justify-between gap-3 border-b-2 border-ink pb-3">
               <div className="min-w-0">
                 <div
                   style={
@@ -310,7 +310,7 @@ export function LogoUploader({
                   }
                   className={cn(
                     "mb-1.5 flex items-center transition-[width,height]",
-                    !miniBox && "h-10 w-36",
+                    !miniBox && "h-10 w-32",
                     !shown &&
                       "justify-center rounded-md border-2 border-dashed border-primary/40 bg-primary/5 text-blue transition group-hover:border-primary group-hover:bg-primary/10",
                     dragging && "border-primary bg-primary/10",
@@ -341,7 +341,7 @@ export function LogoUploader({
                   Създадено с Pakto
                 </p>
               </div>
-              <div className="shrink-0 text-right">
+              <div className="min-w-0 text-right">
                 <p className="text-[0.625rem] tracking-wide text-muted-foreground uppercase">
                   {legal ? "Личен линк на клиента" : "Оферта · версия 1"}
                 </p>

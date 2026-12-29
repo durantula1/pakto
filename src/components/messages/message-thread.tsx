@@ -21,7 +21,7 @@ const dateTime = dateWithTime;
  * own messages sit on the right. A message about an offer carries its label, linked to the offer.
  * The composer stays at the bottom, above the phone keyboard.
  */
-export function MessageThread({ side, messages, action, hidden, placeholder, emptyText, title, topicHref, currentTopic, composerNote, composerClassName = "sticky bottom-20 lg:static" }: {
+export function MessageThread({ side, messages, action, hidden, placeholder, emptyText, title, topicHref, currentTopic, composerNote, composerClassName = "sticky bottom-(--mobile-bar) lg:static" }: {
   side: "staff" | "portal_contact";
   messages: Message[];
   action: (state: MessageState, formData: FormData) => Promise<MessageState>;

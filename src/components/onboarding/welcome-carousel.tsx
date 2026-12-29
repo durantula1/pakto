@@ -809,7 +809,7 @@ export function WelcomeCarousel(props: Props) {
       <LazyMotion features={loadMotionFeatures} strict>
         <form
           action={finishWelcomeAction}
-          className="flex h-dvh flex-col overflow-hidden bg-paper text-ink"
+          className="flex h-dvh flex-col overflow-hidden bg-paper pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink"
         >
           <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 sm:px-8">
             <Wordmark href={null} />
@@ -921,7 +921,7 @@ export function WelcomeCarousel(props: Props) {
             )}
           </div>
 
-          <footer className="flex h-20 shrink-0 items-center justify-between gap-3 px-4 pb-[env(safe-area-inset-bottom)] sm:px-8">
+          <footer className="flex h-[calc(5rem+env(safe-area-inset-bottom))] shrink-0 items-center justify-between gap-3 px-4 pb-[env(safe-area-inset-bottom)] sm:px-8">
             <button
               type="button"
               onClick={() => goTo(active - 1)}
