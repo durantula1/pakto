@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { NewActs } from "@/components/cases/new-acts";
 import {
   TodayRow,
   TodaySection,
@@ -207,6 +208,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
 
   return (
     <>
+      <NewActs acts={attention.newActs} today={today} />
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-x-10">
         <div className="contents lg:flex lg:flex-col lg:gap-8">
           <TodaySection

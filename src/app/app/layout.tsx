@@ -168,6 +168,11 @@ export default async function WorkspaceLayout({
             label: "Срок",
           },
           {
+            kind: "courtMessage",
+            href: "/app/court-message",
+            label: "Съобщение от съда",
+          },
+          {
             kind: "hearing",
             href: "/app/calendar?new=hearing",
             label: "Заседание",

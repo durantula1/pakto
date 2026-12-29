@@ -20,6 +20,7 @@ import {
   projectMembers,
   projects,
   timelineEvents,
+  type ProceedingInstance,
 } from "@/db/schema";
 import type { CaseKind } from "@/db/schema";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
@@ -32,7 +33,7 @@ import { attempt, type ActionResult } from "@/lib/action-result";
 import { requireActiveProject } from "@/modules/projects/lifecycle";
 import { createClient } from "@/modules/clients/operations";
 import { epepCaseKinds, epepCourts } from "@/db/schema";
-import { caseKindFor } from "@/modules/epep/kinds";
+import { caseKindFor, instanceFor } from "@/modules/epep/kinds";
 import { syncProceeding } from "@/modules/epep/sync";
 import { insertCaseLink } from "@/modules/cases/links";
 import { isValidEik, normalizeEik } from "@/lib/eik";
@@ -105,6 +106,7 @@ export async function createProjectAction(
     court: string;
     caseNumber: string;
     caseKind: CaseKind;
+    instance: ProceedingInstance;
   } | null = null;
   if (
     legal &&
@@ -136,6 +138,7 @@ export async function createProjectAction(
       caseNumber:
         `${kind.name} № ${data.epepRegNumber}/${data.epepRegYear}`.slice(0, 60),
       caseKind: caseKindFor(kind.name),
+      instance: instanceFor(kind.name, court.name),
     };
   }
 
@@ -229,7 +232,12 @@ export async function createProjectAction(
             organizationId: context.organizationId,
             projectId: project.id,
             position: 1,
-            instance: kind === "enforcement" ? "enforcement" : "first",
+            instance:
+              kind === "enforcement"
+                ? "enforcement"
+                : epep
+                  ? epep.instance
+                  : "first",
             court: epep?.court ?? (data.court || null),
             caseNumber: epep?.caseNumber ?? (data.caseNumber || null),
             ...(epep

@@ -79,9 +79,14 @@ export const workspacePageCopy: Record<
       "Писмата до адвокатите: пускане, дневен лимит и кой е отговорил.",
   },
   importCases: {
-    title: "Качи дела от таблица",
+    title: "Зареди много дела",
     description:
-      "Качи Excel или CSV с текущите си дела. Преди да внесем каквото и да е, ще видиш всеки ред. На клиентите не се изпраща нищо.",
+      "Постави номерата или качи Excel. Преди запис виждаш какво е намерено, а на клиентите не се изпраща нищо.",
+  },
+  courtMessage: {
+    title: "Получих съобщение от съда",
+    description:
+      "Кажи кога е изпратено и какво трябва да направиш. Pakto смята от кой ден тече срокът и кога е последният.",
   },
   newChange: {
     title: "Нова промяна",
@@ -110,6 +115,7 @@ export type WorkspacePage =
   | "newOffer"
   | "newChange"
   | "importCases"
+  | "courtMessage"
   | "requests"
   | "adminRequests"
   | "adminSurvey"

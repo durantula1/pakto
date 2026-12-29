@@ -1647,6 +1647,7 @@ export const authUsers = appSchema.table(
     email: text("email").notNull(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1726,6 +1727,49 @@ export const authVerifications = appSchema.table(
       .defaultNow(),
   },
   (table) => [index("auth_verifications_identifier_idx").on(table.identifier)],
+);
+
+/** The second code at sign-in (Better Auth's two-factor plugin); secret and backup codes are stored encrypted. */
+export const authTwoFactors = appSchema.table(
+  "auth_two_factors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    verified: boolean("verified").notNull().default(false),
+    failedVerificationCount: integer("failed_verification_count")
+      .notNull()
+      .default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (table) => [uniqueIndex("auth_two_factors_user_uidx").on(table.userId)],
+);
+
+/** A browser that allowed notifications; `kinds` are the ones chosen on that device. */
+export const pushSubscriptions = appSchema.table(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    kinds: text("kinds")
+      .array()
+      .notNull()
+      .default(sql`'{act,hearing,deadline,client}'`),
+    device: text("device"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+  },
+  (table) => [index("push_subscriptions_user_idx").on(table.userId)],
 );
 
 /** Day-to-day work of a project: who does what by when. Internal; the client never sees it. */
@@ -1947,6 +1991,8 @@ export const caseProceedings = appSchema.table(
     epepJudge: text("epep_judge"),
     epepLinkedBy: uuid("epep_linked_by"),
     epepSyncedAt: timestamp("epep_synced_at", { withTimezone: true }),
+    /** The last time it was asked for, also when the answer was a failure. */
+    epepCheckedAt: timestamp("epep_checked_at", { withTimezone: true }),
     epepSyncError: text("epep_sync_error"),
     epepFailCount: integer("epep_fail_count").notNull().default(0),
     /** A filed claim without a case number yet: ЕПЕП is asked by the incoming number until the case is formed. */
@@ -2175,6 +2221,8 @@ export const epepHearings = appSchema.table(
   (table) => [unique().on(table.proceedingId, table.epepGid)],
 );
 
+export type ActServiceState = "waiting" | "deadline" | "dismissed";
+
 export const epepActs = appSchema.table(
   "epep_acts",
   {
@@ -2190,6 +2238,23 @@ export const epepActs = appSchema.table(
     number: text("number"),
     signedOn: date("signed_on"),
     inPowerOn: date("in_power_on"),
+    /** "Връчено ли ти е?": null for the history and for acts that carry no deadline. */
+    serviceState: text("service_state").$type<ActServiceState>(),
+    servedOn: date("served_on"),
+    askAgainOn: date("ask_again_on"),
+    deadlineEventId: uuid("deadline_event_id").references(
+      (): AnyPgColumn => calendarEvents.id,
+      { onDelete: "set null" },
+    ),
+    /** The published text: "saved" has a document, "missing" is not published (yet). */
+    fileState: text("file_state").$type<"saved" | "missing">(),
+    fileCheckedAt: timestamp("file_checked_at", { withTimezone: true }),
+    fileTries: integer("file_tries").notNull().default(0),
+    documentId: uuid("document_id").references(
+      (): AnyPgColumn => projectDocuments.id,
+      { onDelete: "set null" },
+    ),
+    bodyText: text("body_text"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -2200,6 +2265,9 @@ export const epepActs = appSchema.table(
       table.proceedingId,
       table.signedOn.desc(),
     ),
+    index("epep_acts_waiting_idx")
+      .on(table.organizationId, table.askAgainOn)
+      .where(sql`${table.serviceState} = 'waiting'`),
   ],
 );
 
@@ -2243,6 +2311,10 @@ export const caseDetails = appSchema.table("case_details", {
   caseKind: text("case_kind").$type<CaseKind>().notNull().default("civil"),
   // The firm's own kind, written by the lawyer, when caseKind is "other".
   customKind: text("custom_kind"),
+  /** "Клиентът вижда заседанията от съда". */
+  shareHearings: boolean("share_hearings").notNull().default(false),
+  /** When "Списък по чл. 80 ГПК" was last made. */
+  costsListedAt: timestamp("costs_listed_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -2278,6 +2350,8 @@ export const calendarEvents = appSchema.table(
       .notNull()
       .default("scheduled"),
     outcomeNote: text("outcome_note"),
+    /** The reminder for the list under чл. 80 ГПК went out for this hearing. */
+    costsRemindedAt: timestamp("costs_reminded_at", { withTimezone: true }),
     postponedToId: uuid("postponed_to_id").references(
       (): AnyPgColumn => calendarEvents.id,
       { onDelete: "set null" },
@@ -2406,6 +2480,70 @@ export const projectDocuments = appSchema.table(
     index("project_documents_org_idx")
       .on(table.organizationId)
       .where(sql`${table.deletedAt} is null`),
+  ],
+);
+
+export type CaseAccessAction =
+  | "open"
+  | "view_file"
+  | "download_file"
+  | "download_all"
+  | "portal_open"
+  | "portal_file";
+
+/** "Кой е отварял делото": append-only (a trigger), kept 12 months. */
+export const caseAccessLog = appSchema.table(
+  "case_access_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: uuid("user_id"),
+    contactId: uuid("contact_id"),
+    action: text("action").$type<CaseAccessAction>().notNull(),
+    detail: text("detail"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("case_access_log_project_idx").on(
+      table.projectId,
+      table.createdAt.desc(),
+    ),
+    index("case_access_log_age_idx").on(table.createdAt),
+  ],
+);
+
+export type CaseCostKind = "fee" | "state_fee" | "expert" | "other";
+
+/** "Разноски": what the client paid for the case, for the list under чл. 80 ГПК. */
+export const caseCosts = appSchema.table(
+  "case_costs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CaseCostKind>().notNull(),
+    title: text("title").notNull(),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    paidOn: date("paid_on"),
+    documentId: uuid("document_id").references(() => projectDocuments.id, {
+      onDelete: "set null",
+    }),
+    createdBy: uuid("created_by").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("case_costs_project_idx").on(table.projectId, table.createdAt),
   ],
 );
 

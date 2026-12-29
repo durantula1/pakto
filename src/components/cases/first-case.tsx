@@ -21,7 +21,7 @@ const linkClassName = "w-fit text-left underline underline-offset-2";
 
 /**
  * A law firm with no cases yet: the ЕПЕП search is on the page itself. Once the case is found, only the
- * client's name is left to type; manual entry and the Excel import are the two ways around it.
+ * client's name is left to type; manual entry and the list of many cases are the two ways around it.
  */
 export function FirstCase() {
   const [found, setFound] = useState<EpepFound | null>(null);
@@ -129,7 +129,7 @@ export function FirstCase() {
             Делото няма номер или не е в ЕПЕП? Добави го ръчно
           </button>
           <Link href="/app/projects/import" className={linkClassName}>
-            Имаш много дела в Excel? Качи ги наведнъж
+            Имаш много дела? Зареди ги наведнъж от списък или Excel
           </Link>
         </div>
       </div>

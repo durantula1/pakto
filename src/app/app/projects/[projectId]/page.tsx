@@ -108,6 +108,7 @@ import {
 } from "@/modules/document-requests/queries";
 import { listCustomKinds } from "@/modules/cases/custom-kinds";
 import { getCaseFile } from "@/modules/cases/queries";
+import { canCarryDeadline, suggestDeadline } from "@/modules/epep/acts";
 import { getCaseLinks } from "@/modules/cases/link-queries";
 import { listProjectEvents } from "@/modules/calendar/queries";
 import { eventFormOptions, toEventView } from "@/modules/calendar/view";
@@ -460,12 +461,26 @@ export default async function ProjectPage({
             note: item.filingNote,
           }
         : null,
-      acts: item.acts.map(({ id, kind, number, signedOn, inPowerOn }) => ({
-        id,
-        kind,
-        number,
-        signedOn,
-        inPowerOn,
+      acts: item.acts.map((act) => ({
+        id: act.id,
+        kind: act.kind,
+        number: act.number,
+        signedOn: act.signedOn,
+        inPowerOn: act.inPowerOn,
+        documentId: act.documentId,
+        missing: act.fileState === "missing",
+        deadlineOn: act.deadlineOn ? dateOnly.format(act.deadlineOn) : null,
+        // A button for the deadline, where the act can carry one and there is a calendar to put it in.
+        suggested:
+          context.features.calendar &&
+          !act.inPowerOn &&
+          canCarryDeadline(act.kind)
+            ? (suggestDeadline(
+                act.kind,
+                caseFile?.caseKind ?? "civil",
+                item.instance,
+              ) ?? "")
+            : null,
       })),
     },
   }));
@@ -1034,6 +1049,19 @@ export default async function ProjectPage({
                   proceedings={caseProceedingViews}
                   links={caseLinkList}
                   canManage={caseCanManage}
+                  today={today}
+                  share={
+                    context.features.calendar &&
+                    context.features.portalMode !== "off" &&
+                    caseProceedingViews.some((item) => item.epep.linked)
+                      ? {
+                          on: caseFile.shareHearings,
+                          hasEmail: contacts.some(
+                            (item) => item.isPrimary && item.email,
+                          ),
+                        }
+                      : null
+                  }
                 />
               </TabsContent>
               <TabsContent id="parties" className={caseTabMotion}>

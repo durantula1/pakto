@@ -45,7 +45,13 @@ export function SearchSelect({
   const shown =
     input === label
       ? options
-      : options.filter((option) => contains(option.label, input));
+      : // "районен хас" finds "Районен съд - Хасково": every typed word, in any order.
+        options.filter((option) =>
+          input
+            .split(/\s+/)
+            .filter(Boolean)
+            .every((word) => contains(option.label, word)),
+        );
   return (
     <>
       {name ? <input type="hidden" name={name} value={value} /> : null}

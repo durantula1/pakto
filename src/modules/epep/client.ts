@@ -16,6 +16,9 @@ const MAX_PAGES = 6;
 
 export class EpepError extends Error {}
 
+/** The portal itself is not answering (or changed): nothing is wrong with the case that was asked for. */
+export class EpepDownError extends EpepError {}
+
 let lastCall = 0;
 let cookie = "";
 let cookieAt = 0;
@@ -47,8 +50,12 @@ async function request(
         signal: AbortSignal.timeout(20_000),
         cache: "no-store",
       });
-      if (response.status === 429 || response.status >= 500)
-        throw new EpepError(`ЕПЕП отговори с грешка ${response.status}.`);
+      if (
+        response.status === 429 ||
+        response.status === 403 ||
+        response.status >= 500
+      )
+        throw new EpepDownError(`ЕПЕП отговори с грешка ${response.status}.`);
       if (!response.ok)
         throw new EpepError(`ЕПЕП отказа заявката (${response.status}).`);
       return response;
@@ -58,7 +65,7 @@ async function request(
   }
   throw failure instanceof EpepError
     ? failure
-    : new EpepError("ЕПЕП не отговаря в момента.");
+    : new EpepDownError("ЕПЕП не отговаря в момента.");
 }
 
 /** The session cookie of the portal, taken from the lookup page; kept for ten minutes. */
@@ -87,7 +94,7 @@ async function post<T extends z.ZodType>(
   });
   const parsed = schema.safeParse(await response.json().catch(() => null));
   if (!parsed.success)
-    throw new EpepError(
+    throw new EpepDownError(
       "ЕПЕП върна непознат формат. Страницата може да е променена.",
     );
   return parsed.data;
@@ -120,18 +127,19 @@ export type EpepCase = z.infer<typeof caseRow>;
 
 export type EpepSearch = {
   courtId: number;
-  caseKindId: number;
+  /** Null looks in every kind: a number repeats across them, so several cases may come back. */
+  caseKindId: number | null;
   regNumber: number;
   regYear: number;
 };
 
-/** Cases with this court, kind, number and year. A number repeats across kinds, which is why the kind is needed. */
+/** Cases with this court, number and year, of one kind or (null) of any. */
 export async function searchCases(query: EpepSearch): Promise<EpepCase[]> {
   const result = await post(
     "/Case/LoadData",
     {
       CourtId: String(query.courtId),
-      CaseKindId: String(query.caseKindId),
+      CaseKindId: query.caseKindId ? String(query.caseKindId) : "-1",
       DocNumber: "",
       RegNumber: String(query.regNumber),
       RegYear: String(query.regYear),

@@ -408,8 +408,9 @@ export function WhatsNewDialog({
         </DialogDescription>
       </DialogHeader>
       <div className="flex items-center justify-between gap-3">
+        {/* With many slides the bars would push the buttons out; "3 от 11" above already says it. */}
         <div className="flex gap-1.5" aria-hidden>
-          {visible.map((item, position) => (
+          {(visible.length > 6 ? [] : visible).map((item, position) => (
             <span
               key={item.key}
               className={

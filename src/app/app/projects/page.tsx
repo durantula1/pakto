@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { ListFilters } from "@/components/workspace/list-filters";
@@ -46,10 +47,20 @@ export default async function ProjectsPage({
         page="projects"
         actions={
           can(context, "projects.create") ? (
-            <NewProjectSheet
-              key={String(params.new)}
-              defaultOpen={params.new === "1"}
-            />
+            <>
+              {context.features.vertical === "legal" ? (
+                <Link
+                  href="/app/projects/import"
+                  className="inline-flex h-10 items-center border border-ink bg-card px-4 text-sm font-medium hover:bg-muted"
+                >
+                  Зареди много дела
+                </Link>
+              ) : null}
+              <NewProjectSheet
+                key={String(params.new)}
+                defaultOpen={params.new === "1"}
+              />
+            </>
           ) : null
         }
       />

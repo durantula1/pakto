@@ -88,7 +88,7 @@ export function NewProjectForm({
             href="/app/projects/import"
             className="font-medium text-blue underline-offset-4 hover:underline"
           >
-            Качи много дела наведнъж от Excel
+            Зареди много дела наведнъж
           </Link>
         </p>
       </div>

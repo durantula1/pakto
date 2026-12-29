@@ -12,7 +12,10 @@ while true; do
     [ "$now" = "0640" ] && call legal-data 600 &
     [ "$now" = "0700" ] && call offer-reminders
     [ "$now" = "0730" ] && call "calendar?digest=1"
-    [ "$now" = "0710" ] || [ "$now" = "1310" ] && call epep 600 &
+    # ЕПЕП: every ten minutes from 06:00 to 20:00; a run that is still going makes the next one return at once.
+    case "$now" in
+      0[6-9]?0|1[0-9]?0|2000) call epep 600 & ;;
+    esac
   fi
   sleep $((60 - $(date +%S | sed 's/^0//')))
 done

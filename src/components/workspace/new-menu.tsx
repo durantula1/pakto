@@ -12,6 +12,7 @@ import {
   FileText,
   FolderKanban,
   Gavel,
+  MailCheck,
   Plus,
   type LucideIcon,
 } from "lucide-react";
@@ -42,6 +43,7 @@ const icons = {
   meeting: CalendarDays,
   hearing: Gavel,
   deadline: CalendarClock,
+  courtMessage: MailCheck,
 } satisfies Record<string, LucideIcon>;
 
 /** Something the member can create; the server layout keeps only what their rights and modules allow. */

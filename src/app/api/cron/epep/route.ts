@@ -19,11 +19,11 @@ function authorized(request: Request) {
   );
 }
 
-/** Twice a day (07:10 and 13:10 Sofia time, deploy/cron/loop.sh): reads hearings and acts of the linked cases from ЕПЕП. */
+/** Every ten minutes between 06:00 and 20:00 Sofia time (deploy/cron/loop.sh): reads the linked cases that are due from ЕПЕП. */
 export async function GET(request: Request) {
   if (!authorized(request))
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json(await runEpepSync(100), {
+  return NextResponse.json(await runEpepSync(), {
     headers: { "Cache-Control": "no-store" },
   });
 }

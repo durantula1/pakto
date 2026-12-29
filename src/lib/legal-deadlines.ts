@@ -9,7 +9,7 @@
 
 export type DeadlineUnit = "days" | "weeks" | "months";
 
-export type DeadlineTemplate = { id: string; label: string; amount: number; unit: DeadlineUnit; basis: string; group: string };
+export type DeadlineTemplate = { id: string; label: string; amount: number; unit: DeadlineUnit; basis: string; group: string; /** What the period is counted from, when it is not the service. */ start?: string };
 
 export const deadlineTemplates: DeadlineTemplate[] = [
   { id: "answer", group: "Граждански (ГПК)", label: "Отговор на исковата молба", amount: 1, unit: "months", basis: "чл. 131 ГПК" },
@@ -22,9 +22,9 @@ export const deadlineTemplates: DeadlineTemplate[] = [
   { id: "irregularities", group: "Граждански (ГПК)", label: "Отстраняване на нередовности", amount: 1, unit: "weeks", basis: "чл. 129 ГПК" },
   { id: "apk-appeal", group: "Административни (АПК)", label: "Жалба срещу административен акт", amount: 14, unit: "days", basis: "чл. 149 АПК" },
   { id: "apk-cassation", group: "Административни (АПК)", label: "Касационна жалба", amount: 14, unit: "days", basis: "чл. 211 АПК" },
-  { id: "npk-appeal", group: "Наказателни (НПК)", label: "Въззивна жалба или протест срещу присъда", amount: 15, unit: "days", basis: "чл. 319 НПК" },
-  { id: "npk-private", group: "Наказателни (НПК)", label: "Частна жалба срещу определение", amount: 7, unit: "days", basis: "чл. 342 НПК" },
-  { id: "npk-cassation", group: "Наказателни (НПК)", label: "Касационна жалба", amount: 15, unit: "days", basis: "чл. 350 НПК" },
+  { id: "npk-appeal", group: "Наказателни (НПК)", label: "Въззивна жалба или протест срещу присъда", amount: 15, unit: "days", basis: "чл. 319 НПК", start: "Обявена на" },
+  { id: "npk-private", group: "Наказателни (НПК)", label: "Частна жалба срещу определение", amount: 7, unit: "days", basis: "чл. 342 НПК", start: "Постановено или връчено на" },
+  { id: "npk-cassation", group: "Наказателни (НПК)", label: "Касационна жалба", amount: 15, unit: "days", basis: "чл. 350 НПК", start: "Обявено или съобщено на" },
 ];
 
 function iso(year: number, month: number, day: number) {
@@ -116,4 +116,27 @@ export function computeDeadline(from: string, amount: number, unit: DeadlineUnit
     due = shift(due, 1);
   }
   return { nominal, due, moved };
+}
+
+/** "15 дни", "1 месец", "2 седмици". */
+export function periodLabel(amount: number, unit: DeadlineUnit) {
+  if (unit === "months") return `${amount} ${amount === 1 ? "месец" : "месеца"}`;
+  if (unit === "weeks") return `${amount} ${amount === 1 ? "седмица" : "седмици"}`;
+  return `${amount} ${amount === 1 ? "ден" : "дни"}`;
+}
+
+/**
+ * The day an electronic court message counts as served (чл. 41а, ал. 1 ГПК): the day it was downloaded, if within
+ * 7 days of sending; otherwise the first day after the 7 days. When the 7th day is not a working one, some courts
+ * read the 7 days as ending on the next working day: the earlier, safe date is used and `unsure` names the day.
+ */
+export function electronicService(sent: string, opened: string | null) {
+  const last = shift(sent, 7);
+  if (opened && opened >= sent && opened <= last)
+    return { served: opened, how: "opened" as const, unsure: null };
+  return {
+    served: shift(sent, 8),
+    how: "deemed" as const,
+    unsure: nonWorkingReason(last) ? { date: last, reason: nonWorkingReason(last)! } : null,
+  };
 }

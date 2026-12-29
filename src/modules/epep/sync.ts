@@ -16,6 +16,7 @@ import { getDatabase } from "@/db";
 import {
   calendarEvents,
   calendarReminders,
+  caseDetails,
   caseProceedings,
   epepActs,
   epepCaseKinds,
@@ -23,9 +24,13 @@ import {
   epepHearings,
   projects,
 } from "@/db/schema";
-import { sofiaToUtc } from "@/lib/sofia-time";
+import { nonWorkingReason } from "@/lib/legal-deadlines";
+import { addDays, sofiaParts, sofiaToUtc } from "@/lib/sofia-time";
+import { canCarryDeadline } from "@/modules/epep/acts";
+import { sendClientEmail } from "@/modules/notifications/client";
 import { notifyProjectStaff } from "@/modules/notifications/staff";
 import {
+  EpepDownError,
   EpepError,
   listActs,
   listHearings,
@@ -39,8 +44,22 @@ import {
 } from "@/modules/epep/client";
 
 const LISTS_MAX_AGE_MS = 7 * 24 * 3600_000;
-const SYNC_EVERY_MS = 11 * 3600_000;
+/** On a working day each case is read about every 3.5 hours (at least four times between 06 and 20), otherwise twice. */
+const WORKDAY_EVERY_MS = 3.5 * 3600_000;
+const WEEKEND_EVERY_MS = 11 * 3600_000;
+/** A case the portal did not answer for is asked again this soon. */
+const DOWN_RETRY_MS = 30 * 60_000;
 const MAX_FAILURES = 6;
+/** This many "portal is down" answers in a row end the run: the next one is ten minutes away. */
+const MAX_DOWN = 3;
+/** An act signed at most this many days before the first reading may still have an open deadline. */
+const RECENT_ACT_DAYS = 14;
+
+function syncEvery(now = Date.now()) {
+  return nonWorkingReason(sofiaParts(new Date(now)).date)
+    ? WEEKEND_EVERY_MS
+    : WORKDAY_EVERY_MS;
+}
 
 type Db = ReturnType<typeof getDatabase>;
 
@@ -119,6 +138,7 @@ async function tell(
   eventType: "epep_hearing" | "epep_act",
   title: string,
   body: string,
+  actId?: string,
 ) {
   await notifyProjectStaff(db, {
     organizationId: proceeding.organizationId,
@@ -126,8 +146,80 @@ async function tell(
     eventType,
     title,
     body: `${projectName}: ${body}`,
-    href: `/app/projects/${proceeding.projectId}?tab=proceedings`,
+    href: `/app/projects/${proceeding.projectId}?tab=proceedings${actId ? `&act=${actId}` : ""}`,
   });
+}
+
+/** What the client hears about, when "Клиентът вижда заседанията от съда" is on for the case. */
+type ClientNews = { change: "new" | "moved" | "cancelled"; when: string };
+
+const clientNewsLabels = {
+  new: { subject: "Насрочено заседание", fact: "Ново заседание" },
+  moved: { subject: "Преместено заседание", fact: "Нова дата" },
+  cancelled: { subject: "Отменено заседание", fact: "Отменено" },
+} as const;
+
+/** One email per reading, however many hearings changed. Sent after the commit; a failure never undoes the reading. */
+async function tellClient(projectId: string, court: string, news: ClientNews[]) {
+  if (!news.length) return;
+  const only = news.length === 1 ? news[0]! : null;
+  await sendClientEmail(projectId, {
+    subject: only
+      ? `${clientNewsLabels[only.change].subject} · ${only.when}`
+      : "Промяна в заседанията по делото",
+    intro: only
+      ? only.change === "new"
+        ? "Съдът насрочи заседание по делото Ви."
+        : only.change === "moved"
+          ? "Съдът премести заседание по делото Ви."
+          : "Съдът отмени заседание по делото Ви."
+      : "Съдът промени заседанията по делото Ви.",
+    facts: [
+      ...news.map(
+        (item) =>
+          [clientNewsLabels[item.change].fact, item.when] as [string, string],
+      ),
+      ...(court ? [["Къде", court] as [string, string]] : []),
+    ],
+    cta: "Отворете делото",
+    outro: "Ако имате въпрос, можете да го зададете писмено в портала.",
+  }).catch((cause) => console.error("[epep] client email", cause));
+}
+
+/** Moves the reminders of an event with its hearing, the lawyer's own choices included. */
+async function moveReminders(
+  db: Db,
+  eventId: string,
+  organizationId: string,
+  startsAt: Date,
+) {
+  const rows = await db
+    .select({
+      id: calendarReminders.id,
+      minutes: calendarReminders.offsetMinutes,
+    })
+    .from(calendarReminders)
+    .where(eq(calendarReminders.eventId, eventId));
+  if (!rows.length) {
+    await setReminders(db, eventId, organizationId, startsAt);
+    return;
+  }
+  for (const row of rows) {
+    const sendAt = new Date(startsAt.getTime() - row.minutes * 60_000);
+    if (sendAt.getTime() <= Date.now())
+      await db.delete(calendarReminders).where(eq(calendarReminders.id, row.id));
+    else
+      await db
+        .update(calendarReminders)
+        .set({
+          sendAt,
+          sentAt: null,
+          outcome: null,
+          outcomeNote: null,
+          attempts: 0,
+        })
+        .where(eq(calendarReminders.id, row.id));
+  }
 }
 
 async function setReminders(
@@ -179,7 +271,7 @@ export async function syncProceeding(proceedingId: string) {
     .where(eq(projects.id, proceeding.projectId))
     .limit(1);
   const projectName = project?.name ?? "Дело";
-  const first = proceeding.epepSyncedAt == null;
+  const news: ClientNews[] = [];
   try {
     let gid = proceeding.epepGid;
     let found: EpepCase | null = null;
@@ -202,6 +294,19 @@ export async function syncProceeding(proceedingId: string) {
     ]);
 
     await db.transaction(async (tx) => {
+      // The row is locked: "Обнови" pressed during the scheduled reading waits, then sees what it wrote.
+      const [locked] = await tx
+        .select({ syncedAt: caseProceedings.epepSyncedAt })
+        .from(caseProceedings)
+        .where(eq(caseProceedings.id, proceeding.id))
+        .for("update");
+      const first = locked?.syncedAt == null;
+      const [details] = await tx
+        .select({ share: caseDetails.shareHearings })
+        .from(caseDetails)
+        .where(eq(caseDetails.projectId, proceeding.projectId))
+        .limit(1);
+      const share = details?.share ?? false;
       const knownHearings = new Map(
         (
           await tx
@@ -225,6 +330,52 @@ export async function syncProceeding(proceedingId: string) {
         const when = `${startsAt.toLocaleDateString("bg-BG", { timeZone: "Europe/Sofia" })}${allDay ? "" : ` ${startsAt.toLocaleTimeString("bg-BG", { timeZone: "Europe/Sofia", hour: "2-digit", minute: "2-digit" })}`}`;
         const known = knownHearings.get(item.gid);
         if (!known) {
+          // The lawyer may have typed the same hearing in already: it is linked, not doubled.
+          const [typed] = await tx
+            .select({
+              id: calendarEvents.id,
+              clientVisible: calendarEvents.clientVisible,
+            })
+            .from(calendarEvents)
+            .where(
+              and(
+                eq(calendarEvents.organizationId, proceeding.organizationId),
+                eq(calendarEvents.projectId, proceeding.projectId),
+                eq(calendarEvents.kind, "hearing"),
+                eq(calendarEvents.startsAt, startsAt),
+                eq(calendarEvents.status, "scheduled"),
+                sql`not exists (select 1 from ${epepHearings} h where h.calendar_event_id = ${calendarEvents.id})`,
+              ),
+            )
+            .limit(1);
+          if (typed) {
+            await tx
+              .update(calendarEvents)
+              .set({
+                proceedingId: proceeding.id,
+                ...(share && !past ? { clientVisible: true } : {}),
+                ...(eventStatus !== "scheduled" ? { status: eventStatus } : {}),
+                ...(past && item.hearingResult
+                  ? { outcomeNote: item.hearingResult }
+                  : {}),
+                updatedAt: new Date(),
+              })
+              .where(eq(calendarEvents.id, typed.id));
+            await tx.insert(epepHearings).values({
+              organizationId: proceeding.organizationId,
+              proceedingId: proceeding.id,
+              epepGid: item.gid,
+              startsAt,
+              hearingType: item.hearingType ?? null,
+              result: item.hearingResult ?? null,
+              isCanceled: canceled,
+              courtRoom: item.courtRoom ?? null,
+              calendarEventId: typed.id,
+            });
+            if (!first && share && !past && !canceled && !typed.clientVisible)
+              news.push({ change: "new", when });
+            continue;
+          }
           const [event] = await tx
             .insert(calendarEvents)
             .values({
@@ -246,6 +397,7 @@ export async function syncProceeding(proceedingId: string) {
               startsAt,
               allDay,
               createdBy: proceeding.epepLinkedBy ?? proceeding.organizationId,
+              clientVisible: share && !past,
               status: eventStatus,
               outcomeNote:
                 past && item.hearingResult ? item.hearingResult : null,
@@ -269,7 +421,7 @@ export async function syncProceeding(proceedingId: string) {
               proceeding.organizationId,
               startsAt,
             );
-          if (!first && !canceled && !past)
+          if (!first && !canceled && !past) {
             await tell(
               tx as unknown as Db,
               proceeding,
@@ -278,6 +430,8 @@ export async function syncProceeding(proceedingId: string) {
               "Ново заседание по делото",
               `${when}${label ? `, ${label}` : ""}`,
             );
+            if (share) news.push({ change: "new", when });
+          }
           continue;
         }
         const moved = known.startsAt.getTime() !== startsAt.getTime();
@@ -323,14 +477,14 @@ export async function syncProceeding(proceedingId: string) {
               })
               .where(eq(calendarEvents.id, known.calendarEventId));
             if (moved && eventStatus === "scheduled")
-              await setReminders(
+              await moveReminders(
                 tx as unknown as Db,
                 known.calendarEventId,
                 proceeding.organizationId,
                 startsAt,
               );
           }
-          if (!first && moved && !past)
+          if (!first && moved && !past && !canceled) {
             await tell(
               tx as unknown as Db,
               proceeding,
@@ -339,7 +493,9 @@ export async function syncProceeding(proceedingId: string) {
               "Заседанието е преместено",
               when,
             );
-          if (!first && cancelChanged && canceled)
+            if (share) news.push({ change: "moved", when });
+          }
+          if (!first && cancelChanged && canceled) {
             await tell(
               tx as unknown as Db,
               proceeding,
@@ -348,9 +504,15 @@ export async function syncProceeding(proceedingId: string) {
               "Заседанието е отменено",
               when,
             );
+            if (share && !past) news.push({ change: "cancelled", when });
+          }
         }
       }
 
+      const recentFrom = addDays(
+        sofiaParts(new Date()).date,
+        -RECENT_ACT_DAYS,
+      );
       const knownActs = new Set(
         (
           await tx
@@ -360,8 +522,27 @@ export async function syncProceeding(proceedingId: string) {
         ).map((row) => row.gid),
       );
       for (const act of acts) {
-        if (knownActs.has(act.gid)) continue;
-        await tx
+        const inPowerOn = dateOnly(act.dateInPower);
+        if (knownActs.has(act.gid)) {
+          // An act that entered into force has no open deadline left to ask about.
+          if (inPowerOn)
+            await tx
+              .update(epepActs)
+              .set({
+                inPowerOn,
+                serviceState: sql`case when ${epepActs.serviceState} = 'waiting' then 'dismissed' else ${epepActs.serviceState} end`,
+              })
+              .where(
+                and(
+                  eq(epepActs.proceedingId, proceeding.id),
+                  eq(epepActs.epepGid, act.gid),
+                  isNull(epepActs.inPowerOn),
+                ),
+              );
+          continue;
+        }
+        const signedOn = dateOnly(act.dateSigned);
+        const [saved] = await tx
           .insert(epepActs)
           .values({
             organizationId: proceeding.organizationId,
@@ -369,10 +550,17 @@ export async function syncProceeding(proceedingId: string) {
             epepGid: act.gid,
             kind: act.actKindName ?? null,
             number: act.number == null ? null : String(act.number),
-            signedOn: dateOnly(act.dateSigned),
-            inPowerOn: dateOnly(act.dateInPower),
+            signedOn,
+            inPowerOn,
+            serviceState:
+              canCarryDeadline(act.actKindName) &&
+              !inPowerOn &&
+              (!first || (signedOn !== null && signedOn >= recentFrom))
+                ? "waiting"
+                : null,
           })
-          .onConflictDoNothing();
+          .onConflictDoNothing()
+          .returning({ id: epepActs.id });
         if (!first)
           await tell(
             tx as unknown as Db,
@@ -383,6 +571,7 @@ export async function syncProceeding(proceedingId: string) {
             [act.actKindName, act.number ? `№ ${act.number}` : null]
               .filter(Boolean)
               .join(" "),
+            saved?.id,
           );
       }
 
@@ -397,14 +586,31 @@ export async function syncProceeding(proceedingId: string) {
           epepJudge: judge ?? null,
           ...(panel && !proceeding.panel ? { panel: panel.slice(0, 120) } : {}),
           epepSyncedAt: new Date(),
+          epepCheckedAt: new Date(),
           epepSyncError: null,
           epepFailCount: 0,
           updatedAt: new Date(),
         })
         .where(eq(caseProceedings.id, proceeding.id));
     });
+    await tellClient(proceeding.projectId, proceeding.court ?? "", news);
     return { ok: true as const };
   } catch (cause) {
+    // The portal is down: not this case's fault, so it is not counted and the last good reading stays as it is.
+    if (cause instanceof EpepDownError) {
+      await db
+        .update(caseProceedings)
+        .set({
+          epepCheckedAt: new Date(Date.now() - syncEvery() + DOWN_RETRY_MS),
+          ...(proceeding.epepSyncedAt == null
+            ? {
+                epepSyncError: `${cause.message} Ще опитаме пак автоматично.`,
+              }
+            : {}),
+        })
+        .where(eq(caseProceedings.id, proceeding.id));
+      return { ok: false as const, down: true as const, error: cause.message };
+    }
     const message =
       cause instanceof EpepError
         ? cause.message
@@ -414,6 +620,7 @@ export async function syncProceeding(proceedingId: string) {
       .update(caseProceedings)
       .set({
         epepSyncError: message,
+        epepCheckedAt: new Date(),
         epepFailCount: sql`${caseProceedings.epepFailCount} + 1`,
         updatedAt: new Date(),
       })
@@ -475,6 +682,7 @@ export async function attachEpepCase(input: {
         epepJudge: null,
         epepLinkedBy: input.linkedBy,
         epepSyncedAt: null,
+        epepCheckedAt: null,
         epepSyncError: null,
         epepFailCount: 0,
         ...noFiling,
@@ -605,61 +813,114 @@ export async function checkFiling(proceedingId: string) {
   }
 }
 
-/**
- * The daily run: every pending linked proceeding not read in the last 11 hours, oldest first. One that failed
- * six times in a row waits for a manual "Обнови".
- */
-export async function runEpepSync(limit = 60) {
-  const db = getDatabase();
-  const due = await db
-    .select({ id: caseProceedings.id })
+const dueWhere = (every: number) =>
+  and(
+    isNotNull(caseProceedings.epepCourtId),
+    inArray(caseProceedings.status, ["pending", "suspended"]),
+    lt(caseProceedings.epepFailCount, MAX_FAILURES),
+    // Each failure in a row adds one more interval of waiting.
+    sql`(${caseProceedings.epepCheckedAt} is null or ${caseProceedings.epepCheckedAt} < now() - (${every}::bigint * (${caseProceedings.epepFailCount} + 1)) * interval '1 millisecond')`,
+  );
+
+/** For /app/admin: is the reading keeping up. */
+export async function getEpepHealth() {
+  const [row] = await getDatabase()
+    .select({
+      linked: sql<number>`count(*)::int`,
+      due: sql<number>`(count(*) filter (where ${dueWhere(syncEvery())}))::int`,
+      stopped: sql<number>`(count(*) filter (where ${caseProceedings.epepFailCount} >= ${MAX_FAILURES}))::int`,
+      oldest: sql<
+        string | null
+      >`min(coalesce(${caseProceedings.epepSyncedAt}, ${caseProceedings.updatedAt})) filter (where ${caseProceedings.epepFailCount} < ${MAX_FAILURES})`,
+    })
     .from(caseProceedings)
     .where(
       and(
         isNotNull(caseProceedings.epepCourtId),
         inArray(caseProceedings.status, ["pending", "suspended"]),
-        lt(caseProceedings.epepFailCount, MAX_FAILURES),
-        or(
-          isNull(caseProceedings.epepSyncedAt),
-          lt(
-            caseProceedings.epepSyncedAt,
-            new Date(Date.now() - SYNC_EVERY_MS),
-          ),
-        ),
       ),
-    )
-    .orderBy(sql`${caseProceedings.epepSyncedAt} asc nulls first`)
-    .limit(limit);
+    );
+  return row!;
+}
+
+let running = false;
+
+/**
+ * Started every ten minutes between 06 and 20 (deploy/cron/loop.sh) and right after a bulk import. Reads the
+ * cases that are due until the time is up: never read first, then the ones with a hearing in the next 14 days,
+ * then the longest unread. Only one run at a time, so ЕПЕП gets at most one request a second from us.
+ */
+export async function runEpepSync(budgetMs = 8 * 60_000) {
+  if (running) return { skipped: "running" as const };
+  running = true;
+  const until = Date.now() + budgetMs;
+  const every = syncEvery();
+  const db = getDatabase();
   let ok = 0;
   let failed = 0;
-  for (const { id } of due) {
-    const result = await syncProceeding(id);
-    if (result.ok) ok++;
-    else failed++;
-  }
-  // Filed claims waiting for their case number, each asked again after 11 hours.
-  const filings = await db
-    .select({ id: caseProceedings.id })
-    .from(caseProceedings)
-    .where(
-      and(
-        isNotNull(caseProceedings.epepFilingNumber),
-        isNull(caseProceedings.epepCourtId),
-        or(
-          isNull(caseProceedings.epepFilingCheckedAt),
-          lt(
-            caseProceedings.epepFilingCheckedAt,
-            new Date(Date.now() - SYNC_EVERY_MS),
+  let formed = 0;
+  let checkedFilings = 0;
+  let down = 0;
+  const open = () => Date.now() < until && down < MAX_DOWN;
+  try {
+    // Filed claims waiting for their case number: few, asked twice a day.
+    const filings = await db
+      .select({ id: caseProceedings.id })
+      .from(caseProceedings)
+      .where(
+        and(
+          isNotNull(caseProceedings.epepFilingNumber),
+          isNull(caseProceedings.epepCourtId),
+          or(
+            isNull(caseProceedings.epepFilingCheckedAt),
+            lt(
+              caseProceedings.epepFilingCheckedAt,
+              new Date(Date.now() - WEEKEND_EVERY_MS),
+            ),
           ),
         ),
-      ),
-    )
-    .orderBy(sql`${caseProceedings.epepFilingCheckedAt} asc nulls first`)
-    .limit(Math.max(10, Math.floor(limit / 3)));
-  let formed = 0;
-  for (const { id } of filings) {
-    const result = await checkFiling(id);
-    if (result.ok && result.formed) formed++;
+      )
+      .orderBy(sql`${caseProceedings.epepFilingCheckedAt} asc nulls first`)
+      .limit(20);
+    for (const { id } of filings) {
+      if (!open()) break;
+      const result = await checkFiling(id);
+      checkedFilings++;
+      if (result.ok && result.formed) formed++;
+    }
+    // Small batches, so cases added during the run are taken in the same run.
+    while (open()) {
+      const due = await db
+        .select({ id: caseProceedings.id })
+        .from(caseProceedings)
+        .where(dueWhere(every))
+        .orderBy(
+          sql`(${caseProceedings.epepCheckedAt} is null) desc`,
+          sql`exists (select 1 from ${epepHearings} h where h.proceeding_id = ${caseProceedings.id} and not h.is_canceled and h.starts_at between now() and now() + interval '14 days') desc`,
+          sql`${caseProceedings.epepCheckedAt} asc nulls first`,
+        )
+        .limit(10);
+      if (!due.length) break;
+      for (const { id } of due) {
+        if (!open()) break;
+        const result = await syncProceeding(id);
+        if (result.ok) {
+          ok++;
+          down = 0;
+        } else {
+          failed++;
+          down = "down" in result ? down + 1 : 0;
+        }
+      }
+    }
+    return {
+      ok,
+      failed,
+      filings: checkedFilings,
+      formed,
+      stopped: down >= MAX_DOWN ? "portal" : Date.now() >= until ? "time" : null,
+    };
+  } finally {
+    running = false;
   }
-  return { due: due.length, ok, failed, filings: filings.length, formed };
 }
