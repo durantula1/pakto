@@ -148,7 +148,7 @@ export function PushSettings({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="min-w-0 flex-1 basis-56">
                 За наближаващ срок, нов акт, промяна в заседание и когато
-                клиентът ти пише.
+                клиентът изпрати документ.
               </p>
               <Button
                 isDisabled={working}

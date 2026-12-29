@@ -11,7 +11,7 @@ export const pushKinds = {
   },
   client: {
     label: "Клиентът",
-    detail: "Когато пише, изпрати документ или потвърди хонорар.",
+    detail: "Когато изпрати документ или потвърди хонорар.",
   },
 } as const;
 
@@ -22,7 +22,6 @@ export const pushKindIds = Object.keys(pushKinds) as PushKind[];
 export const pushEvents: Record<string, { kind: PushKind; title?: string }> = {
   epep_act: { kind: "act" },
   epep_hearing: { kind: "hearing" },
-  client_message: { kind: "client", title: "Клиент ти писа" },
   client_document_uploaded: {
     kind: "client",
     title: "Клиент изпрати документ",

@@ -187,7 +187,7 @@ async function tellClient(
       ...(court ? [["Къде", court] as [string, string]] : []),
     ],
     cta: "Отворете делото",
-    outro: "Ако имате въпрос, можете да го зададете писмено в портала.",
+    outro: "Ако имате въпрос, обадете се на адвоката си.",
   }).catch((cause) => console.error("[epep] client email", cause));
 }
 
