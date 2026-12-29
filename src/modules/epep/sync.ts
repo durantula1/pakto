@@ -161,7 +161,11 @@ const clientNewsLabels = {
 } as const;
 
 /** One email per reading, however many hearings changed. Sent after the commit; a failure never undoes the reading. */
-async function tellClient(projectId: string, court: string, news: ClientNews[]) {
+async function tellClient(
+  projectId: string,
+  court: string,
+  news: ClientNews[],
+) {
   if (!news.length) return;
   const only = news.length === 1 ? news[0]! : null;
   await sendClientEmail(projectId, {
@@ -208,7 +212,9 @@ async function moveReminders(
   for (const row of rows) {
     const sendAt = new Date(startsAt.getTime() - row.minutes * 60_000);
     if (sendAt.getTime() <= Date.now())
-      await db.delete(calendarReminders).where(eq(calendarReminders.id, row.id));
+      await db
+        .delete(calendarReminders)
+        .where(eq(calendarReminders.id, row.id));
     else
       await db
         .update(calendarReminders)
@@ -510,10 +516,7 @@ export async function syncProceeding(proceedingId: string) {
         }
       }
 
-      const recentFrom = addDays(
-        sofiaParts(new Date()).date,
-        -RECENT_ACT_DAYS,
-      );
+      const recentFrom = addDays(sofiaParts(new Date()).date, -RECENT_ACT_DAYS);
       const knownActs = new Set(
         (
           await tx
@@ -919,7 +922,8 @@ export async function runEpepSync(budgetMs = 8 * 60_000) {
       failed,
       filings: checkedFilings,
       formed,
-      stopped: down >= MAX_DOWN ? "portal" : Date.now() >= until ? "time" : null,
+      stopped:
+        down >= MAX_DOWN ? "portal" : Date.now() >= until ? "time" : null,
     };
   } finally {
     running = false;

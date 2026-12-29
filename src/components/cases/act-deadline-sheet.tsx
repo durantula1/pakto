@@ -51,9 +51,7 @@ export function ActDeadlineSheet({
       className="w-full overflow-y-auto sm:max-w-md data-[side=right]:sm:max-w-md"
     >
       <SheetHeader className="px-6 pt-6">
-        <SheetTitle className="text-lg font-semibold">
-          Срок по акта
-        </SheetTitle>
+        <SheetTitle className="text-lg font-semibold">Срок по акта</SheetTitle>
         <SheetDescription>
           {actName(act)}
           {act.signedOn

@@ -218,8 +218,7 @@ export async function getCaseAttention(
   return {
     newActs: acts.map(({ instance, caseKind, ...act }) => ({
       ...act,
-      suggested:
-        suggestDeadline(act.kind, caseKind ?? "civil", instance) ?? "",
+      suggested: suggestDeadline(act.kind, caseKind ?? "civil", instance) ?? "",
     })),
     epepProblems: epep.map((row) => ({
       id: row.id,

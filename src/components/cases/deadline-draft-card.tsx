@@ -58,9 +58,7 @@ export function DeadlineDraftCard() {
       className="grid gap-4 border border-l-4 border-ink border-l-blue bg-card p-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-5"
     >
       <div className="min-w-0">
-        <p className="text-sm text-muted-foreground">
-          Сметна го в калкулатора
-        </p>
+        <p className="text-sm text-muted-foreground">Сметна го в калкулатора</p>
         <h2 className="text-lg font-bold tracking-tight">{draft.title}</h2>
         <p className="text-sm first-letter:uppercase">{longDay(draft.due)}</p>
       </div>

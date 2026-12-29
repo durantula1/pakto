@@ -14,7 +14,10 @@ export type DeadlineDraft = {
 
 export function keepDeadlineDraft(draft: Omit<DeadlineDraft, "savedAt">) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ ...draft, savedAt: Date.now() }),
+    );
     return true;
   } catch {
     return false;

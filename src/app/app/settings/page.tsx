@@ -20,7 +20,11 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { roleLabel } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
-import { getSessionUser, hasSecondCode, userHasPassword } from "@/lib/auth/server";
+import {
+  getSessionUser,
+  hasSecondCode,
+  userHasPassword,
+} from "@/lib/auth/server";
 import { updateProfileAction } from "@/modules/account/actions";
 import { syncProfileEmail } from "@/modules/account/mutations";
 import { getAccountProfile } from "@/modules/account/queries";

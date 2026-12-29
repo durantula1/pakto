@@ -116,7 +116,10 @@ export const emailEventGroups = {
     title: "Срокове и плащания",
     description: "Неща, които чакат действие от фирмата.",
   },
-  fees: { title: "Хонорари", description: "Потвърден хонорар и списък на разноските." },
+  fees: {
+    title: "Хонорари",
+    description: "Потвърден хонорар и списък на разноските.",
+  },
   registry: {
     title: "Търговски регистър",
     description:

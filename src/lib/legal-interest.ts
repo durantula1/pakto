@@ -78,7 +78,8 @@ export function computeLegalInterest(
   from: string,
   to: string,
 ): InterestResult {
-  if (!isIsoDate(from) || !isIsoDate(to)) throw new Error("Датите не са верни.");
+  if (!isIsoDate(from) || !isIsoDate(to))
+    throw new Error("Датите не са верни.");
   if (to < from) throw new Error("Крайната дата е преди началната.");
   if (!(principal > 0)) throw new Error("Сумата трябва да е над нула.");
   const byStart = new Map(rates.map((rate) => [rate.from, rate]));
@@ -244,7 +245,8 @@ export function computeInterestWithPayments(
   payments: Payment[],
   order: PaymentOrder = "interest",
 ): PaidInterestResult {
-  if (!isIsoDate(from) || !isIsoDate(to)) throw new Error("Датите не са верни.");
+  if (!isIsoDate(from) || !isIsoDate(to))
+    throw new Error("Датите не са верни.");
   if (to < from) throw new Error("Крайната дата е преди началната.");
   if (!(principal > 0)) throw new Error("Сумата трябва да е над нула.");
   const periods: InterestPeriod[] = [];
@@ -264,15 +266,11 @@ export function computeInterestWithPayments(
   )) {
     if (!isIsoDate(payment.date) || !(payment.amount > 0))
       throw new Error("Всяко плащане има нужда от дата и сума.");
-    if (payment.date > to)
-      throw new Error("Има плащане след крайната дата.");
+    if (payment.date > to) throw new Error("Има плащане след крайната дата.");
     accrue(payment.date);
     const toInterest =
       order === "interest" ? Math.min(owed, payment.amount) : 0;
-    const toPrincipal = Math.min(
-      left,
-      roundCents(payment.amount - toInterest),
-    );
+    const toPrincipal = Math.min(left, roundCents(payment.amount - toInterest));
     owed = roundCents(owed - toInterest);
     left = roundCents(left - toPrincipal);
     applied.push({
@@ -285,9 +283,7 @@ export function computeInterestWithPayments(
   accrue(to);
   return {
     days: periods.reduce((sum, item) => sum + item.days, 0),
-    interest: roundCents(
-      periods.reduce((sum, item) => sum + item.interest, 0),
-    ),
+    interest: roundCents(periods.reduce((sum, item) => sum + item.interest, 0)),
     periods,
     payments: applied,
     leftPrincipal: left,
