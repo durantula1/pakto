@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -25,6 +26,15 @@ function Row({
       <span>{label}</span>
       <b>{value}</b>
     </div>
+  );
+}
+
+function Topic({ title, count }: { title: string; count: number }) {
+  return (
+    <span>
+      {title}
+      <small aria-hidden="true">{count} функции</small>
+    </span>
   );
 }
 
@@ -163,7 +173,7 @@ export function LawFolder() {
       <div className="law-head pad">
         <h2>Всичко за делото, на едно място.</h2>
         <p>
-          {lawFeatureCount} функции, които работят днес. Изберете тема, за да
+          {lawFeatureCount} функции, които работят днес. Натиснете тема, за да
           видите какво прави Pakto в нея.
         </p>
       </div>
@@ -189,8 +199,10 @@ export function LawFolder() {
               }}
               onKeyDown={onKeyDown}
             >
-              {group.title}
-              <span aria-hidden="true">{group.items.length}</span>
+              <Topic title={group.title} count={group.items.length} />
+              <i aria-hidden="true">
+                <ArrowRight />
+              </i>
             </button>
           ))}
         </div>
@@ -206,8 +218,10 @@ export function LawFolder() {
                   aria-controls={`lf-${group.id}`}
                   onClick={(event) => toggle(index, event.currentTarget)}
                 >
-                  {group.title}
-                  <span aria-hidden="true">{group.items.length}</span>
+                  <Topic title={group.title} count={group.items.length} />
+                  <i aria-hidden="true">
+                    <Plus />
+                  </i>
                 </button>
                 <div
                   id={`lf-${group.id}`}

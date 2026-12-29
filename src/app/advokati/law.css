@@ -324,6 +324,13 @@
   color: var(--g);
 }
 
+/* Five links need one more column on small laptops. */
+@media (max-width: 75rem) {
+  .ys.law .nav .links {
+    grid-column: 3 / 10;
+  }
+}
+
 /* Every feature by topic (law-folder.tsx): topics on the left, the open one on the right. */
 .lf {
   display: grid;
@@ -349,15 +356,48 @@
   letter-spacing: -0.04em;
   line-height: 1.05;
   text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 
-  span {
+  small {
+    display: block;
+    margin-top: 0.4rem;
     color: var(--g);
     font-size: 1.05rem;
     font-weight: 500;
     letter-spacing: 0;
   }
-  &:hover {
+  /* The square says "press me": an arrow to the pane beside, a plus where the topic opens below. */
+  i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--ink);
     background: #fff;
+    color: var(--ink);
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    transition: transform 0.15s;
+  }
+  /* On a touch screen the hover would stay on after the tap. */
+  @media (hover: hover) {
+    &:hover {
+      background: #fff;
+
+      i {
+        background: var(--ink);
+        color: #fff;
+      }
+    }
   }
   &:focus-visible {
     outline-offset: -5px;
@@ -370,9 +410,26 @@
     &:focus-visible {
       outline-color: #fff;
     }
-    span {
+    small {
       color: #fff;
     }
+    i {
+      border-color: #fff;
+      background: #fff;
+      color: var(--blue);
+    }
+  }
+}
+.lf-tabs button:not([aria-selected="true"]):hover svg {
+  transform: translateX(0.2rem);
+}
+.lf-open[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lf-tabs svg,
+  .lf-open svg {
+    transition: none;
   }
 }
 .lf-tabs button:last-child {
