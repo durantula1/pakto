@@ -22,7 +22,7 @@ export const categoryRules: Record<
   { exact: string[]; prefixes: string[] }
 > = {
   payments: {
-    exact: ["client_fees_confirmed"],
+    exact: ["client_fees_confirmed", "costs_reminder"],
     prefixes: ["payment_", "installment_", "receipt_"],
   },
   clients: {

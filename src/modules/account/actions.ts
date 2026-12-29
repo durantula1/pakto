@@ -14,6 +14,7 @@ import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { escapeHtml, sendEmail } from "@/lib/email/send";
 import { getPublicEnvironment } from "@/lib/env/public";
 import { accountDeletionDate } from "@/lib/legal";
+import { forgetPushDevices } from "@/modules/push/send";
 import { auth, getSessionUser, signOutEverywhere, userHasPassword, verifyUserPassword } from "@/lib/auth/server";
 import { recordLegalConsent } from "@/modules/account/mutations";
 import { getAccountDeletionPlan, getLeaveBlocker } from "@/modules/account/queries";
@@ -91,7 +92,7 @@ const passwordSchema = z.object({
 export async function changePasswordAction(formData: FormData): Promise<ActionResult> {
   const parsed = passwordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  await currentUser();
+  const { user } = await currentUser();
   if (parsed.data.password === parsed.data.currentPassword) return { error: "Новата парола трябва да е различна от старата." };
   if (parsed.data.password.length > 72) return { error: "Паролата може да е до 72 символа." };
   try {
@@ -104,6 +105,7 @@ export async function changePasswordAction(formData: FormData): Promise<ActionRe
     if (isAPIError(error) && error.body?.code === "INVALID_PASSWORD") return { error: "Текущата парола не е правилна." };
     return { error: "Паролата не беше сменена. Опитай отново." };
   }
+  await forgetPushDevices(user.id);
 }
 
 export async function signOutEverywhereAction() {

@@ -91,6 +91,7 @@ import { listLegalRates } from "@/modules/interest/rates";
 import { documentTemplates } from "@/modules/documents/templates";
 import { dateOnly, dateWithTime } from "@/lib/dates";
 import { termsFor } from "@/lib/terms";
+import { CaseCosts } from "@/components/cases/case-costs";
 import { CaseFees } from "@/components/cases/case-fees";
 import {
   CaseDeadlines,
@@ -108,6 +109,7 @@ import {
   listDocumentRequests,
 } from "@/modules/document-requests/queries";
 import { listCustomKinds } from "@/modules/cases/custom-kinds";
+import { getCaseCosts } from "@/modules/cases/cost-queries";
 import { getCaseFile } from "@/modules/cases/queries";
 import { canCarryDeadline, suggestDeadline } from "@/modules/epep/acts";
 import { getCaseLinks } from "@/modules/cases/link-queries";
@@ -232,6 +234,7 @@ export default async function ProjectPage({
     documentRequestList,
     clientLinked,
     customKinds,
+    caseCostData,
   ] = legal
     ? await Promise.all([
         getCaseFile(context.organizationId, projectId),
@@ -247,8 +250,9 @@ export default async function ProjectPage({
         listDocumentRequests(context.organizationId, projectId),
         hasClientLink(projectId),
         listCustomKinds(context.organizationId),
+        getCaseCosts(context.organizationId, projectId),
       ])
-    : [null, [], null, [], 0, [], null, [], [], false, []];
+    : [null, [], null, [], 0, [], null, [], [], false, [], null];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
@@ -518,6 +522,28 @@ export default async function ProjectPage({
     (sum, fee) => sum + Math.max(fee.amountMinor - fee.receivedMinor, 0),
     0,
   );
+  const costsSection = caseCostData ? (
+    <CaseCosts
+      projectId={projectId}
+      costs={caseCostData.costs}
+      listedOn={
+        caseCostData.listedAt ? dateOnly.format(caseCostData.listedAt) : null
+      }
+      stale={caseCostData.stale}
+      paidFees={caseFees
+        .filter((fee) => fee.receivedMinor > 0)
+        .map((fee) => ({
+          id: fee.id,
+          title: fee.title,
+          paidCents: fee.receivedMinor,
+        }))}
+      documents={storeDocuments.map((item) => ({
+        id: item.id,
+        name: item.name,
+      }))}
+      canManage={canRecordPayments && project.status !== "archived"}
+    />
+  ) : null;
   const activeProceeding = caseFile?.proceedings.findLast(
     (item) => item.status === "pending",
   );
@@ -1143,6 +1169,7 @@ export default async function ProjectPage({
                     }
                     portal={context.features.portalMode !== "off"}
                   />
+                  {costsSection}
                 </>
               ) : null}
               {/* Keyed by page, so a page link shows the skeleton instead of the old rows. */}
@@ -1228,12 +1255,17 @@ export default async function ProjectPage({
                 canResolve={canRecordPayments}
               />
               {legal ? (
-                <CaseFees
-                  projectId={projectId}
-                  fees={caseFees}
-                  canManage={canRecordPayments && project.status !== "archived"}
-                  portal={context.features.portalMode !== "off"}
-                />
+                <>
+                  <CaseFees
+                    projectId={projectId}
+                    fees={caseFees}
+                    canManage={
+                      canRecordPayments && project.status !== "archived"
+                    }
+                    portal={context.features.portalMode !== "off"}
+                  />
+                  {costsSection}
+                </>
               ) : (
                 <ProjectPaymentsSummary
                   state={state}

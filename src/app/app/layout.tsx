@@ -21,6 +21,7 @@ import {
 
 import { AnalyticsIdentity } from "@/components/analytics/posthog-loader";
 import { Wordmark } from "@/components/brand/wordmark";
+import { PushOffer } from "@/components/push/push-offer";
 import { LiveNotifications } from "@/components/workspace/live-notifications";
 import {
   NewMenu,
@@ -73,6 +74,7 @@ import { WHATS_NEW_VERSION } from "@/lib/whats-new";
 import { WhatsNewDialog } from "@/components/workspace/whats-new-dialog";
 import { SurveyDialog } from "@/components/survey/survey-dialog";
 import { surveyIsDue } from "@/modules/survey/queries";
+import { vapidKeys } from "@/modules/push/keys";
 import { pathLabelsFor, termsFor } from "@/lib/terms";
 import { TermsProvider } from "@/components/workspace/terms-provider";
 import {
@@ -504,6 +506,12 @@ export default async function WorkspaceLayout({
           <NavigationProgress />
         </Suspense>
         <LiveNotifications />
+        {lawFirm ? (
+          <PushOffer
+            userId={context.userId}
+            publicKey={vapidKeys().publicKey}
+          />
+        ) : null}
         <AnalyticsIdentity
           organizationId={context.organizationId}
           vertical={context.features.vertical}

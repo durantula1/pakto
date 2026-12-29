@@ -146,6 +146,7 @@ async function tell(
     eventType,
     title,
     body: `${projectName}: ${body}`,
+    push: [proceeding.caseNumber, body].filter(Boolean).join(" · "),
     href: `/app/projects/${proceeding.projectId}?tab=proceedings${actId ? `&act=${actId}` : ""}`,
   });
 }

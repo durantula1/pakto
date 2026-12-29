@@ -17,6 +17,7 @@ import { escapeHtml, sendEmail } from "@/lib/email/send";
 import { getPublicEnvironment } from "@/lib/env/public";
 import { recordSignupAttribution } from "@/lib/analytics/record-signup-attribution";
 import { recordLegalConsent } from "@/modules/account/mutations";
+import { forgetPushDevices } from "@/modules/push/send";
 
 /** Session cookies are `pakto.session_token` (and `__Secure-pakto…` over https). */
 export const AUTH_COOKIE_PREFIX = "pakto";
@@ -84,6 +85,8 @@ export const auth = betterAuth({
     maxPasswordLength: 72,
     autoSignIn: false,
     revokeSessionsOnPasswordReset: true,
+    // Signed out everywhere also means no more notifications on those phones.
+    onPasswordReset: async ({ user }) => forgetPushDevices(user.id),
     resetPasswordTokenExpiresIn: 60 * 60,
     password: {
       hash: (password) => bcrypt.hash(password, 11),
@@ -191,6 +194,10 @@ export async function verifyUserPassword(userId: string, password: string) {
 /** Ends every session of the signed-in user, this browser's included. */
 export async function signOutEverywhere() {
   const requestHeaders = await headers();
+  const session = await auth.api
+    .getSession({ headers: requestHeaders })
+    .catch(() => null);
+  if (session) await forgetPushDevices(session.user.id);
   await auth.api.revokeSessions({ headers: requestHeaders }).catch(() => undefined);
   await auth.api.signOut({ headers: requestHeaders }).catch(() => undefined);
 }
