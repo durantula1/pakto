@@ -20,6 +20,8 @@ export type NewAct = ActForDeadline & {
   projectId: string;
   projectName: string;
   court: string | null;
+  /** The published text, once the court has put it out. */
+  documentId: string | null;
 };
 
 const SHOWN = 2;
@@ -51,10 +53,18 @@ export function NewActs({ acts, today }: { acts: NewAct[]; today: string }) {
               </Link>
             </h2>
             <p className="text-sm text-muted-foreground">
-              {[act.projectName, act.court]
-                .filter(Boolean)
-                .join(" · ")}
+              {[act.projectName, act.court].filter(Boolean).join(" · ")}
             </p>
+            {act.documentId ? (
+              <a
+                href={`/api/documents/${act.documentId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex min-h-9 items-center text-sm font-medium text-blue underline-offset-4 hover:underline"
+              >
+                Прочети акта
+              </a>
+            ) : null}
           </div>
           <div className="grid shrink-0 gap-2">
             <p className="font-semibold">Връчено ли ти е?</p>

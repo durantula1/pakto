@@ -23,6 +23,7 @@ import {
   clients,
   documentRequests,
   epepActs,
+  projectDocuments,
   projectMembers,
   projects,
 } from "@/db/schema";
@@ -175,6 +176,7 @@ export async function getCaseAttention(
             kind: epepActs.kind,
             number: epepActs.number,
             signedOn: epepActs.signedOn,
+            documentId: projectDocuments.id,
             projectId: projects.id,
             projectName: projects.name,
             court: caseProceedings.court,
@@ -189,6 +191,13 @@ export async function getCaseAttention(
           .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
           .leftJoin(clients, eq(clients.id, projects.clientId))
           .leftJoin(caseDetails, eq(caseDetails.projectId, projects.id))
+          .leftJoin(
+            projectDocuments,
+            and(
+              eq(projectDocuments.id, epepActs.documentId),
+              isNull(projectDocuments.deletedAt),
+            ),
+          )
           .where(
             and(
               visible(projects.id),

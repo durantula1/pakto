@@ -173,16 +173,17 @@ async function saveDocumentRow(input: {
         id: projectDocuments.id,
         version: projectDocuments.version,
       });
-    await tx.insert(timelineEvents).values({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      actorType: input.contactId ? "portal_contact" : "staff",
-      actorId: input.userId ?? input.contactId ?? null,
-      eventType: "document_uploaded",
-      visibility:
-        input.contactId || input.clientVisible ? "client" : "internal",
-      metadata: { name, folder, version: row!.version },
-    });
+    if (input.userId || input.contactId)
+      await tx.insert(timelineEvents).values({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actorType: input.contactId ? "portal_contact" : "staff",
+        actorId: input.userId ?? input.contactId ?? null,
+        eventType: "document_uploaded",
+        visibility:
+          input.contactId || input.clientVisible ? "client" : "internal",
+        metadata: { name, folder, version: row!.version },
+      });
     return row!;
   });
 }
@@ -194,7 +195,8 @@ export async function storeGeneratedDocument(input: {
   folder: string;
   name: string;
   bytes: Uint8Array;
-  userId: string;
+  /** Null: saved by Pakto itself (an act from ЕПЕП), without a line in the history. */
+  userId: string | null;
 }) {
   if (input.bytes.byteLength > DOCUMENT_MAX_BYTES)
     throw new Error("Файлът е твърде голям.");

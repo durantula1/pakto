@@ -23,7 +23,7 @@ import { requirePermission } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { isValidEik, normalizeEik } from "@/lib/eik";
 import { createClient, normalizePhone } from "@/modules/clients/operations";
-import { caseNumberIn, matchCourt } from "@/modules/epep/case-list";
+import { caseNumberIn, kindHintIn, matchCourt } from "@/modules/epep/case-list";
 import { EpepError } from "@/modules/epep/client";
 import { caseKindFor, instanceFor } from "@/modules/epep/kinds";
 import { lookupAnyKind, rememberedGid } from "@/modules/epep/lookup";
@@ -67,11 +67,15 @@ type Row = z.output<typeof rowSchema>;
 function kindOf(text: string): CaseKind {
   const value = text.toLowerCase();
   if (value.includes("консулт") || value.includes("съвет")) return "advice";
-  if (/^анд|^нахд/.test(value.replace(/\./g, "")) || (value.includes("админ") && value.includes("наказ")))
+  if (
+    /^анд|^нахд/.test(value.replace(/\./g, "")) ||
+    (value.includes("админ") && value.includes("наказ"))
+  )
     return "admin_penal";
   if (value.includes("наказ") || /^н[оч]хд/.test(value.replace(/\./g, "")))
     return "criminal";
-  if (value.includes("админ") || value.startsWith("адм")) return "administrative";
+  if (value.includes("админ") || value.startsWith("адм"))
+    return "administrative";
   if (/търг|(^|[.чвк])т\./.test(value) || value.includes("несъстоят"))
     return "commercial";
   if (value.includes("изпълн") || value.includes("чси")) return "enforcement";
@@ -81,8 +85,12 @@ function kindOf(text: string): CaseKind {
 const key = (value: string) => value.toLowerCase().replace(/\s+/g, "");
 
 /** What names a case the firm already has: court, number and year, with the kind when it is known. */
-const caseKey = (courtId: number, number: number, year: number, kindId?: number | null) =>
-  `${courtId}|${number}/${year}${kindId ? `|${kindId}` : ""}`;
+const caseKey = (
+  courtId: number,
+  number: number,
+  year: number,
+  kindId?: number | null,
+) => `${courtId}|${number}/${year}${kindId ? `|${kindId}` : ""}`;
 
 type Court = { id: number; name: string };
 
@@ -134,7 +142,9 @@ async function existingData(organizationId: string) {
     if (!row.caseNumber) continue;
     numbers.add(key(row.caseNumber));
     const parts = caseNumberIn(row.caseNumber);
-    const court = row.court ? matchCourt(row.court, courts) : null;
+    const court = row.court
+      ? matchCourt(row.court, courts, kindHintIn(row.caseNumber))
+      : null;
     if (parts && court)
       typed.add(caseKey(court.court.id, parts.number, parts.year));
   }
@@ -190,7 +200,9 @@ function problemOf(row: Row, existing: Existing, seen: Set<string>) {
   }
   if (row.caseNumber) {
     const parts = caseNumberIn(row.caseNumber);
-    const court = row.court ? matchCourt(row.court, existing.courts) : null;
+    const court = row.court
+      ? matchCourt(row.court, existing.courts, kindHintIn(row.caseNumber ?? ""))
+      : null;
     const place =
       parts && court ? caseKey(court.court.id, parts.number, parts.year) : null;
     if (
@@ -343,7 +355,10 @@ export async function importCasesAction(
       const kind = epepKind ? caseKindFor(epepKind.name) : kindOf(row.kind);
       const courtName = court?.name.slice(0, 120) ?? row.court;
       const caseNumber = epepKind
-        ? `${epepKind.name} № ${row.epep!.number}/${row.epep!.year}`.slice(0, 60)
+        ? `${epepKind.name} № ${row.epep!.number}/${row.epep!.year}`.slice(
+            0,
+            60,
+          )
         : row.caseNumber;
       const name = caseName(row, caseNumber);
       const known = findClient(existing, row);

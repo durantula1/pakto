@@ -1,9 +1,13 @@
 import "server-only";
 
-import { and, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
-import { caseParties, caseProceedings, projects } from "@/db/schema";
+import { caseParties, caseProceedings, epepActs, projects } from "@/db/schema";
+import { actName } from "@/modules/epep/acts";
+
+/** Shorter words are in every act, so they do not search the texts. */
+const MIN_TEXT = 4;
 
 /** "512/2025", "512 / 2025", "гр.д. 512/2025" or "512 2025": the number and year of a case. */
 export function caseNumberParts(term: string) {
@@ -25,7 +29,8 @@ export function caseSearch(term: string): SQL {
     ))
     or exists (select 1 from ${caseParties} p where p.project_id = ${projects.id} and (
       p.name ilike ${like} ${/^\d{9,13}$/.test(digits) ? sql`or p.eik = ${digits}` : sql``}
-    )))`;
+    ))
+    ${term.length >= MIN_TEXT ? sql`or exists (select 1 from ${epepActs} a join ${caseProceedings} ap on ap.id = a.proceeding_id where ap.project_id = ${projects.id} and a.body_text ilike ${like})` : sql``})`;
 }
 
 /** The proceedings and parties of these projects that match, to show why a case was found. */
@@ -34,7 +39,7 @@ export async function caseSearchDetail(term: string, projectIds: string[]) {
   const like = `%${term}%`;
   const parts = caseNumberParts(term);
   const db = getDatabase();
-  const [proceedings, parties] = await Promise.all([
+  const [proceedings, parties, acts] = await Promise.all([
     db
       .select({
         projectId: caseProceedings.projectId,
@@ -76,6 +81,28 @@ export async function caseSearchDetail(term: string, projectIds: string[]) {
           ),
         ),
       ),
+    term.length >= MIN_TEXT
+      ? db
+          .select({
+            projectId: caseProceedings.projectId,
+            kind: epepActs.kind,
+            number: epepActs.number,
+            text: sql<string>`substr(${epepActs.bodyText}, greatest(position(lower(${term}) in lower(${epepActs.bodyText})) - 25, 1), ${term.length + 60}::int)`,
+          })
+          .from(epepActs)
+          .innerJoin(
+            caseProceedings,
+            eq(caseProceedings.id, epepActs.proceedingId),
+          )
+          .where(
+            and(
+              inArray(caseProceedings.projectId, projectIds),
+              ilike(epepActs.bodyText, like),
+            ),
+          )
+          .orderBy(desc(epepActs.signedOn))
+          .limit(50)
+      : Promise.resolve([]),
   ]);
   const found = new Map<string, string>();
   for (const row of proceedings)
@@ -87,5 +114,8 @@ export async function caseSearchDetail(term: string, projectIds: string[]) {
   for (const row of parties)
     if (!found.has(row.projectId))
       found.set(row.projectId, [row.name, row.eik].filter(Boolean).join(" · "));
+  for (const row of acts)
+    if (!found.has(row.projectId))
+      found.set(row.projectId, `${actName(row)}: …${row.text.trim()}…`);
   return found;
 }

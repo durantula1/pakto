@@ -44,8 +44,12 @@ function namesCity(text: string, courts: EpepOption[]) {
 }
 
 /** The court a text names, when exactly one fits; with the words of the text it used. */
-export function matchCourt(text: string, courts: EpepOption[]) {
+export function matchCourt(text: string, courts: EpepOption[], hint = "") {
   const source = words(text);
+  // "АС Бургас" is the Court of Appeal, unless the number is of an administrative case ("адм.д.", "к.а.н.д.").
+  const expand = (word: string) =>
+    shortCourts[word === "ас" && /адм|а\.?н|анд/i.test(hint) ? "адмс" : word] ??
+    [];
   const known = new Map<string, string>();
   source.forEach((word, index) => {
     if (word.startsWith("софийск")) known.set("софия", word);
@@ -55,7 +59,7 @@ export function matchCourt(text: string, courts: EpepOption[]) {
       known.set("стара", word);
     else {
       known.set(word, word);
-      for (const full of shortCourts[word] ?? []) known.set(full, word);
+      for (const full of expand(word)) known.set(full, word);
     }
   });
   let best: { court: EpepOption; size: number } | null = null;
@@ -104,13 +108,15 @@ export function kindFits(hint: string, kindName: string) {
   const penal = name.includes("наказ");
   if (/нчх/.test(value.replace(/\./g, "")))
     return penal && name.includes("частен");
-  if (/нох/.test(value.replace(/\./g, ""))) return penal && name.includes("общ");
+  if (/нох/.test(value.replace(/\./g, "")))
+    return penal && name.includes("общ");
   if (/^а\.?н|анд|нахд/.test(value)) return admin && penal;
   if (value.includes("наказ")) return penal && !admin;
   if (value.includes("адм")) return admin && !penal;
   if (value.includes("гр")) {
     if (!name.includes("граждан")) return false;
-  } else if (/(^|[.чвк])т/.test(value) && !name.includes("търгов")) return false;
+  } else if (/(^|[.чвк])т/.test(value) && !name.includes("търгов"))
+    return false;
   // "ч." and "в." narrow the choice only when they are written.
   const isPrivate = /(^|[вк.])ч/.test(value) || value.includes("частно");
   return isPrivate === name.includes("частно");
@@ -137,8 +143,9 @@ export function parseLine(line: string, courts: EpepOption[]): ListRow {
     ? `${hint ? `${hint} ` : ""}${found.number}/${found.year}`
     : "";
   if (hint) rest = rest.replace(hint, " ");
-  if (found) rest = rest.replace(found.text, " ").replace(/№|\sг\.(?=\s|,|;|$)/g, " ");
-  const court = matchCourt(rest, courts);
+  if (found)
+    rest = rest.replace(found.text, " ").replace(/№|\sг\.(?=\s|,|;|$)/g, " ");
+  const court = matchCourt(rest, courts, hint);
   const parts = rest
     .split(/[\t;,|]+/)
     .map((part) => {
@@ -146,8 +153,9 @@ export function parseLine(line: string, courts: EpepOption[]): ListRow {
       const own = court
         ? words(part).filter((word) => court.used.has(word)).length ===
           court.used.size
-        : words(part).some((word) => shortCourts[word] || courtWord.test(word)) ||
-          namesCity(part, courts);
+        : words(part).some(
+            (word) => shortCourts[word] || courtWord.test(word),
+          ) || namesCity(part, courts);
       if (!own) return { client: part, court: "" };
       if (!court) return { client: "", court: part };
       const kept = part
@@ -156,7 +164,9 @@ export function parseLine(line: string, courts: EpepOption[]): ListRow {
           const token_ = words(token);
           return (
             token_.length > 0 &&
-            !token_.every((word) => court.used.has(word) || courtWord.test(word))
+            !token_.every(
+              (word) => court.used.has(word) || courtWord.test(word),
+            )
           );
         })
         .join(" ");

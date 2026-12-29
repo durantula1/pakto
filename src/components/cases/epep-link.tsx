@@ -136,7 +136,7 @@ export function EpepLink({
                 ) : act.missing ? (
                   <span className="text-muted-foreground">
                     {" "}
-                    · съдът още не е публикувал текста
+                    · съдът не е публикувал текста
                   </span>
                 ) : null}
                 {act.suggested !== null ? (

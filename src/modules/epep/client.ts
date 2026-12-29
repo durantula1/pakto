@@ -248,6 +248,22 @@ export const listHearings = (gid: string) =>
 export const listActs = (gid: string) =>
   allPages("/Case/ActsLoadData", gid, actRow);
 
+const MAX_ACT_BYTES = 19 * 1024 * 1024;
+
+/**
+ * The published text of an act (names already hidden by the court), or null while the court has not published
+ * it: ЕПЕП then answers 200 with a short plain text instead of the PDF.
+ */
+export async function readActFile(gid: string): Promise<Uint8Array | null> {
+  const response = await request(
+    `/act/getactpublicfile?guid=${encodeURIComponent(gid)}`,
+    { headers: { accept: "application/pdf" }, retries: 1 },
+  );
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const pdf = String.fromCharCode(...bytes.subarray(0, 5)) === "%PDF-";
+  return pdf && bytes.byteLength <= MAX_ACT_BYTES ? bytes : null;
+}
+
 export type EpepOption = { id: number; name: string };
 
 /** The portal writes the names as HTML entities (&#x41E; or &amp;); the form needs the plain letters. */

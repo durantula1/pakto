@@ -157,7 +157,9 @@ const outsideCourt = /консулт|съвет|изпълн|чси/i;
 
 function newLine(fields: ImportRow, courts: Court[]): Line {
   const parts = caseNumberIn(fields.caseNumber ?? "");
-  const court = fields.court ? matchCourt(fields.court, courts) : null;
+  const court = fields.court
+    ? matchCourt(fields.court, courts, kindHintIn(fields.caseNumber ?? ""))
+    : null;
   return {
     id: crypto.randomUUID(),
     fields,
@@ -166,8 +168,7 @@ function newLine(fields: ImportRow, courts: Court[]): Line {
     courtId: court?.court.id ?? null,
     hint: kindHintIn(fields.caseNumber ?? "") || (fields.kind ?? ""),
     // No number at all, an advice or a bailiff's case: nothing to look for in the courts' portal.
-    manual:
-      !fields.caseNumber?.trim() || outsideCourt.test(fields.kind ?? ""),
+    manual: !fields.caseNumber?.trim() || outsideCourt.test(fields.kind ?? ""),
     lookup: { state: "waiting" },
     kindId: null,
     problem: null,
@@ -192,7 +193,12 @@ function statusOf(line: Line): Status {
   });
   if (line.manual)
     return client
-      ? { label: "Без ЕПЕП", variant: "neutral-soft", ready: true, found: false }
+      ? {
+          label: "Без ЕПЕП",
+          variant: "neutral-soft",
+          ready: true,
+          found: false,
+        }
       : no("Липсва клиент", "warning-soft");
   if (!line.number || !line.year) return no("Провери номера", "danger-soft");
   if (!line.courtId) return no("Избери съд", "warning-soft");
@@ -437,9 +443,7 @@ export function CaseImport({
   const statuses = (lines ?? []).map(statusOf);
   const ready = statuses.filter((item) => item.ready).length;
   const found = statuses.filter((item) => item.found).length;
-  const searching = lines?.some(
-    (line) => statusOf(line).label === "Търсим…",
-  );
+  const searching = lines?.some((line) => statusOf(line).label === "Търсим…");
   const missing = (lines ?? []).filter(
     (line) =>
       !line.manual &&
@@ -451,7 +455,10 @@ export function CaseImport({
   ).length;
 
   const summary = saved.all ? (
-    <div role="status" className="grid max-w-2xl gap-3 border border-ink bg-card p-5">
+    <div
+      role="status"
+      className="grid max-w-2xl gap-3 border border-ink bg-card p-5"
+    >
       <b className="text-2xl tracking-tight">
         {saved.all === 1
           ? "Заредено е 1 дело"
@@ -606,8 +613,8 @@ export function CaseImport({
       <section className="grid content-start gap-3">
         <h2 className="text-xl font-bold tracking-tight">Или качи Excel</h2>
         <p className="text-sm text-muted-foreground">
-          Първият ред са заглавията на колоните, всеки следващ е едно дело.
-          Качи своята таблица или нашия образец.
+          Първият ред са заглавията на колоните, всеки следващ е едно дело. Качи
+          своята таблица или нашия образец.
         </p>
         <input
           ref={input}
@@ -705,8 +712,7 @@ export function CaseImport({
   );
 }
 
-const cellLabel =
-  "text-xs text-muted-foreground lg:sr-only";
+const cellLabel = "text-xs text-muted-foreground lg:sr-only";
 
 /** One case of the list; whatever is missing is filled in here. */
 function ListLine({
@@ -744,8 +750,7 @@ function ListLine({
     lookup: { state: "waiting" },
     kindId: null,
   });
-  const linkClass =
-    "min-h-9 text-left text-blue underline underline-offset-4";
+  const linkClass = "min-h-9 text-left text-blue underline underline-offset-4";
 
   function saveNumber() {
     setEditing(null);
