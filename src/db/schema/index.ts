@@ -1762,7 +1762,7 @@ export const pushSubscriptions = appSchema.table(
     kinds: text("kinds")
       .array()
       .notNull()
-      .default(sql`'{act,hearing,deadline,client}'`),
+      .default(sql`'{act,hearing,deadline,client,agenda,today}'`),
     device: text("device"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -2439,6 +2439,26 @@ export const morningDigests = appSchema.table(
   (table) => [
     primaryKey({
       columns: [table.organizationId, table.userId, table.digestDate],
+    }),
+  ],
+);
+
+/** Who already got the 07:30 notification "Днес" on the phone that day. */
+export const morningPushes = appSchema.table(
+  "morning_pushes",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    pushDate: date("push_date").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.organizationId, table.userId, table.pushDate],
     }),
   ],
 );

@@ -20,11 +20,13 @@ import {
   caseCosts,
   caseDetails,
   morningDigests,
+  morningPushes,
   organizationMembers,
   organizations,
   profiles,
   projectMembers,
   projects,
+  pushSubscriptions,
   registryAlerts,
   registryCompanies,
   type CalendarEventKind,
@@ -40,6 +42,7 @@ import {
   projectStaffIds,
 } from "@/modules/notifications/staff";
 import { sendClientEmail } from "@/modules/notifications/client";
+import type { PushKind } from "@/modules/push/config";
 import { pushToUsers } from "@/modules/push/send";
 import { registryAlertLabels } from "@/modules/registry/labels";
 
@@ -248,6 +251,26 @@ function startsText(reminder: { startsAt: Date; allDay: boolean }) {
     : when.format(reminder.startsAt);
 }
 
+/** The reminders that also go to the phone, and the switch each one follows. */
+const reminderPushKinds: Partial<Record<CalendarEventKind, PushKind>> = {
+  deadline: "deadline",
+  hearing: "agenda",
+  meeting: "agenda",
+};
+
+/** "Днес в 10:00", "Утре в 10:00", otherwise the date. */
+function soonText(
+  event: { startsAt: Date; allDay: boolean },
+  now = new Date(),
+) {
+  const { date, time } = sofiaParts(event.startsAt);
+  const today = sofiaParts(now).date;
+  const day =
+    date === today ? "Днес" : date === addDays(today, 1) ? "Утре" : null;
+  if (!day) return startsText(event);
+  return event.allDay ? day : `${day} в ${time}`;
+}
+
 async function sendReminder(reminder: DueReminder) {
   const legal = reminder.vertical === "legal";
   const kind = eventKindLabel(reminder.kind, legal);
@@ -307,15 +330,29 @@ async function sendReminder(reminder: DueReminder) {
     count++;
   }
   // The phone gets no title: it often carries the client's name, and the screen may be locked.
-  if (legal && reminder.kind === "deadline")
+  const pushKind = legal ? reminderPushKinds[reminder.kind] : undefined;
+  if (pushKind)
     await pushToUsers(
       people.map((person) => person.id),
-      "deadline",
+      pushKind,
       {
-        title: "Наближава срок",
-        body: `Изтича на ${startsText(reminder)}`,
+        ...(reminder.kind === "deadline"
+          ? {
+              title: "Наближава срок",
+              body: `Изтича на ${startsText(reminder)}`,
+              tag: reminder.eventId,
+            }
+          : {
+              title:
+                reminder.kind === "hearing"
+                  ? "Предстои заседание"
+                  : "Предстои среща",
+              body: soonText(reminder),
+              // Its own tag: with a shared one the hour-before message would silently replace the day-before one.
+              tag: `${reminder.eventId}:${reminder.offsetMinutes}`,
+              until: reminder.startsAt,
+            }),
         href: `/app/calendar?event=${reminder.eventId}`,
-        tag: reminder.eventId,
       },
     ).catch((cause) => console.error("[reminder-push]", cause));
   return count;
@@ -531,6 +568,158 @@ async function registryNews(
     }));
 }
 
+/** The scheduled events a member sees in the morning: their own and the team's, in the cases they follow. */
+function visibleEvents(
+  organizationId: string,
+  member: { userId: string; role: string; allProjects: boolean },
+) {
+  return and(
+    eq(calendarEvents.organizationId, organizationId),
+    eq(calendarEvents.status, "scheduled"),
+    or(
+      eq(calendarEvents.assigneeUserId, member.userId),
+      isNull(calendarEvents.assigneeUserId),
+    ),
+    member.role === "owner" || member.allProjects
+      ? undefined
+      : or(
+          isNull(calendarEvents.projectId),
+          sql`exists (select 1 from ${projectMembers} pm where pm.project_id = ${calendarEvents.projectId} and pm.user_id = ${member.userId})`,
+        ),
+  );
+}
+
+const counted: [CalendarEventKind, string, string][] = [
+  ["hearing", "заседание", "заседания"],
+  ["meeting", "среща", "срещи"],
+  ["deadline", "срок", "срока"],
+  ["task", "задача", "задачи"],
+  ["other", "друго събитие", "други събития"],
+];
+
+/** "2 заседания, 1 среща и 1 срок" */
+function countText(events: { kind: CalendarEventKind }[]) {
+  const parts = counted.flatMap(([kind, one, many]) => {
+    const count = events.filter((event) => event.kind === kind).length;
+    return count ? [`${count} ${count === 1 ? one : many}`] : [];
+  });
+  return parts.length > 1
+    ? `${parts.slice(0, -1).join(", ")} и ${parts.at(-1)}`
+    : (parts[0] ?? "");
+}
+
+/**
+ * The 7:30 notification "Днес" on the phone, every day with something in the calendar, for law firms.
+ * It has its own switch and does not depend on the morning email. `morning_pushes` keeps it to one a day.
+ */
+export async function runMorningPushes(now = new Date()) {
+  const db = getDatabase();
+  const today = sofiaParts(now).date;
+  const dayEnd = sofiaToUtc(addDays(today, 1));
+  const members = await db
+    .select({
+      organizationId: organizations.id,
+      userId: organizationMembers.userId,
+      role: organizationMembers.role,
+      allProjects: organizationMembers.allProjects,
+    })
+    .from(organizationMembers)
+    .innerJoin(
+      organizations,
+      eq(organizations.id, organizationMembers.organizationId),
+    )
+    .innerJoin(
+      profiles,
+      and(
+        eq(profiles.id, organizationMembers.userId),
+        isNull(profiles.deletedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(organizationMembers.status, "active"),
+        eq(organizations.vertical, "legal"),
+        eq(organizations.calendarEnabled, true),
+        isNull(organizations.closureRequestedAt),
+        sql`exists (select 1 from ${pushSubscriptions} s where s.user_id = ${organizationMembers.userId} and 'today' = any(s.kinds))`,
+      ),
+    );
+  let sent = 0;
+  for (const member of members) {
+    try {
+      const events = await db
+        .select({
+          id: calendarEvents.id,
+          kind: calendarEvents.kind,
+          startsAt: calendarEvents.startsAt,
+          allDay: calendarEvents.allDay,
+        })
+        .from(calendarEvents)
+        .where(
+          and(
+            visibleEvents(member.organizationId, member),
+            gte(calendarEvents.startsAt, now),
+            lt(calendarEvents.startsAt, dayEnd),
+          ),
+        )
+        .orderBy(asc(calendarEvents.startsAt));
+      if (!events.length) continue;
+      const [claimed] = await db
+        .insert(morningPushes)
+        .values({
+          organizationId: member.organizationId,
+          userId: member.userId,
+          pushDate: today,
+        })
+        .onConflictDoNothing()
+        .returning({ userId: morningPushes.userId });
+      if (!claimed) continue;
+      // The only event of the day whose own reminder went out minutes ago: a device that got it hears nothing twice.
+      const [reminded] =
+        events.length === 1
+          ? await db
+              .select({ id: calendarReminders.id })
+              .from(calendarReminders)
+              .where(
+                and(
+                  eq(calendarReminders.eventId, events[0]!.id),
+                  eq(calendarReminders.outcome, "sent"),
+                  inArray(calendarReminders.recipient, ["assignee", "team"]),
+                  gte(
+                    calendarReminders.sentAt,
+                    new Date(now.getTime() - 10 * 60_000),
+                  ),
+                ),
+              )
+              .limit(1)
+          : [];
+      const first = events.find(
+        (event) => !event.allDay && event.kind !== "deadline",
+      );
+      sent += await pushToUsers(
+        [member.userId],
+        "today",
+        {
+          title: "Днес",
+          body: `${countText(events)}${first ? `. Начало в ${sofiaParts(first.startsAt).time}` : ""}`,
+          href: "/app",
+          tag: `today:${member.organizationId}`,
+          until: dayEnd,
+        },
+        reminded ? reminderPushKinds[events[0]!.kind] : undefined,
+      );
+    } catch (cause) {
+      console.error(
+        "[morning-push]",
+        member.organizationId,
+        member.userId,
+        cause,
+      );
+    }
+  }
+  return { sent };
+}
+
 async function sendDigest(
   company: { id: string; name: string; vertical: "general" | "legal" },
   member: {
@@ -545,20 +734,7 @@ async function sendDigest(
 ) {
   const db = getDatabase();
   const seesAll = member.role === "owner" || member.allProjects;
-  const visible = and(
-    eq(calendarEvents.organizationId, company.id),
-    eq(calendarEvents.status, "scheduled"),
-    or(
-      eq(calendarEvents.assigneeUserId, member.userId),
-      isNull(calendarEvents.assigneeUserId),
-    ),
-    seesAll
-      ? undefined
-      : or(
-          isNull(calendarEvents.projectId),
-          sql`exists (select 1 from ${projectMembers} pm where pm.project_id = ${calendarEvents.projectId} and pm.user_id = ${member.userId})`,
-        ),
-  );
+  const visible = visibleEvents(company.id, member);
   const columns = {
     id: calendarEvents.id,
     kind: calendarEvents.kind,

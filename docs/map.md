@@ -92,7 +92,7 @@
 
 ## Имейли
 
-- Известия на телефона (web push, кантори): `src/modules/push/` (`keys.ts`, `send.ts`, `actions.ts`, `config.ts`), `src/components/push/`, `public/sw.js`
+- Известия на телефона (web push, кантори): `src/modules/push/` (`keys.ts`, `send.ts`, `actions.ts`, `config.ts`), `src/components/push/`, `public/sw.js`; напомнянията от календара и „Днес“ в 7:30 (`runMorningPushes`) са в `src/modules/calendar/reminders.ts`
 - `src/lib/email/send.ts` — SMTP + таблица `email_outbox` с повторения; `logo.ts`
 - Шаблоните са в кода на домейна: известия `src/modules/notifications/client.ts|staff.ts`, поканa `src/lib/auth/invite-email.ts`, auth имейли в `src/lib/auth/server.ts`, напомняния `src/modules/change-orders/reminders.ts`, календар `src/modules/calendar/reminders.ts`
 

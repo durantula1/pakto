@@ -15,6 +15,8 @@ export type PushMessage = {
   href: string;
   /** Two messages with the same tag replace each other on the screen. */
   tag?: string;
+  /** After this moment the message is useless, so a phone that was off does not get it. */
+  until?: Date;
 };
 
 type Target = { id: string; endpoint: string; p256dh: string; auth: string };
@@ -24,7 +26,15 @@ export async function deliverPush(targets: Target[], message: PushMessage) {
   if (!targets.length) return 0;
   const db = getDatabase();
   const vapidDetails = { subject: "mailto:info@pakto.net", ...vapidKeys() };
-  const payload = JSON.stringify(message);
+  const { until, ...shown } = message;
+  const payload = JSON.stringify(shown);
+  const DAY = 24 * 60 * 60;
+  const TTL = until
+    ? Math.min(
+        DAY,
+        Math.max(60, Math.floor((until.getTime() - Date.now()) / 1000)),
+      )
+    : DAY;
   const results = await Promise.all(
     targets.map(async (target) => {
       try {
@@ -34,7 +44,7 @@ export async function deliverPush(targets: Target[], message: PushMessage) {
             keys: { p256dh: target.p256dh, auth: target.auth },
           },
           payload,
-          { vapidDetails, TTL: 24 * 60 * 60, urgency: "high", timeout: 10_000 },
+          { vapidDetails, TTL, urgency: "high", timeout: 10_000 },
         );
         return { id: target.id, sent: true, gone: false };
       } catch (cause) {
@@ -65,11 +75,12 @@ export async function deliverPush(targets: Target[], message: PushMessage) {
   return sent.length;
 }
 
-/** To every phone and computer of these people that asked for this kind. */
+/** To every phone and computer of these people that asked for this kind, but not for `unless` (it was told already). */
 export async function pushToUsers(
   userIds: string[],
   kind: PushKind,
   message: PushMessage,
+  unless?: PushKind,
 ) {
   if (!userIds.length) return 0;
   const targets = await getDatabase()
@@ -84,6 +95,9 @@ export async function pushToUsers(
       and(
         inArray(pushSubscriptions.userId, [...new Set(userIds)]),
         sql`${kind} = any(${pushSubscriptions.kinds})`,
+        unless
+          ? sql`not (${unless} = any(${pushSubscriptions.kinds}))`
+          : undefined,
       ),
     );
   return deliverPush(targets, message);
