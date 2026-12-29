@@ -86,6 +86,7 @@ import { orForbidden } from "@/lib/authz/page-access";
 import { currencySymbol } from "@/lib/money";
 import { isUuid } from "@/lib/uuid";
 import { getCaseParties } from "@/modules/cases/party-queries";
+import { CaseOpened } from "@/components/cases/case-opened";
 import { listLegalRates } from "@/modules/interest/rates";
 import { documentTemplates } from "@/modules/documents/templates";
 import { dateOnly, dateWithTime } from "@/lib/dates";
@@ -707,6 +708,7 @@ export default async function ProjectPage({
 
   return (
     <PageShell className="group/detail max-md:gap-5">
+      {legal ? <CaseOpened projectId={projectId} /> : null}
       <BreadcrumbCurrent label={project.name} />
       <DetailHeader
         inBreadcrumb

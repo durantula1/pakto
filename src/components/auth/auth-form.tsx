@@ -9,7 +9,7 @@ import { SignupWords } from "@/components/onboarding/signup-profile";
 import { LEGAL_DOCUMENTS } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { useKeepFormValues } from "@/lib/use-keep-form-values";
-import { googleSignInAction, resendConfirmationAction, signInAction, signUpAction } from "@/modules/auth/actions";
+import { googleSignInAction, resendConfirmationAction, secondCodeAction, signInAction, signUpAction } from "@/modules/auth/actions";
 
 export function AuthForm({ mode, next, defaultEmail, google, invited }: { mode: "sign-in" | "sign-up"; next?: string; /** The address a team invitation was sent to. */ defaultEmail?: string; /** Google keys are configured on the server. */ google?: boolean; /** Signing up from a team invitation: there is no onboarding later, so the name is asked here. */ invited?: boolean }) {
   const action = mode === "sign-in" ? signInAction : signUpAction;
@@ -29,6 +29,7 @@ export function AuthForm({ mode, next, defaultEmail, google, invited }: { mode: 
     {state.unconfirmedEmail ? <ResendConfirmation email={state.unconfirmedEmail} next={next} /> : null}
     <p className="text-center text-sm text-muted-foreground">Вече имаш профил? <Link className="font-semibold text-foreground underline underline-offset-4" href={withNext("/sign-in")}>Влез</Link> · <Link className="font-semibold text-foreground underline underline-offset-4" href="/forgot-password">Забравена парола?</Link></p>
   </div>;
+  if (state.secondCode) return <SecondCodeForm next={next} />;
   return <>
     {google ? <GoogleSignIn next={next} signUp={signUp} /> : null}
     <form ref={formRef} noValidate action={formAction} onSubmit={(event) => {
@@ -54,6 +55,30 @@ export function AuthForm({ mode, next, defaultEmail, google, invited }: { mode: 
     </form>
     {state.unconfirmedEmail ? <div className="mt-4"><ResendConfirmation key={state.unconfirmedEmail} email={state.unconfirmedEmail} next={next} /></div> : null}
   </>;
+}
+
+/** After the right password, for an account with "Втори код при вход". */
+function SecondCodeForm({ next }: { next?: string }) {
+  const [state, formAction, pending] = useActionState(secondCodeAction, {});
+  const [backup, setBackup] = useState(false);
+  return <form noValidate action={formAction} className="space-y-4">
+    {next ? <input type="hidden" name="next" value={next} /> : null}
+    <div>
+      <p className="font-semibold">{backup ? "Въведи резервен код" : "Въведи кода от телефона"}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{backup ? "Един от кодовете, които запази, когато включи втория код. Всеки важи веднъж." : "Отвори приложението за кодове и препиши 6-те цифри за Pakto."}</p>
+    </div>
+    <label className="block text-sm font-medium text-muted-foreground transition-colors focus-within:text-foreground">{backup ? "Резервен код" : "Код"}
+      <input key={String(backup)} name="code" required autoFocus autoComplete="one-time-code" inputMode={backup ? "text" : "numeric"} maxLength={backup ? 20 : 7} autoCapitalize="none" spellCheck={false} className={cn(authInputClass, "font-mono tracking-[0.2em]")} />
+    </label>
+    <label className="flex min-h-9 items-center gap-2.5 text-sm"><input type="checkbox" name="trustDevice" className="size-4 accent-primary" />Не питай на това устройство 30 дни</label>
+    {state.error && <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{state.error}</p>}
+    <button disabled={pending} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60">{pending && <LoaderCircle className="size-4 animate-spin" />}Влез</button>
+    <p className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
+      <button type="button" onClick={() => setBackup(!backup)} className="min-h-9 font-medium underline underline-offset-4">{backup ? "Имам телефона си" : "Нямам телефона си"}</button>
+      <a href={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="inline-flex min-h-9 items-center text-muted-foreground underline underline-offset-4">Друг профил</a>
+    </p>
+    {backup ? <p className="text-xs text-muted-foreground">Нямаш и резервен код? Пиши на info@pakto.net от имейла, с който влизаш.</p> : null}
+  </form>;
 }
 
 /** Its own form above the email one; the note under the email form covers a new account made here too. */

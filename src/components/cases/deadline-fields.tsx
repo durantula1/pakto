@@ -217,5 +217,5 @@ export function DeadlineResultBox({
 
 /** The note kept with a saved deadline: the article, the starting day and why it moved. */
 export function deadlineNotes(state: DeadlineState, start: string, result: DeadlineResult) {
-  return `${state.template ? `${state.template.basis}. ` : ""}${state.fromLabel} ${longDay(start)}.${result.moved.length ? ` Изтичаше на ${longDay(result.nominal)} (${result.moved.map((item) => item.reason).join(", ")}), пренесено на следващия работен ден.` : ""}`;
+  return `${state.template ? `${state.template.basis}. ` : ""}${state.fromLabel} ${longDay(start)}${result.moved.length ? ` Изтичаше на ${longDay(result.nominal)} (${result.moved.map((item) => item.reason).join(", ")}), пренесено на следващия работен ден.` : ""}`;
 }

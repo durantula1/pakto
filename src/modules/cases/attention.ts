@@ -177,8 +177,7 @@ export async function getCaseAttention(
             signedOn: epepActs.signedOn,
             projectId: projects.id,
             projectName: projects.name,
-            clientName: clients.name,
-            proceeding: proceedingLabel,
+            court: caseProceedings.court,
             instance: caseProceedings.instance,
             caseKind: caseDetails.caseKind,
           })

@@ -1,17 +1,18 @@
 import "server-only";
 
-import { createHmac } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 
 import bcrypt from "bcryptjs";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { cache } from "react";
 
 import { getDatabase } from "@/db";
-import { authAccounts, authSessions, authUsers, authVerifications, profiles } from "@/db/schema";
+import { authAccounts, authSessions, authTwoFactors, authUsers, authVerifications, profiles } from "@/db/schema";
 import { escapeHtml, sendEmail } from "@/lib/email/send";
 import { getPublicEnvironment } from "@/lib/env/public";
 import { recordSignupAttribution } from "@/lib/analytics/record-signup-attribution";
@@ -46,6 +47,13 @@ function authEmail(title: string, intro: string, url: string, button: string, ou
   };
 }
 
+/** Ten one-time codes, copied by hand from paper: no letters that look like a digit, and case does not matter. */
+function spareCodes() {
+  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+  const part = () => Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join("");
+  return Array.from({ length: 10 }, () => `${part()}-${part()}`);
+}
+
 export const auth = betterAuth({
   appName: "Pakto",
   baseURL: appUrl,
@@ -54,7 +62,7 @@ export const auth = betterAuth({
   trustedOrigins: process.env.NODE_ENV === "production" ? [appUrl] : [appUrl, "http://localhost:3000", "http://127.0.0.1:3000"],
   database: drizzleAdapter(getDatabase(), {
     provider: "pg",
-    schema: { user: authUsers, session: authSessions, account: authAccounts, verification: authVerifications },
+    schema: { user: authUsers, session: authSessions, account: authAccounts, verification: authVerifications, twoFactor: authTwoFactors },
   }),
   advanced: {
     cookiePrefix: AUTH_COOKIE_PREFIX,
@@ -142,8 +150,12 @@ export const auth = betterAuth({
   disabledPaths: [
     "/sign-up/email", "/sign-in/email", "/sign-in/social", "/request-password-reset", "/send-verification-email",
     "/reset-password", "/change-password", "/change-email",
+    "/two-factor/enable", "/two-factor/disable", "/two-factor/get-totp-uri", "/two-factor/verify-totp", "/two-factor/send-otp",
+    "/two-factor/verify-otp", "/two-factor/verify-backup-code", "/two-factor/generate-backup-codes",
   ],
-  plugins: [nextCookies()],
+  // The second code is asked after a password only: a Google sign-in is guarded by Google itself.
+  // nextCookies stays last, so it also passes on the cookies the other plugin sets.
+  plugins: [twoFactor({ issuer: "Pakto", backupCodeOptions: { customBackupCodesGenerate: spareCodes } }), nextCookies()],
 });
 
 export type SessionUser = { id: string; email: string; name: string; emailVerified: boolean };
@@ -161,6 +173,12 @@ export async function userHasPassword(userId: string) {
   const [account] = await getDatabase().select({ id: authAccounts.id }).from(authAccounts)
     .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, "credential"))).limit(1);
   return !!account;
+}
+
+/** Whether the password sign-in of this account also asks for a code from the phone. */
+export async function hasSecondCode(userId: string) {
+  const [user] = await getDatabase().select({ on: authUsers.twoFactorEnabled }).from(authUsers).where(eq(authUsers.id, userId)).limit(1);
+  return !!user?.on;
 }
 
 /** Whether `password` is the account's current one (asked again before deleting the account). */

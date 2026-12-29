@@ -19,9 +19,7 @@ import { actName } from "@/modules/epep/acts";
 export type NewAct = ActForDeadline & {
   projectId: string;
   projectName: string;
-  /** "гр. д. № 1482/2026 · Районен съд - Пловдив". */
-  proceeding: string;
-  clientName: string | null;
+  court: string | null;
 };
 
 const SHOWN = 2;
@@ -53,7 +51,7 @@ export function NewActs({ acts, today }: { acts: NewAct[]; today: string }) {
               </Link>
             </h2>
             <p className="text-sm text-muted-foreground">
-              {[act.projectName, act.proceeding, act.clientName]
+              {[act.projectName, act.court]
                 .filter(Boolean)
                 .join(" · ")}
             </p>

@@ -138,7 +138,7 @@ export function CourtMessage({
       ) : service ? (
         <div className="grid gap-1 border-l-2 border-blue pl-3">
           <p>
-            Смята се за връчено на <b>{longDay(service.served)}</b>.
+            Смята се за връчено на <b>{longDay(service.served)}</b>
           </p>
           <p className="text-muted-foreground">
             {service.how === "opened"

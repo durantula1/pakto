@@ -20,6 +20,7 @@ import {
   computeLegalInterest,
   computeStateFee,
   feeOptions,
+  parseTypedAmount,
   roundCents,
   type FeeKind,
   type LegalRate,
@@ -30,12 +31,6 @@ import { addNoteAction } from "@/modules/notes/actions";
 const shortDate = (date: string) => date.split("-").reverse().join(".");
 const percent = (value: number) =>
   `${value.toLocaleString("bg-BG", { maximumFractionDigits: 3 })} %`;
-
-/** Parses "10 000,50" or "10000.50" as typed in Bulgaria. */
-function parseAmount(value: string) {
-  const clean = value.replace(/[\s ]/g, "").replace(",", ".");
-  return /^\d+(\.\d{1,2})?$/.test(clean) ? Number(clean) : NaN;
-}
 
 /**
  * "Изчисли лихва": legal interest for each half-year at its own rate, the state fee for the claim, and the
@@ -66,7 +61,7 @@ export function InterestCalculator({
   const [saving, startSaving] = useTransition();
   const router = useRouter();
 
-  const principal = parseAmount(principalText);
+  const principal = parseTypedAmount(principalText);
   const symbol = currency === "EUR" ? "€" : "лв.";
   const computed = useMemo(() => {
     if (!principalText || !from || !to) return null;

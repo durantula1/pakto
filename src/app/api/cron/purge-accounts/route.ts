@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { getServerEnvironment } from "@/lib/env/server";
+import { purgeOldCaseAccess } from "@/modules/cases/access-log";
 import { purgeDueAccounts } from "@/modules/account/purge";
 
 export const runtime = "nodejs";
@@ -20,5 +21,6 @@ function authorized(request: Request) {
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const result = await purgeDueAccounts();
-  return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+  const caseAccess = await purgeOldCaseAccess();
+  return NextResponse.json({ ...result, caseAccess }, { headers: { "Cache-Control": "no-store" } });
 }

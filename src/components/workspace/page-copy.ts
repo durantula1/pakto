@@ -83,6 +83,11 @@ export const workspacePageCopy: Record<
     description:
       "Постави номерата или качи Excel. Преди запис виждаш какво е намерено, а на клиентите не се изпраща нищо.",
   },
+  caseAccess: {
+    title: "Кой е отварял делото",
+    description:
+      "Колегите и клиентът, които са отваряли делото и файловете му през последните 12 месеца. Вижда го само собственикът.",
+  },
   courtMessage: {
     title: "Получих съобщение от съда",
     description:
@@ -115,6 +120,7 @@ export type WorkspacePage =
   | "newOffer"
   | "newChange"
   | "importCases"
+  | "caseAccess"
   | "courtMessage"
   | "requests"
   | "adminRequests"

@@ -23,6 +23,8 @@ export type AuthActionState = {
   unconfirmedEmail?: string;
   /** Sign-up answered: the form gives way to a "check your email" panel. */
   signedUp?: boolean;
+  /** The password is right and the account asks for a code from the phone: the form gives way to it. */
+  secondCode?: boolean;
 };
 
 const TOO_MANY = "Твърде много опити за кратко време. Изчакай няколко минути и опитай пак.";
@@ -47,8 +49,10 @@ export async function signInAction(
   }
   if (!(await allowAuthAttempt("sign-in", parsed.data.email))) return { error: TOO_MANY };
 
+  let secondCode = false;
   try {
-    await auth.api.signInEmail({ body: parsed.data, headers: await headers() });
+    const result = await auth.api.signInEmail({ body: parsed.data, headers: await headers() });
+    secondCode = "twoFactorRedirect" in result;
   } catch (error) {
     // Better Auth answers "not verified" only after the password matched, so this tells nothing to a stranger.
     if (isAPIError(error) && error.body?.code === "EMAIL_NOT_VERIFIED") {
@@ -59,8 +63,35 @@ export async function signInAction(
     return { error: "Имейлът или паролата не са правилни." };
   }
 
+  if (secondCode) return { secondCode: true };
   const next = formData.get("next");
   redirect(safeNextPath(next));
+}
+
+/** The second step of a password sign-in: six digits from the app on the phone, or one of the saved codes. */
+export async function secondCodeAction(
+  _state: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const code = String(formData.get("code") ?? "").replace(/\s/g, "").toLowerCase();
+  if (code.length < 6 || code.length > 20) return { error: "Въведи 6-те цифри от телефона или резервен код." };
+  const requestHeaders = await headers();
+  const pending = /two_factor=([^;]+)/.exec(requestHeaders.get("cookie") ?? "")?.[1] ?? "none";
+  if (!(await allowAuthAttempt("code", pending))) return { error: TOO_MANY };
+  const trustDevice = formData.get("trustDevice") === "on";
+  try {
+    if (/^\d{6}$/.test(code)) await auth.api.verifyTOTP({ body: { code, trustDevice }, headers: requestHeaders });
+    else await auth.api.verifyBackupCode({ body: { code, trustDevice }, headers: requestHeaders });
+  } catch (error) {
+    if (!isAPIError(error)) {
+      console.error("[second-code]", error);
+      return { error: "Кодът не беше проверен. Опитай отново." };
+    }
+    if (error.body?.code === "INVALID_TWO_FACTOR_COOKIE") return { error: "Мина твърде много време. Влез отново с имейла и паролата си." };
+    if (error.status === "TOO_MANY_REQUESTS") return { error: TOO_MANY };
+    return { error: "Кодът не е верен. Провери дали часът на телефона е точен." };
+  }
+  redirect(safeNextPath(formData.get("next")));
 }
 
 export async function signUpAction(

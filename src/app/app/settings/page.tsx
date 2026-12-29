@@ -11,6 +11,7 @@ import {
   AutoSaveForm,
   AutoSaveStatus,
 } from "@/components/settings/auto-save-form";
+import { SecondCodeDialog } from "@/components/settings/second-code-dialog";
 import {
   SettingsGroup,
   SettingsRow,
@@ -19,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { roleLabel } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
-import { getSessionUser, userHasPassword } from "@/lib/auth/server";
+import { getSessionUser, hasSecondCode, userHasPassword } from "@/lib/auth/server";
 import { updateProfileAction } from "@/modules/account/actions";
 import { syncProfileEmail } from "@/modules/account/mutations";
 import { getAccountProfile } from "@/modules/account/queries";
@@ -49,10 +50,11 @@ export default async function ProfileSettingsPage({
   if (typeof query.invite === "string")
     redirect(`/app/team?invite=${encodeURIComponent(query.invite)}`);
   const context = await requireTenantContext();
-  const [user, profile, hasPassword] = await Promise.all([
+  const [user, profile, hasPassword, secondCode] = await Promise.all([
     getSessionUser(),
     getAccountProfile(context.userId),
     userHasPassword(context.userId),
+    hasSecondCode(context.userId),
   ]);
   const email = user?.email?.toLowerCase() ?? profile?.email ?? "";
   // A confirmed email change lands here; keep the copy the team sees in sync with Auth.
@@ -159,6 +161,19 @@ export default async function ProfileSettingsPage({
             </Link>
           </SettingsRow>
         )}
+        <SettingsRow
+          label="Втори код при вход"
+          description={
+            !hasPassword
+              ? "Влизаш с Google и там те пази твоят Google профил. Вторият код е за вход с парола."
+              : secondCode
+                ? "Включен. След паролата се иска код от телефона ти."
+                : "Дори някой да научи паролата ти, няма да влезе без телефона ти."
+          }
+          align="end"
+        >
+          {hasPassword ? <SecondCodeDialog enabled={secondCode} /> : null}
+        </SettingsRow>
         <SettingsRow
           label="Всички устройства"
           description="Влизал ли си от чуждо устройство? Излез навсякъде наведнъж."

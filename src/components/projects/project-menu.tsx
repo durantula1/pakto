@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Archive,
   ArchiveRestore,
@@ -9,6 +10,7 @@ import {
   CheckCheck,
   Circle,
   EllipsisVertical,
+  Eye,
   Pencil,
   Percent,
   RotateCcw,
@@ -153,6 +155,7 @@ export function ProjectMenu({
 }) {
   const [open, setOpen] = useState<"edit" | "interest" | Move | null>(null);
   const legal = useVertical() === "legal";
+  const router = useRouter();
   const moves = legal ? legalMoves : generalMoves;
   const available: Move[] =
     project.status === "active"
@@ -176,6 +179,9 @@ export function ProjectMenu({
     ...(interest
       ? [{ id: "interest", label: "Изчисли лихва и такса", icon: Percent }]
       : []),
+    ...(legal && isOwner
+      ? [{ id: "access", label: "Кой е отварял делото", icon: Eye }]
+      : []),
   ];
   if (!items.length) return null;
   const move =
@@ -197,7 +203,11 @@ export function ProjectMenu({
         </Button>
         <DropdownMenu
           placement="bottom end"
-          onAction={(key) => setOpen(key as "edit" | "interest" | Move)}
+          onAction={(key) =>
+            key === "access"
+              ? router.push(`/app/projects/${project.id}/access`)
+              : setOpen(key as "edit" | "interest" | Move)
+          }
           className="min-w-56"
         >
           {items.map((item) => (

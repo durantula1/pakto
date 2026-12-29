@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { DeadlineDraftCard } from "@/components/cases/deadline-draft-card";
 import { NewActs } from "@/components/cases/new-acts";
 import {
   TodayRow,
@@ -77,29 +78,40 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
 
   if (!counts.activeProjects && !events.length && !overdue.length) {
     return (
-      <EmptyState
-        title="Още няма дела"
-        description="Започни с първото дело: клиент, съд и номер. После добави заседанията и сроковете, а Pakto ще напомня за тях по имейл."
-      >
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {can(context, "projects.create") ? (
-            <Link
-              href="/app/projects?new=1"
-              className="inline-flex h-10 items-center bg-primary px-4 text-sm font-medium text-primary-foreground"
-            >
-              Ново дело
-            </Link>
-          ) : null}
-          {calendar ? (
-            <Link
-              href="/app/calendar"
-              className="inline-flex h-10 items-center border border-ink px-4 text-sm font-medium"
-            >
-              Към календара
-            </Link>
-          ) : null}
-        </div>
-      </EmptyState>
+      <div className="grid gap-6">
+        {calendar ? <DeadlineDraftCard /> : null}
+        <EmptyState
+          title="Още няма дела"
+          description="Започни с първото дело: клиент, съд и номер. После добави заседанията и сроковете, а Pakto ще напомня за тях по имейл."
+        >
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {can(context, "projects.create") ? (
+              <Link
+                href="/app/projects?new=1"
+                className="inline-flex h-10 items-center bg-primary px-4 text-sm font-medium text-primary-foreground"
+              >
+                Ново дело
+              </Link>
+            ) : null}
+            {can(context, "projects.create") ? (
+              <Link
+                href="/app/projects/import"
+                className="inline-flex h-10 items-center border border-ink px-4 text-sm font-medium"
+              >
+                Зареди много дела
+              </Link>
+            ) : null}
+            {calendar ? (
+              <Link
+                href="/app/calendar"
+                className="inline-flex h-10 items-center border border-ink px-4 text-sm font-medium"
+              >
+                Към календара
+              </Link>
+            ) : null}
+          </div>
+        </EmptyState>
+      </div>
     );
   }
 
@@ -208,6 +220,7 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
 
   return (
     <>
+      {calendar ? <DeadlineDraftCard /> : null}
       <NewActs acts={attention.newActs} today={today} />
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-x-10">
         <div className="contents lg:flex lg:flex-col lg:gap-8">
