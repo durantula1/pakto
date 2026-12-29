@@ -237,13 +237,19 @@ export function InterestTool({
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[30rem] text-left text-sm">
+            <table className="w-full sm:min-w-[30rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-ink">
                   <th className="py-2 pr-3 font-medium">Период</th>
-                  <th className="py-2 pr-3 text-right font-medium">Дни</th>
-                  <th className="py-2 pr-3 text-right font-medium">Върху</th>
-                  <th className="py-2 pr-3 text-right font-medium">Процент</th>
+                  <th className="py-2 pr-3 text-right font-medium max-sm:hidden print:table-cell">
+                    Дни
+                  </th>
+                  <th className="py-2 pr-3 text-right font-medium max-sm:hidden print:table-cell">
+                    Върху
+                  </th>
+                  <th className="py-2 pr-3 text-right font-medium max-sm:hidden print:table-cell">
+                    Процент
+                  </th>
                   <th className="py-2 text-right font-medium">Лихва</th>
                 </tr>
               </thead>
@@ -253,12 +259,20 @@ export function InterestTool({
                     <tr key={item.from} className="border-b">
                       <td className="py-2 pr-3 whitespace-nowrap">
                         {day(item.from)}–{day(item.to)}
+                        {/* On a phone the other columns do not fit: they go under the period. */}
+                        <span className="block font-sans text-muted-foreground sm:hidden print:hidden">
+                          {item.days} {item.days === 1 ? "ден" : "дни"} ·{" "}
+                          {percent(item.rate)} върху{" "}
+                          {formatAmount(period.principal)}
+                        </span>
                       </td>
-                      <td className="py-2 pr-3 text-right">{item.days}</td>
-                      <td className="py-2 pr-3 text-right whitespace-nowrap">
+                      <td className="py-2 pr-3 text-right max-sm:hidden print:table-cell">
+                        {item.days}
+                      </td>
+                      <td className="py-2 pr-3 text-right whitespace-nowrap max-sm:hidden print:table-cell">
                         {formatAmount(period.principal)}
                       </td>
-                      <td className="py-2 pr-3 text-right whitespace-nowrap">
+                      <td className="py-2 pr-3 text-right whitespace-nowrap max-sm:hidden print:table-cell">
                         {percent(item.rate)}
                       </td>
                       <td className="py-2 text-right whitespace-nowrap">

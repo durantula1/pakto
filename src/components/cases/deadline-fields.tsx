@@ -22,7 +22,9 @@ const dayFormat = new Intl.DateTimeFormat("bg-BG", {
   timeZone: "UTC",
 });
 export const longDay = (date: string) =>
-  dayFormat.format(new Date(`${date}T12:00:00Z`));
+  dayFormat
+    .format(new Date(`${date}T12:00:00Z`))
+    .replace(/\s+(\d{4})\s+г\./, " $1\u00a0г.");
 
 /** The choices behind "Последен ден": which period, how long and from which day. */
 export function useDeadline(initialTemplate = "") {
@@ -176,7 +178,10 @@ export function DeadlineResultBox({
 }) {
   const left = daysUntil(result.due, today);
   return (
-    <div className="grid gap-1 border border-ink bg-card p-4" aria-live="polite">
+    <div
+      className="grid gap-1 border border-ink bg-card p-4"
+      aria-live="polite"
+    >
       <span className="font-mono text-2xs tracking-[0.06em] text-muted-foreground uppercase">
         Последен ден
       </span>
@@ -216,6 +221,10 @@ export function DeadlineResultBox({
 }
 
 /** The note kept with a saved deadline: the article, the starting day and why it moved. */
-export function deadlineNotes(state: DeadlineState, start: string, result: DeadlineResult) {
+export function deadlineNotes(
+  state: DeadlineState,
+  start: string,
+  result: DeadlineResult,
+) {
   return `${state.template ? `${state.template.basis}. ` : ""}${state.fromLabel} ${longDay(start)}${result.moved.length ? ` Изтичаше на ${longDay(result.nominal)} (${result.moved.map((item) => item.reason).join(", ")}), пренесено на следващия работен ден.` : ""}`;
 }
