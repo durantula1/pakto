@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { startNavigationProgress } from "@/components/workspace/navigation-progress";
 import { cn } from "@/lib/utils";
+import { pausePush } from "@/components/push/browser";
 import { signOutAction } from "@/modules/auth/actions";
 import { resetAnalytics } from "@/lib/analytics/posthog-client";
 
@@ -83,7 +84,7 @@ export function UserMenu({
     },
     {
       id: "/app/settings/notifications",
-      label: "Известия по имейл",
+      label: "Известия",
       icon: Bell,
     },
     { id: "/app/settings/privacy", label: "Данни и профил", icon: ShieldCheck },
@@ -105,7 +106,10 @@ export function UserMenu({
   function onAction(key: React.Key) {
     if (key === "sign-out") {
       resetAnalytics();
-      startSignOut(() => signOutAction());
+      startSignOut(async () => {
+        await pausePush();
+        await signOutAction();
+      });
       return;
     }
     // The report link carries the current page, but its item id must stay fixed: React Aria throws

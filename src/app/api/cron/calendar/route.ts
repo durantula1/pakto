@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getServerEnvironment } from "@/lib/env/server";
 import {
   runCalendarReminders,
+  runCostsReminders,
   runMorningDigests,
 } from "@/modules/calendar/reminders";
 
@@ -22,19 +23,20 @@ function authorized(request: Request) {
 }
 
 /**
- * Called every minute by the cron container (deploy/cron/loop.sh): sends due calendar reminders.
+ * Called every minute by the cron container (deploy/cron/loop.sh): sends due calendar reminders and the reminder about the list of costs.
  * `?digest=1` (at 07:30 Sofia time) also sends the "Днес и утре" morning emails.
  */
 export async function GET(request: Request) {
   if (!authorized(request))
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const reminders = await runCalendarReminders();
+  const costs = await runCostsReminders();
   const digest =
     new URL(request.url).searchParams.get("digest") === "1"
       ? await runMorningDigests()
       : null;
   return NextResponse.json(
-    { reminders, digest },
+    { reminders, costs, digest },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

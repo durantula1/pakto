@@ -7,6 +7,7 @@ import {
 } from "@/components/settings/auto-save-form";
 import { SettingsGroup } from "@/components/settings/settings-group";
 import { SwitchGroupToggle } from "@/components/settings/switch-group-toggle";
+import { PushSettings } from "@/components/push/push-settings";
 import { can } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import {
@@ -15,9 +16,10 @@ import {
   legalGroupDescriptions,
 } from "@/modules/notifications/events";
 import { updateNotificationPreferencesAction } from "@/modules/notifications/preference-actions";
+import { vapidKeys } from "@/modules/push/keys";
 import { getEmailPreferences } from "@/modules/notifications/preferences";
 
-export const metadata: Metadata = { title: "Известия по имейл · Настройки" };
+export const metadata: Metadata = { title: "Известия · Настройки" };
 
 export default async function NotificationSettingsPage() {
   const context = await requireTenantContext();
@@ -36,12 +38,15 @@ export default async function NotificationSettingsPage() {
       legal
         ? legalEmailEvents.includes(preference.eventType)
         : preference.eventType !== "registry_change" &&
+          preference.eventType !== "costs_reminder" &&
           (!legalEmailEvents.includes(preference.eventType) ||
             !preference.eventType.startsWith("client_")),
     )
     .filter(
       (preference) =>
-        seesPayments || preference.eventType !== "client_fees_confirmed",
+        seesPayments ||
+        (preference.eventType !== "client_fees_confirmed" &&
+          preference.eventType !== "costs_reminder"),
     );
   const groups = (
     Object.keys(emailEventGroups) as (keyof typeof emailEventGroups)[]
@@ -57,7 +62,7 @@ export default async function NotificationSettingsPage() {
     .filter((group) => group.items.length);
 
   // One form: the action saves every event at once, and an unchecked switch means "only in the app".
-  return (
+  const email = (
     <AutoSaveForm
       action={updateNotificationPreferencesAction}
       className="flex flex-col gap-6"
@@ -99,5 +104,12 @@ export default async function NotificationSettingsPage() {
         </SettingsGroup>
       ))}
     </AutoSaveForm>
+  );
+  if (!legal) return email;
+  return (
+    <div className="flex flex-col gap-8">
+      <PushSettings userId={context.userId} publicKey={vapidKeys().publicKey} />
+      {email}
+    </div>
   );
 }

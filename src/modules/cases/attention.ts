@@ -18,13 +18,19 @@ import { getDatabase } from "@/db";
 import {
   calendarEvents,
   calendarReminders,
+  caseDetails,
   caseProceedings,
+  clients,
   documentRequests,
+  epepActs,
+  projectDocuments,
   projectMembers,
   projects,
 } from "@/db/schema";
+import type { NewAct } from "@/components/cases/new-acts";
 import { seesAllProjects } from "@/lib/authz/project-access";
 import type { TenantContext } from "@/lib/authz/tenant-context";
+import { suggestDeadline } from "@/modules/epep/acts";
 
 const MAX_EPEP_FAILURES = 6;
 
@@ -36,6 +42,8 @@ export type AttentionItem = {
 };
 
 export type CaseAttention = {
+  /** Acts from ЕПЕП not answered yet: "Връчено ли ти е?". Empty with the calendar off (nowhere to put the deadline). */
+  newActs: NewAct[];
   /** ЕПЕП reading of a pending case that fails or stopped after six failures. */
   epepProblems: AttentionItem[];
   /** The client sent a requested document; the lawyer has not looked at it yet. */
@@ -76,7 +84,7 @@ export async function getCaseAttention(
           ),
     );
   const proceedingLabel = sql<string>`concat_ws(' · ', ${caseProceedings.caseNumber}, ${caseProceedings.court})`;
-  const [epep, requests, filings, reminders] = await Promise.all([
+  const [epep, requests, filings, reminders, acts] = await Promise.all([
     db
       .select({
         id: caseProceedings.id,
@@ -161,10 +169,57 @@ export async function getCaseAttention(
         ),
       )
       .limit(10),
+    context.features.calendar
+      ? db
+          .select({
+            id: epepActs.id,
+            kind: epepActs.kind,
+            number: epepActs.number,
+            signedOn: epepActs.signedOn,
+            documentId: projectDocuments.id,
+            projectId: projects.id,
+            projectName: projects.name,
+            court: caseProceedings.court,
+            instance: caseProceedings.instance,
+            caseKind: caseDetails.caseKind,
+          })
+          .from(epepActs)
+          .innerJoin(
+            caseProceedings,
+            eq(caseProceedings.id, epepActs.proceedingId),
+          )
+          .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
+          .leftJoin(clients, eq(clients.id, projects.clientId))
+          .leftJoin(caseDetails, eq(caseDetails.projectId, projects.id))
+          .leftJoin(
+            projectDocuments,
+            and(
+              eq(projectDocuments.id, epepActs.documentId),
+              isNull(projectDocuments.deletedAt),
+            ),
+          )
+          .where(
+            and(
+              visible(projects.id),
+              eq(projects.status, "active"),
+              eq(epepActs.serviceState, "waiting"),
+              or(
+                isNull(epepActs.askAgainOn),
+                sql`${epepActs.askAgainOn} <= ${today}`,
+              ),
+            ),
+          )
+          .orderBy(desc(epepActs.signedOn))
+          .limit(50)
+      : Promise.resolve([]),
   ]);
   const caseHref = (projectId: string, tab = "proceedings") =>
     `/app/projects/${projectId}?tab=${tab}`;
   return {
+    newActs: acts.map(({ instance, caseKind, ...act }) => ({
+      ...act,
+      suggested: suggestDeadline(act.kind, caseKind ?? "civil", instance) ?? "",
+    })),
     epepProblems: epep.map((row) => ({
       id: row.id,
       title: row.projectName,

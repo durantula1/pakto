@@ -27,6 +27,7 @@ import {
   Plus,
 } from "lucide-react";
 import { DeadlineCalculator } from "@/components/cases/deadline-calculator";
+import { ShareHearings } from "@/components/cases/share-hearings";
 import { CaseLinks, type CaseLinkItem } from "@/components/cases/case-links";
 import type { DocumentRequestItem } from "@/components/cases/document-requests";
 import { DetailTabLink } from "@/components/workspace/detail-tabs";
@@ -360,6 +361,8 @@ export function CaseProceedings({
   proceedings,
   links,
   canManage,
+  today,
+  share,
 }: {
   projectId: string;
   caseKind: CaseKind;
@@ -368,6 +371,9 @@ export function CaseProceedings({
   proceedings: ProceedingView[];
   links: CaseLinkItem[];
   canManage: boolean;
+  today: string;
+  /** "Клиентът вижда заседанията от съда"; null without a linked proceeding or a portal. */
+  share: { on: boolean; hasEmail: boolean } | null;
 }) {
   const [adding, setAdding] = useState(false);
   return (
@@ -419,6 +425,7 @@ export function CaseProceedings({
                 item={item}
                 index={index}
                 canManage={canManage}
+                today={today}
               />
             ))}
           </ol>
@@ -427,6 +434,14 @@ export function CaseProceedings({
             Няма производство. Добави го, когато делото е заведено.
           </p>
         )}
+        {share ? (
+          <ShareHearings
+            projectId={projectId}
+            on={share.on}
+            hasEmail={share.hasEmail}
+            canManage={canManage}
+          />
+        ) : null}
         {canManage ? (
           adding ? (
             <ActionForm
@@ -536,10 +551,12 @@ function ProceedingRow({
   item,
   index,
   canManage,
+  today,
 }: {
   item: ProceedingView;
   index: number;
   canManage: boolean;
+  today: string;
 }) {
   const [editing, setEditing] = useState(false);
   // A finished proceeding is one line; its ЕПЕП details open on demand.
@@ -682,6 +699,7 @@ function ProceedingRow({
           proceedingId={item.id}
           epep={item.epep}
           canManage={canManage}
+          today={today}
         />
       ) : null}
       {!active && item.epep.linked ? (

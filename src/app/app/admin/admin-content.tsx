@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, DataTableSkeleton, type DataTableColumn } from "@/components/workspace/data-table";
 import { StatCard, StatCardSkeleton } from "@/components/workspace/stat-card";
 import { dateOnly, dateWithTime } from "@/lib/dates";
+import { getEpepHealth } from "@/modules/epep/sync";
 import {
   getActivity,
   getClientSide,
@@ -104,7 +105,7 @@ const organizationColumns: DataTableColumn[] = [
 ];
 
 export async function AdminContent({ filters }: { filters: AdminFilters }) {
-  const [growth, funnel, activity, offers, client, organizations, unconfirmed, health] = await Promise.all([
+  const [growth, funnel, activity, offers, client, organizations, unconfirmed, health, epep] = await Promise.all([
     getGrowth(filters),
     getFunnel(filters),
     getActivity(filters),
@@ -113,6 +114,7 @@ export async function AdminContent({ filters }: { filters: AdminFilters }) {
     listAdminOrganizations(),
     listUnconfirmedUsers(),
     getSystemHealth(filters),
+    getEpepHealth(),
   ]);
   const inPeriod = periodText[filters.period];
   const funnelTop = Math.max(...funnel.map((step) => step.value), 1);
@@ -241,6 +243,13 @@ export async function AdminContent({ filters }: { filters: AdminFilters }) {
         <StatCard label="Неуспешни имейли" value={number.format(health.emailsFailed)} tone={health.emailsFailed ? "coral" : "default"} icon={<MailWarning className="size-5" />} />
         <StatCard label="База данни" value={bytes(health.databaseBytes)} hint={`Прикачени файлове: ${bytes(health.fileBytes)} (${number.format(health.files)})`} />
       </div>
+      {epep.linked ? (
+        <div className={statsClassName}>
+          <StatCard label="Дела, следени в ЕПЕП" value={number.format(epep.linked)} hint={epep.oldest ? `Най-отдавна четено: ${dateWithTime.format(new Date(epep.oldest))}` : undefined} />
+          <StatCard label="Чакат четене" value={number.format(epep.due)} hint="Чете се на всеки 10 минути" tone={epep.due > 500 ? "sand" : "default"} />
+          <StatCard label="Спрени след грешки" value={number.format(epep.stopped)} tone={epep.stopped ? "coral" : "default"} />
+        </div>
+      ) : null}
       {health.lastError ? (
         <Card>
           <CardContent className="flex flex-col gap-1">

@@ -1,13 +1,15 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
+  calendarEvents,
   caseDetails,
   caseProceedings,
   epepActs,
   epepCourts,
+  projectDocuments,
 } from "@/db/schema";
 
 export async function getCaseFile(organizationId: string, projectId: string) {
@@ -17,6 +19,8 @@ export async function getCaseFile(organizationId: string, projectId: string) {
       .select({
         caseKind: caseDetails.caseKind,
         customKind: caseDetails.customKind,
+        shareHearings: caseDetails.shareHearings,
+        costsListedAt: caseDetails.costsListedAt,
       })
       .from(caseDetails)
       .where(
@@ -73,8 +77,23 @@ export async function getCaseFile(organizationId: string, projectId: string) {
           number: epepActs.number,
           signedOn: epepActs.signedOn,
           inPowerOn: epepActs.inPowerOn,
+          serviceState: epepActs.serviceState,
+          deadlineOn: calendarEvents.startsAt,
+          fileState: epepActs.fileState,
+          documentId: projectDocuments.id,
         })
         .from(epepActs)
+        .leftJoin(
+          calendarEvents,
+          eq(calendarEvents.id, epepActs.deadlineEventId),
+        )
+        .leftJoin(
+          projectDocuments,
+          and(
+            eq(projectDocuments.id, epepActs.documentId),
+            isNull(projectDocuments.deletedAt),
+          ),
+        )
         .where(
           and(
             inArray(epepActs.proceedingId, linked),
@@ -86,10 +105,12 @@ export async function getCaseFile(organizationId: string, projectId: string) {
   return {
     caseKind: details[0]?.caseKind ?? "civil",
     customKind: details[0]?.customKind ?? null,
+    shareHearings: details[0]?.shareHearings ?? false,
+    costsListedAt: details[0]?.costsListedAt ?? null,
     proceedings: proceedings.map(({ epepLinked, ...item }) => ({
       ...item,
       epepLinked: epepLinked != null,
-      acts: acts.filter((act) => act.proceedingId === item.id).slice(0, 5),
+      acts: acts.filter((act) => act.proceedingId === item.id),
     })),
   };
 }

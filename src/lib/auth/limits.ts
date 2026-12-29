@@ -13,6 +13,8 @@ const buckets = (store.paktoAuthLimitsV1 ??= new Map<string, number[]>());
 const RULES = {
   "sign-in": [{ by: "ip", max: 30, minutes: 5 }, { by: "email", max: 10, minutes: 15 }],
   "sign-up": [{ by: "ip", max: 10, minutes: 15 }, { by: "email", max: 3, minutes: 15 }],
+  // `email` is the pending sign-in's cookie or the user id; Better Auth also locks an account after repeated wrong codes.
+  code: [{ by: "ip", max: 30, minutes: 5 }, { by: "email", max: 10, minutes: 15 }],
   email: [{ by: "ip", max: 10, minutes: 15 }, { by: "email", max: 3, minutes: 15 }],
 } as const;
 

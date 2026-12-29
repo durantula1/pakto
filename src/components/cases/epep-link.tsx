@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { RefreshCw } from "lucide-react";
 
+import { ActDeadlineSheet } from "@/components/cases/act-deadline-sheet";
 import { Button } from "@/components/ui/button";
 import {
   EpepFinder,
@@ -12,7 +13,7 @@ import {
   type EpepFound,
 } from "@/components/cases/epep-finder";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   cancelEpepFilingAction,
@@ -27,6 +28,14 @@ export type EpepActView = {
   number: string | null;
   signedOn: string | null;
   inPowerOn: string | null;
+  /** The published text, saved among the case's documents. */
+  documentId: string | null;
+  /** The court has not published it. */
+  missing: boolean;
+  /** The last day of the deadline made from this act. */
+  deadlineOn: string | null;
+  /** The usual deadline ("" = the lawyer chooses); null when the act carries none. */
+  suggested: string | null;
 };
 export type EpepView = {
   linked: boolean;
@@ -50,15 +59,26 @@ export function EpepLink({
   proceedingId,
   epep,
   canManage,
+  today,
 }: {
   proceedingId: string;
   epep: EpepView;
   canManage: boolean;
+  today: string;
 }) {
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<EpepFound | null>(null);
-  const [allActs, setAllActs] = useState(false);
   const router = useRouter();
+  // A notification about an act opens the case with ?act=…: its sheet is open from the start.
+  const asked = useSearchParams().get("act");
+  const askedAct = epep.acts.find(
+    (act) => act.id === asked && act.suggested !== null && !act.deadlineOn,
+  );
+  const [chosen, setChosen] = useState<EpepActView | null>(askedAct ?? null);
+  const [sheet, setSheet] = useState(Boolean(askedAct));
+  const [allActs, setAllActs] = useState(
+    epep.acts.findIndex((act) => act.id === asked) > 1,
+  );
 
   if (epep.linked) {
     return (
@@ -88,7 +108,7 @@ export function EpepLink({
         {epep.acts.length ? (
           <ul className="grid gap-0.5">
             {(allActs ? epep.acts : epep.acts.slice(0, 2)).map((act) => (
-              <li key={act.id}>
+              <li key={act.id} className="py-0.5">
                 <span className="font-mono text-xs text-muted-foreground">
                   {bg(act.signedOn)}
                 </span>{" "}
@@ -100,6 +120,44 @@ export function EpepLink({
                     {" "}
                     · в сила от {bg(act.inPowerOn)}
                   </span>
+                ) : null}
+                {act.documentId ? (
+                  <>
+                    {" · "}
+                    <a
+                      href={`/api/documents/${act.documentId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-blue underline-offset-2 hover:underline"
+                    >
+                      Прочети
+                    </a>
+                  </>
+                ) : act.missing ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · съдът не е публикувал текста
+                  </span>
+                ) : null}
+                {act.suggested !== null ? (
+                  <>
+                    {" · "}
+                    {act.deadlineOn ? (
+                      <span className="text-muted-foreground">
+                        срок до {act.deadlineOn}{" "}
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChosen(act);
+                        setSheet(true);
+                      }}
+                      className="font-medium text-blue underline-offset-2 hover:underline max-md:min-h-9"
+                    >
+                      {act.deadlineOn ? "Промени" : "Изчисли срок"}
+                    </button>
+                  </>
                 ) : null}
               </li>
             ))}
@@ -117,6 +175,15 @@ export function EpepLink({
               </li>
             ) : null}
           </ul>
+        ) : null}
+        {chosen ? (
+          <ActDeadlineSheet
+            key={chosen.id}
+            act={{ ...chosen, suggested: chosen.suggested ?? "" }}
+            today={today}
+            open={sheet}
+            onOpenChange={setSheet}
+          />
         ) : null}
         {epep.gid ? (
           <a
@@ -140,7 +207,7 @@ export function EpepLink({
           {epep.filing.court ? ` · ${epep.filing.court}` : ""}
         </p>
         <p className="text-muted-foreground">
-          Проверяваме в ЕПЕП два пъти на ден
+          Проверяваме в ЕПЕП всеки ден
           {epep.filing.checkedAt ? `, последно ${epep.filing.checkedAt}` : ""}.
         </p>
         {epep.filing.note ? (

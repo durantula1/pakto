@@ -19,6 +19,8 @@ import {
   profiles,
   projects,
 } from "@/db/schema";
+import { formatAmount } from "@/lib/money";
+import { costKinds, type CaseCost } from "@/modules/cases/costs";
 
 /**
  * "Създай документ": Word drafts filled from the case (client, parties, court and number, the lawyer). Every
@@ -523,10 +525,81 @@ const builders: Record<TemplateId, (facts: CaseFacts) => Paragraph[]> = {
   payment_notice: paymentNotice,
 };
 
-export async function renderTemplate(id: TemplateId, facts: CaseFacts) {
+/** "Списък на разноските" (чл. 80 ГПК): handed in by the end of the last hearing of the instance. */
+function costsList(facts: CaseFacts, costs: CaseCost[]) {
+  const total = costs.reduce((sum, cost) => sum + cost.amountCents, 0);
+  const euro = (cents: number) => `${formatAmount(cents / 100)} €`;
+  const day = (value: string) => `${value.split("-").reverse().join(".")} г.`;
+  return [
+    ...court(facts),
+    paragraph([bold("По "), plain(caseRef(facts))], {
+      align: AlignmentType.LEFT,
+      after: 240,
+    }),
+    paragraph("СПИСЪК НА РАЗНОСКИТЕ", {
+      align: AlignmentType.CENTER,
+      bold: true,
+      after: 0,
+      size: 28,
+    }),
+    paragraph("по чл. 80 от Гражданския процесуален кодекс", {
+      align: AlignmentType.CENTER,
+      after: 240,
+    }),
+    paragraph(
+      [
+        bold("от "),
+        plain(`${partyLine(facts.client)}, чрез ${lawyerLine(facts)}`),
+      ],
+      { indent: true, after: 240 },
+    ),
+    paragraph("УВАЖАЕМИ ГОСПОДИН/ГОСПОЖО СЪДИЯ,", {
+      align: AlignmentType.LEFT,
+      bold: true,
+    }),
+    paragraph(
+      "Представям списък на разноските по делото, направени от страната, която представлявам:",
+      { indent: true },
+    ),
+    ...costs.map((cost, index) => {
+      const kind = costKinds[cost.kind];
+      const name =
+        cost.kind === "other" || cost.title === kind
+          ? cost.title
+          : `${kind} (${cost.title})`;
+      return paragraph([
+        plain(`${index + 1}. ${name}: `),
+        bold(euro(cost.amountCents)),
+        plain(
+          `${cost.paidOn ? `, платени на ${day(cost.paidOn)}` : ""}${cost.documentName ? `, документ: ${cost.documentName.replace(/\.[^.]+$/, "")}` : `, документ: ${GAP}`}${index === costs.length - 1 ? "." : ";"}`,
+        ),
+      ]);
+    }),
+    paragraph([bold(`Общо: ${euro(total)}`)], { after: 240 }),
+    paragraph(
+      "Моля насрещната страна да бъде осъдена да заплати направените по делото разноски.",
+      { indent: true },
+    ),
+    ...signature("С уважение", lawyerLine(facts)),
+  ];
+}
+
+export function renderCostsList(facts: CaseFacts, costs: CaseCost[]) {
+  return pack(facts, "Списък на разноските", costsList(facts, costs));
+}
+
+export function renderTemplate(id: TemplateId, facts: CaseFacts) {
+  return pack(
+    facts,
+    documentTemplates.find((item) => item.id === id)!.label,
+    builders[id](facts),
+  );
+}
+
+function pack(facts: CaseFacts, name: string, children: Paragraph[]) {
   const document = new Document({
     creator: facts.firm || "Pakto",
-    title: documentTemplates.find((item) => item.id === id)!.label,
+    title: name,
     styles: {
       default: {
         document: { run: { font: "Times New Roman", size: 24 } },
@@ -539,7 +612,7 @@ export async function renderTemplate(id: TemplateId, facts: CaseFacts) {
             margin: { top: 1134, bottom: 1134, left: 1418, right: 1134 },
           },
         },
-        children: builders[id](facts),
+        children,
       },
     ],
   });

@@ -86,10 +86,12 @@ import { orForbidden } from "@/lib/authz/page-access";
 import { currencySymbol } from "@/lib/money";
 import { isUuid } from "@/lib/uuid";
 import { getCaseParties } from "@/modules/cases/party-queries";
+import { CaseOpened } from "@/components/cases/case-opened";
 import { listLegalRates } from "@/modules/interest/rates";
 import { documentTemplates } from "@/modules/documents/templates";
 import { dateOnly, dateWithTime } from "@/lib/dates";
 import { termsFor } from "@/lib/terms";
+import { CaseCosts } from "@/components/cases/case-costs";
 import { CaseFees } from "@/components/cases/case-fees";
 import {
   CaseDeadlines,
@@ -107,7 +109,9 @@ import {
   listDocumentRequests,
 } from "@/modules/document-requests/queries";
 import { listCustomKinds } from "@/modules/cases/custom-kinds";
+import { getCaseCosts } from "@/modules/cases/cost-queries";
 import { getCaseFile } from "@/modules/cases/queries";
+import { canCarryDeadline, suggestDeadline } from "@/modules/epep/acts";
 import { getCaseLinks } from "@/modules/cases/link-queries";
 import { listProjectEvents } from "@/modules/calendar/queries";
 import { eventFormOptions, toEventView } from "@/modules/calendar/view";
@@ -230,6 +234,7 @@ export default async function ProjectPage({
     documentRequestList,
     clientLinked,
     customKinds,
+    caseCostData,
   ] = legal
     ? await Promise.all([
         getCaseFile(context.organizationId, projectId),
@@ -245,8 +250,9 @@ export default async function ProjectPage({
         listDocumentRequests(context.organizationId, projectId),
         hasClientLink(projectId),
         listCustomKinds(context.organizationId),
+        getCaseCosts(context.organizationId, projectId),
       ])
-    : [null, [], null, [], 0, [], null, [], [], false, []];
+    : [null, [], null, [], 0, [], null, [], [], false, [], null];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
@@ -460,12 +466,26 @@ export default async function ProjectPage({
             note: item.filingNote,
           }
         : null,
-      acts: item.acts.map(({ id, kind, number, signedOn, inPowerOn }) => ({
-        id,
-        kind,
-        number,
-        signedOn,
-        inPowerOn,
+      acts: item.acts.map((act) => ({
+        id: act.id,
+        kind: act.kind,
+        number: act.number,
+        signedOn: act.signedOn,
+        inPowerOn: act.inPowerOn,
+        documentId: act.documentId,
+        missing: act.fileState === "missing",
+        deadlineOn: act.deadlineOn ? dateOnly.format(act.deadlineOn) : null,
+        // A button for the deadline, where the act can carry one and there is a calendar to put it in.
+        suggested:
+          context.features.calendar &&
+          !act.inPowerOn &&
+          canCarryDeadline(act.kind)
+            ? (suggestDeadline(
+                act.kind,
+                caseFile?.caseKind ?? "civil",
+                item.instance,
+              ) ?? "")
+            : null,
       })),
     },
   }));
@@ -502,6 +522,28 @@ export default async function ProjectPage({
     (sum, fee) => sum + Math.max(fee.amountMinor - fee.receivedMinor, 0),
     0,
   );
+  const costsSection = caseCostData ? (
+    <CaseCosts
+      projectId={projectId}
+      costs={caseCostData.costs}
+      listedOn={
+        caseCostData.listedAt ? dateOnly.format(caseCostData.listedAt) : null
+      }
+      stale={caseCostData.stale}
+      paidFees={caseFees
+        .filter((fee) => fee.receivedMinor > 0)
+        .map((fee) => ({
+          id: fee.id,
+          title: fee.title,
+          paidCents: fee.receivedMinor,
+        }))}
+      documents={storeDocuments.map((item) => ({
+        id: item.id,
+        name: item.name,
+      }))}
+      canManage={canRecordPayments && project.status !== "archived"}
+    />
+  ) : null;
   const activeProceeding = caseFile?.proceedings.findLast(
     (item) => item.status === "pending",
   );
@@ -692,6 +734,7 @@ export default async function ProjectPage({
 
   return (
     <PageShell className="group/detail max-md:gap-5">
+      {legal ? <CaseOpened projectId={projectId} /> : null}
       <BreadcrumbCurrent label={project.name} />
       <DetailHeader
         inBreadcrumb
@@ -1034,6 +1077,19 @@ export default async function ProjectPage({
                   proceedings={caseProceedingViews}
                   links={caseLinkList}
                   canManage={caseCanManage}
+                  today={today}
+                  share={
+                    context.features.calendar &&
+                    context.features.portalMode !== "off" &&
+                    caseProceedingViews.some((item) => item.epep.linked)
+                      ? {
+                          on: caseFile.shareHearings,
+                          hasEmail: contacts.some(
+                            (item) => item.isPrimary && item.email,
+                          ),
+                        }
+                      : null
+                  }
                 />
               </TabsContent>
               <TabsContent id="parties" className={caseTabMotion}>
@@ -1113,6 +1169,7 @@ export default async function ProjectPage({
                     }
                     portal={context.features.portalMode !== "off"}
                   />
+                  {costsSection}
                 </>
               ) : null}
               {/* Keyed by page, so a page link shows the skeleton instead of the old rows. */}
@@ -1198,12 +1255,17 @@ export default async function ProjectPage({
                 canResolve={canRecordPayments}
               />
               {legal ? (
-                <CaseFees
-                  projectId={projectId}
-                  fees={caseFees}
-                  canManage={canRecordPayments && project.status !== "archived"}
-                  portal={context.features.portalMode !== "off"}
-                />
+                <>
+                  <CaseFees
+                    projectId={projectId}
+                    fees={caseFees}
+                    canManage={
+                      canRecordPayments && project.status !== "archived"
+                    }
+                    portal={context.features.portalMode !== "off"}
+                  />
+                  {costsSection}
+                </>
               ) : (
                 <ProjectPaymentsSummary
                   state={state}

@@ -15,6 +15,7 @@ export type EmailKind =
   | "otp"
   | "auth_verify"
   | "auth_reset"
+  | "auth_second_code"
   | "portal_links"
   | "offer_sent"
   | "team_invite"

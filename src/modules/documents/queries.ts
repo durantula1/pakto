@@ -4,6 +4,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
+  organizations,
   profiles,
   projectContacts,
   projectDocuments,
@@ -147,9 +148,14 @@ export async function getDocumentAccess(documentId: string) {
       version: projectDocuments.version,
       createdAt: projectDocuments.createdAt,
       projectPublicId: projects.publicId,
+      legal: sql<boolean>`${organizations.vertical} = 'legal'`,
     })
     .from(projectDocuments)
     .innerJoin(projects, eq(projects.id, projectDocuments.projectId))
+    .innerJoin(
+      organizations,
+      eq(organizations.id, projectDocuments.organizationId),
+    )
     .where(eq(projectDocuments.id, documentId))
     .limit(1);
   return row && !row.deletedAt ? row : null;

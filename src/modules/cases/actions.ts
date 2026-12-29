@@ -7,20 +7,23 @@ import {
   resolveCaseKind,
 } from "@/modules/cases/custom-kinds";
 import { revalidatePath } from "next/cache";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
 import "@/lib/zod-messages";
 
 import { getDatabase } from "@/db";
 import {
+  calendarEvents,
   caseDetails,
   caseProceedings,
+  epepHearings,
   projects,
   timelineEvents,
 } from "@/db/schema";
 import { attempt, type ActionResult } from "@/lib/action-result";
 import { requireProjectCapability } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
+import { createOrRotatePortalLinkAction } from "@/modules/change-portal/staff-actions";
 import { instanceLabels } from "@/modules/cases/labels";
 
 const text = (max: number) =>
@@ -248,4 +251,57 @@ export async function setCaseKindAction(
 export async function listCustomKindsAction(): Promise<string[]> {
   const context = await requireTenantContext();
   return listCustomKinds(context.organizationId);
+}
+
+/**
+ * "Клиентът вижда заседанията от съда": the coming hearings copied from ЕПЕП show in the client's portal (or stop),
+ * and the next readings follow the same choice. Nothing is emailed for hearings that are already known.
+ */
+export async function shareHearingsAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const { projectId, on } = z
+      .object({ projectId: z.uuid(), on: z.enum(["0", "1"]) })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    if (context.features.vertical !== "legal")
+      throw new Error("Тази настройка е за адвокатски кантори.");
+    await requireProjectCapability(context, projectId, "manage");
+    const share = on === "1";
+    if (share && context.features.portalMode === "off")
+      throw new Error("Клиентският портал е изключен в настройките.");
+    await getDatabase().transaction(async (tx) => {
+      const [updated] = await tx
+        .update(caseDetails)
+        .set({ shareHearings: share, updatedAt: new Date() })
+        .where(
+          and(
+            eq(caseDetails.projectId, projectId),
+            eq(caseDetails.organizationId, context.organizationId),
+          ),
+        )
+        .returning({ projectId: caseDetails.projectId });
+      if (!updated) throw new Error("Делото не е намерено.");
+      await tx
+        .update(calendarEvents)
+        .set({ clientVisible: share, updatedAt: new Date() })
+        .where(
+          and(
+            eq(calendarEvents.projectId, projectId),
+            eq(calendarEvents.organizationId, context.organizationId),
+            gt(calendarEvents.startsAt, new Date()),
+            sql`exists (select 1 from ${epepHearings} h where h.calendar_event_id = ${calendarEvents.id})`,
+          ),
+        );
+    });
+    if (share) {
+      // The client's personal link is made here if there is none yet: without it the emails have nowhere to lead.
+      const link = new FormData();
+      link.set("projectId", projectId);
+      await createOrRotatePortalLinkAction(link);
+    }
+    revalidatePath(`/app/projects/${projectId}`);
+    revalidatePath("/app/calendar");
+  }, "Не беше запазено. Опитай отново.");
 }

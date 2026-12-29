@@ -2,12 +2,14 @@
 
 import { useState, useTransition } from "react";
 import {
+  BellRing,
   CalendarRange,
   Camera,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   CirclePlus,
+  Eye,
   Building2,
   CalendarClock,
   FileSpreadsheet,
@@ -56,6 +58,72 @@ type Features = {
 
 /** Each slide says what is new and where to find it; slides for a module that is off are left out. */
 const slides = [
+  {
+    icon: FileSpreadsheet,
+    title: "Всички дела с едно зареждане",
+    text: "Поставяш списък с номерата или качваш Excel и Pakto намира делата в ЕПЕП. Преглеждаш резултата и записваш. Намира се в „Дела“, „Зареди много дела“.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: Stamp,
+    title: "От нов акт до срок в календара",
+    text: "Нов акт от ЕПЕП се появява в „Днес“. Въвеждаш кога ти е връчен и потвърждаваш вида на срока, а Pakto изчислява последния ден и го записва в календара с напомняния.",
+    show: (features: Features) => !!features.calendar,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: FileText,
+    title: "Публикуваните актове са в делото",
+    text: "Когато съдът публикува акт в ЕПЕП, Pakto го записва като PDF в „Документи“ на делото. Търсачката намира делото и по думи от текста на акта.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: CalendarClock,
+    title: "Клиентът научава за промените в заседанията",
+    text: "При ново, преместено или отменено заседание клиентът получава имейл. Включва се за всяко дело поотделно от „Производства“, „Клиентът вижда заседанията от съда“.",
+    show: (features: Features) =>
+      features.portalMode !== "off" && !!features.calendar,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: Wallet,
+    title: "Списък на разноските по чл. 80 ГПК",
+    text: "Записваш платените такси, депозити и хонорари заедно с документите за тях. Pakto подготвя списъка в Word за преглед и подаване. Намира се в „Хонорари“ на делото.",
+    show: (features: Features) => features.finance && !!features.costs,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: BellRing,
+    title: "Известия на телефона и компютъра",
+    text: "За наближаващ срок, нов акт, промяна в заседание и документ от клиент. На заключен екран не се показва име на клиент. Включват се от „Настройки“, „Известия“.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: ShieldAlert,
+    title: "Втори код при вход",
+    text: "След паролата въвеждаш и код от приложение на телефона си. Така паролата сама не е достатъчна за достъп до делата. Включва се от „Настройки“, „Профил и вход“.",
+    show: () => true,
+    legal: "only",
+    since: "2026-12-29",
+  },
+  {
+    icon: Eye,
+    title: "Кой е отварял делото",
+    text: "Виждаш кой и кога е отварял делото и файловете му, от екипа или от страна на клиента. Намира се в менюто с трите точки горе вдясно в делото.",
+    show: () => true,
+    legal: "only",
+    ownerOnly: true,
+    since: "2026-12-29",
+  },
   {
     icon: ListChecks,
     title: "„Днес“ ти показва какво да свършиш",
@@ -408,8 +476,9 @@ export function WhatsNewDialog({
         </DialogDescription>
       </DialogHeader>
       <div className="flex items-center justify-between gap-3">
+        {/* With many slides the bars would push the buttons out; "3 от 11" above already says it. */}
         <div className="flex gap-1.5" aria-hidden>
-          {visible.map((item, position) => (
+          {(visible.length > 6 ? [] : visible).map((item, position) => (
             <span
               key={item.key}
               className={

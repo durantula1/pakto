@@ -20,6 +20,9 @@ import {
   type EmailEventType,
 } from "@/modules/notifications/events";
 
+import { pushEvents } from "@/modules/push/config";
+import { pushToUsers } from "@/modules/push/send";
+
 type Executor = Pick<ReturnType<typeof getDatabase>, "select" | "insert">;
 
 /**
@@ -71,6 +74,8 @@ type Notice = {
   title: string;
   body?: string | null;
   href: string;
+  /** What the phone shows under the title; without a client's name, because the screen may be locked. */
+  push?: string;
 };
 
 /**
@@ -98,6 +103,14 @@ export async function notifyUsers(
       })),
     )
     .returning({ id: staffNotifications.id });
+  if (input.eventType in pushEvents) {
+    const ids = rows.map((row) => row.id);
+    after(() =>
+      pushStaffNotifications(ids, input.push).catch((cause) =>
+        console.error("[staff-push]", cause),
+      ),
+    );
+  }
   if (input.eventType in emailEvents) {
     const ids = rows.map((row) => row.id);
     after(() =>
@@ -127,6 +140,37 @@ export async function notifyProjectStaff(
     )
   ).filter((userId) => userId !== input.excludeUserId);
   await notifyUsers(db, recipients, input);
+}
+
+/** Reads the rows back, so a rolled-back transaction sends nothing. A tap opens the notice and marks it read. */
+async function pushStaffNotifications(ids: string[], body?: string) {
+  const rows = await getDatabase()
+    .select({
+      id: staffNotifications.id,
+      userId: staffNotifications.userId,
+      eventType: staffNotifications.eventType,
+      title: staffNotifications.title,
+    })
+    .from(staffNotifications)
+    .innerJoin(
+      organizations,
+      and(
+        eq(organizations.id, staffNotifications.organizationId),
+        eq(organizations.vertical, "legal"),
+      ),
+    )
+    .where(inArray(staffNotifications.id, ids));
+  await Promise.all(
+    rows.map((row) => {
+      const event = pushEvents[row.eventType]!;
+      return pushToUsers([row.userId], event.kind, {
+        title: event.title ?? row.title,
+        body,
+        href: `/app/notifications/${row.id}/open`,
+        tag: row.id,
+      });
+    }),
+  );
 }
 
 async function emailStaffNotifications(ids: string[]) {

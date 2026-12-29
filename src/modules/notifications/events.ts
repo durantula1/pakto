@@ -81,6 +81,11 @@ export const emailEvents = {
     group: "fees",
     emailByDefault: true,
   },
+  costs_reminder: {
+    label: "Утре има заседание, а списъкът на разноските не е направен",
+    group: "fees",
+    emailByDefault: true,
+  },
   registry_change: {
     label: "Промяна във фирма от дело (несъстоятелност, ликвидация, управител)",
     group: "registry",
@@ -111,7 +116,10 @@ export const emailEventGroups = {
     title: "Срокове и плащания",
     description: "Неща, които чакат действие от фирмата.",
   },
-  fees: { title: "Хонорари", description: "Когато клиентът потвърди хонорар." },
+  fees: {
+    title: "Хонорари",
+    description: "Потвърден хонорар и списък на разноските.",
+  },
   registry: {
     title: "Търговски регистър",
     description:
@@ -129,6 +137,7 @@ export const legalEmailEvents: EmailEventType[] = [
   "client_document_uploaded",
   "contact_verified",
   "client_fees_confirmed",
+  "costs_reminder",
   "registry_change",
   "feature_request_released",
 ];

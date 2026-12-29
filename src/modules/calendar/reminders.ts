@@ -17,6 +17,8 @@ import { getDatabase } from "@/db";
 import {
   calendarEvents,
   calendarReminders,
+  caseCosts,
+  caseDetails,
   morningDigests,
   organizationMembers,
   organizations,
@@ -30,10 +32,15 @@ import {
 import { dateWithTime } from "@/lib/dates";
 import { escapeHtml, LEGAL_EMAIL_MARK, sendEmail } from "@/lib/email/send";
 import { appUrl } from "@/lib/env/public";
+import { nonWorkingReason } from "@/lib/legal-deadlines";
 import { addDays, sofiaParts, sofiaToUtc, weekday } from "@/lib/sofia-time";
 import { eventKindLabel } from "@/modules/calendar/labels";
-import { projectStaffIds } from "@/modules/notifications/staff";
+import {
+  notifyProjectStaff,
+  projectStaffIds,
+} from "@/modules/notifications/staff";
 import { sendClientEmail } from "@/modules/notifications/client";
+import { pushToUsers } from "@/modules/push/send";
 import { registryAlertLabels } from "@/modules/registry/labels";
 
 const when = dateWithTime;
@@ -226,7 +233,11 @@ async function staffRecipients(reminder: DueReminder) {
           ).map((member) => member.userId);
   if (!ids.length) return [];
   return db
-    .select({ email: profiles.email, name: profiles.displayName })
+    .select({
+      id: profiles.id,
+      email: profiles.email,
+      name: profiles.displayName,
+    })
     .from(profiles)
     .where(and(inArray(profiles.id, ids), isNull(profiles.deletedAt)));
 }
@@ -256,7 +267,9 @@ async function sendReminder(reminder: DueReminder) {
           : []),
       ],
       cta: legal ? "Отворете делото" : "Отворете проекта",
-      outro: "Ако имате въпрос, можете да го зададете писмено в портала.",
+      outro: legal
+        ? "Ако имате въпрос, обадете се на адвоката си."
+        : "Ако имате въпрос, можете да го зададете писмено в портала.",
     });
     return ok ? 1 : 0;
   }
@@ -293,7 +306,74 @@ async function sendReminder(reminder: DueReminder) {
     });
     count++;
   }
+  // The phone gets no title: it often carries the client's name, and the screen may be locked.
+  if (legal && reminder.kind === "deadline")
+    await pushToUsers(
+      people.map((person) => person.id),
+      "deadline",
+      {
+        title: "Наближава срок",
+        body: `Изтича на ${startsText(reminder)}`,
+        href: `/app/calendar?event=${reminder.eventId}`,
+        tag: reminder.eventId,
+      },
+    ).catch((cause) => console.error("[reminder-push]", cause));
   return count;
+}
+
+/**
+ * The working day before a hearing: a case with costs whose list under чл. 80 ГПК is not made since the last
+ * change reminds the people who keep the fees. Each hearing is claimed (costs_reminded_at), so it reminds once.
+ */
+export async function runCostsReminders(now = new Date()) {
+  const db = getDatabase();
+  const { date, time } = sofiaParts(now);
+  if (nonWorkingReason(date) || time < "09:00" || time > "18:00") return 0;
+  let next = addDays(date, 1);
+  while (nonWorkingReason(next)) next = addDays(next, 1);
+  const claimed = await db
+    .update(calendarEvents)
+    .set({ costsRemindedAt: now })
+    .where(
+      and(
+        eq(calendarEvents.kind, "hearing"),
+        eq(calendarEvents.status, "scheduled"),
+        isNull(calendarEvents.costsRemindedAt),
+        gte(calendarEvents.startsAt, sofiaToUtc(addDays(date, 1))),
+        lt(calendarEvents.startsAt, sofiaToUtc(addDays(next, 1))),
+        sql`exists (select 1 from ${caseCosts} c join ${caseDetails} d on d.project_id = c.project_id where c.project_id = ${calendarEvents.projectId} and c.organization_id = ${calendarEvents.organizationId} and (d.costs_listed_at is null or c.updated_at > d.costs_listed_at))`,
+      ),
+    )
+    .returning({
+      organizationId: calendarEvents.organizationId,
+      projectId: calendarEvents.projectId,
+      startsAt: calendarEvents.startsAt,
+    });
+  for (const hearing of claimed) {
+    if (!hearing.projectId) continue;
+    const [project] = await db
+      .select({ name: projects.name })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.id, hearing.projectId),
+          eq(projects.organizationId, hearing.organizationId),
+        ),
+      )
+      .limit(1);
+    if (!project) continue;
+    await notifyProjectStaff(db, {
+      organizationId: hearing.organizationId,
+      projectId: hearing.projectId,
+      eventType: "costs_reminder",
+      permission: "payments.record",
+      title: "Списъкът на разноските не е направен",
+      body: `${project.name}: заседанието е на ${when.format(hearing.startsAt)}. Списъкът по чл. 80 ГПК се подава най-късно до края на последното заседание.`,
+      push: `Заседанието е на ${when.format(hearing.startsAt)}`,
+      href: `/app/projects/${hearing.projectId}?tab=payments`,
+    });
+  }
+  return claimed.length;
 }
 
 /** A client who sees the case learns the new date of a postponed hearing. */

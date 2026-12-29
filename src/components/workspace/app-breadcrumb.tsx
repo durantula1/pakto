@@ -31,7 +31,7 @@ const labels: Record<string, string> = {
   "/app/catalog": "Каталог",
   "/app/guide": "Как работи",
   "/app/settings": "Настройки",
-  "/app/settings/notifications": "Известия по имейл",
+  "/app/settings/notifications": "Известия",
   "/app/settings/privacy": "Данни и профил",
   "/app/settings/organization": "Фирма",
   "/app/admin": "Админ",

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import { requireProjectCapability } from "@/lib/authz/project-access";
 import { getOptionalTenantContext } from "@/lib/authz/tenant-context";
@@ -8,6 +8,7 @@ import { getDatabase } from "@/db";
 import { and, eq, isNull } from "drizzle-orm";
 import { projectDocuments, projects } from "@/db/schema";
 import { DOCUMENT_BUCKET } from "@/modules/documents/config";
+import { logCaseAccess } from "@/modules/cases/access-log";
 import { buildZip } from "@/modules/documents/zip";
 
 export const runtime = "nodejs";
@@ -29,6 +30,8 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/proj
     const bytes = await readFile(DOCUMENT_BUCKET, row.storagePath).catch(() => null);
     if (bytes) files.push({ name: row.folder ? `${row.folder}/${row.name}` : row.name, bytes, modified: row.createdAt });
   }
+  if (context.features.vertical === "legal")
+    after(() => logCaseAccess({ organizationId: context.organizationId, projectId, userId: context.userId, action: "download_all" }));
   const zip = buildZip(files);
   const name = `${(project?.name ?? "файлове").replace(/[\\/:*?"<>|]+/g, " ").trim()}.zip`;
   return new NextResponse(new Uint8Array(zip), {

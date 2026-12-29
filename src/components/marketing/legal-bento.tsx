@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { lawFeatureCount } from "@/components/marketing/law-features";
+
 /**
  * "За адвокатски кантори" on the home page: everything a law firm gets, as a bento grid
  * (chosen by Mitko 01.12.2026, mockup legal/src/nachalna-bento.html). Each tile shows the real
@@ -96,9 +98,9 @@ export function LegalBento() {
         <div className="lb-t lb-c5">
           <span className="lb-n">
             <span>Напомняния</span>
-            <span>по имейл</span>
+            <span>имейл и телефон</span>
           </span>
-          <h3>Имейл преди всеки срок и заседание.</h3>
+          <h3>Напомняне преди всеки срок и заседание.</h3>
           <div className="lb-viz lb-rem" aria-hidden="true">
             <div>
               <span>1 седмица преди срока</span>
@@ -234,10 +236,10 @@ export function LegalBento() {
             <span>ЕПЕП</span>
             <span>публична справка</span>
           </span>
-          <h3>Делото се зарежда от ЕПЕП.</h3>
+          <h3>Делата Ви се зареждат от ЕПЕП.</h3>
           <p>
-            Съд, вид, номер и година, и заседанията и актовете идват сами.
-            Обновяват се два пъти дневно.
+            Поставяте списъка с номерата и заседанията и актовете идват сами.
+            Проверяваме няколко пъти на работен ден.
           </p>
           <div className="lb-viz lb-fold" aria-hidden="true">
             <div>
@@ -249,64 +251,70 @@ export function LegalBento() {
               <span>вчера</span>
             </div>
             <div>
-              <span>Статус: Спряно</span>
-              <span>14.12</span>
+              <span>Текстът на акта</span>
+              <span>PDF</span>
             </div>
           </div>
         </div>
 
         <div className="lb-t lb-c8">
           <span className="lb-n">
+            <span>Нов акт</span>
+            <span>с почивните дни</span>
+          </span>
+          <h3>Излезе акт. Последният ден е сметнат.</h3>
+          <p>
+            Pakto Ви пита кога е връчен, смята срока за обжалване и го слага в
+            календара с напомняния.
+          </p>
+          <div className="lb-viz lb-dl" aria-hidden="true">
+            <div>
+              <span>Решение № 412 · връчено</span>
+              <span>18.12.2026</span>
+            </div>
+            <div>
+              <span>Въззивна жалба</span>
+              <span>2 седмици</span>
+            </div>
+            <div className="res">
+              <span>Изтича</span>
+              <span>04.01.2027</span>
+            </div>
+          </div>
+          <p className="lb-try">
+            Пробвайте без регистрация:{" "}
+            <Link href="/advokati/kalkulator-srok">срок</Link> и{" "}
+            <Link href="/advokati/kalkulator-lihva">законна лихва</Link>
+          </p>
+        </div>
+        <div className="lb-t lb-white lb-c4">
+          <span className="lb-n">
             <span>Страни</span>
             <span>по ЕИК</span>
           </span>
           <h3>Насрещната страна е под око.</h3>
           <p>
-            Въвеждате ЕИК и името се попълва. Ако в Търговския регистър се
-            промени нещо, например образувано производство по несъстоятелност,
-            получавате известие и то влиза в хронологията на делото.
+            Въвеждате ЕИК и името се попълва. Промени ли се нещо в Търговския
+            регистър, получавате известие.
           </p>
           <div className="lb-viz lb-fold" aria-hidden="true">
             <div>
-              <span>„Алфа Строй“ ООД · ЕИК 123456789</span>
+              <span>„Алфа Строй“ ООД</span>
               <span>следи се</span>
             </div>
             <div>
-              <span>Промяна в регистъра · управител</span>
+              <span>Нов управител</span>
               <span>известие</span>
-            </div>
-            <div>
-              <span>Свързани дела: частна жалба към определение</span>
-              <span>2 дела</span>
-            </div>
-          </div>
-        </div>
-        <div className="lb-t lb-white lb-c4">
-          <span className="lb-n">
-            <span>Изчисли срок</span>
-            <span>с почивните дни</span>
-          </span>
-          <h3>Последният ден, сметнат вместо Вас.</h3>
-          <p>
-            Лихвата и държавната такса също, а шаблоните попълват документа от
-            данните на делото.
-          </p>
-          <div className="lb-viz lb-dl" aria-hidden="true">
-            <div>
-              <span>Връчено</span>
-              <span>10.11</span>
-            </div>
-            <div>
-              <span>Срок</span>
-              <span>1 месец</span>
-            </div>
-            <div className="res">
-              <span>Изтича</span>
-              <span>10.12</span>
             </div>
           </div>
         </div>
       </div>
+      <p className="lb-all pad">
+        <Link href="/advokati/funkcii" className="btn">
+          Вижте всички {lawFeatureCount} функции{" "}
+          <ArrowRight className="size-4" />
+        </Link>
+      </p>
     </section>
   );
 }

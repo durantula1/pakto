@@ -10,7 +10,7 @@ const personal = [
   { href: "/app/settings", label: "Профил и вход", icon: CircleUserRound },
   {
     href: "/app/settings/notifications",
-    label: "Известия по имейл",
+    label: "Известия",
     icon: Bell,
   },
   { href: "/app/settings/privacy", label: "Данни и профил", icon: ShieldCheck },

@@ -37,6 +37,7 @@ import { maskEmail } from "@/lib/email/send";
 import { scopeView } from "@/modules/projects/scope";
 import { dateOnly } from "@/lib/dates";
 import { PhotoGrid } from "@/components/documents/photo-grid";
+import { CaseOpened } from "@/components/cases/case-opened";
 import { CasePanel } from "@/components/portal/case-panel";
 import { FeeConfirmation } from "@/components/portal/fee-confirmation";
 import { listProjectEvents } from "@/modules/calendar/queries";
@@ -245,6 +246,7 @@ export default async function PortalProjectPage({
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      {legal ? <CaseOpened portal={projectPublicId} /> : null}
       <div className="flex flex-col gap-4">
         {data.project.siteAddress ? (
           <p className="inline-flex max-w-full min-w-0 items-center gap-1.5 self-start bg-card px-3 py-2 text-sm text-muted-foreground">

@@ -106,6 +106,21 @@ const footerColumns = [
   },
 ];
 
+/** The same footer on the law firms' pages, with their own links in the first column. */
+const legalFooterColumns = [
+  {
+    title: "За адвокати",
+    links: [
+      { href: "/advokati", label: "Pakto за кантори" },
+      { href: "/advokati/funkcii", label: "Всички функции" },
+      { href: "/advokati/kalkulator-srok", label: "Изчисляване на срок" },
+      { href: "/advokati/kalkulator-lihva", label: "Законна лихва" },
+      { href: "/faq", label: "Въпроси" },
+    ],
+  },
+  footerColumns[1]!,
+];
+
 const legalProductDefinition =
   "Pakto пази заседанията, сроковете и документите на кантората по дела, напомня по имейл преди всеки срок и дава на клиента личен линк към неговото дело.";
 
@@ -128,7 +143,7 @@ export function SiteFooter({ legal = false }: { legal?: boolean } = {}) {
           </p>
         </div>
         <nav aria-label="Връзки в долната част на страницата">
-          {footerColumns.map((column) => (
+          {(legal ? legalFooterColumns : footerColumns).map((column) => (
             <div key={column.title} className="min-w-0">
               <b>{column.title}</b>
               {column.links.map((link) => (

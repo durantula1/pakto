@@ -178,8 +178,7 @@ export function EpepFinder({
       {filing ? (
         <p className="text-sm text-muted-foreground sm:col-span-2">
           Въведи входящия номер на исковата молба или жалбата от съда. Ще
-          проверяваме в ЕПЕП два пъти на ден и ще свържем делото, щом бъде
-          образувано.
+          проверяваме в ЕПЕП всеки ден и ще свържем делото, щом бъде образувано.
         </p>
       ) : null}
       <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">

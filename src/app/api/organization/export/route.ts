@@ -22,6 +22,7 @@ import {
   projects,
   revisionAbsorbedChanges,
   calendarEvents,
+  caseCosts,
   caseDetails,
   caseLinks,
   caseParties,
@@ -154,108 +155,129 @@ export async function GET() {
   ]);
 
   // Law firms: the case, its proceedings with what came from ЕПЕП, parties, links, the calendar and the file list.
-  const [details, proceedings, parties, links, events, files, hearings, acts] =
-    await Promise.all([
-      db
-        .select()
-        .from(caseDetails)
-        .where(eq(caseDetails.organizationId, organizationId)),
-      db
-        .select({
-          id: caseProceedings.id,
-          projectId: caseProceedings.projectId,
-          position: caseProceedings.position,
-          instance: caseProceedings.instance,
-          court: caseProceedings.court,
-          caseNumber: caseProceedings.caseNumber,
-          panel: caseProceedings.panel,
-          status: caseProceedings.status,
-          judge: caseProceedings.epepJudge,
-          epepSyncedAt: caseProceedings.epepSyncedAt,
-        })
-        .from(caseProceedings)
-        .where(eq(caseProceedings.organizationId, organizationId))
-        .orderBy(asc(caseProceedings.position)),
-      db
-        .select({
-          projectId: caseParties.projectId,
-          role: caseParties.role,
-          name: caseParties.name,
-          eik: caseParties.eik,
-          address: caseParties.address,
-          notes: caseParties.notes,
-          createdAt: caseParties.createdAt,
-        })
-        .from(caseParties)
-        .where(eq(caseParties.organizationId, organizationId)),
-      db
-        .select({
-          projectId: caseLinks.projectId,
-          relatedProjectId: caseLinks.relatedProjectId,
-          kind: caseLinks.kind,
-          appealedAct: caseLinks.appealedAct,
-          createdAt: caseLinks.createdAt,
-        })
-        .from(caseLinks)
-        .where(eq(caseLinks.organizationId, organizationId)),
-      db
-        .select({
-          id: calendarEvents.id,
-          projectId: calendarEvents.projectId,
-          proceedingId: calendarEvents.proceedingId,
-          kind: calendarEvents.kind,
-          title: calendarEvents.title,
-          location: calendarEvents.location,
-          notes: calendarEvents.notes,
-          startsAt: calendarEvents.startsAt,
-          endsAt: calendarEvents.endsAt,
-          allDay: calendarEvents.allDay,
-          status: calendarEvents.status,
-          outcomeNote: calendarEvents.outcomeNote,
-          clientVisible: calendarEvents.clientVisible,
-        })
-        .from(calendarEvents)
-        .where(eq(calendarEvents.organizationId, organizationId))
-        .orderBy(asc(calendarEvents.startsAt)),
-      db
-        .select({
-          id: projectDocuments.id,
-          projectId: projectDocuments.projectId,
-          folder: projectDocuments.folder,
-          name: projectDocuments.name,
-          mimeType: projectDocuments.mimeType,
-          sizeBytes: projectDocuments.sizeBytes,
-          version: projectDocuments.version,
-          isLatest: projectDocuments.isLatest,
-          clientVisible: projectDocuments.clientVisible,
-          deletedAt: projectDocuments.deletedAt,
-          createdAt: projectDocuments.createdAt,
-        })
-        .from(projectDocuments)
-        .where(eq(projectDocuments.organizationId, organizationId))
-        .orderBy(asc(projectDocuments.createdAt)),
-      db
-        .select({
-          proceedingId: epepHearings.proceedingId,
-          startsAt: epepHearings.startsAt,
-          hearingType: epepHearings.hearingType,
-          result: epepHearings.result,
-          isCanceled: epepHearings.isCanceled,
-          courtRoom: epepHearings.courtRoom,
-        })
-        .from(epepHearings)
-        .where(eq(epepHearings.organizationId, organizationId)),
-      db
-        .select({
-          proceedingId: epepActs.proceedingId,
-          kind: epepActs.kind,
-          number: epepActs.number,
-          signedOn: epepActs.signedOn,
-          inPowerOn: epepActs.inPowerOn,
-        })
-        .from(epepActs)
-        .where(eq(epepActs.organizationId, organizationId)),
-    ]);
+  const [
+    details,
+    proceedings,
+    parties,
+    links,
+    events,
+    files,
+    hearings,
+    acts,
+    costs,
+  ] = await Promise.all([
+    db
+      .select()
+      .from(caseDetails)
+      .where(eq(caseDetails.organizationId, organizationId)),
+    db
+      .select({
+        id: caseProceedings.id,
+        projectId: caseProceedings.projectId,
+        position: caseProceedings.position,
+        instance: caseProceedings.instance,
+        court: caseProceedings.court,
+        caseNumber: caseProceedings.caseNumber,
+        panel: caseProceedings.panel,
+        status: caseProceedings.status,
+        judge: caseProceedings.epepJudge,
+        epepSyncedAt: caseProceedings.epepSyncedAt,
+      })
+      .from(caseProceedings)
+      .where(eq(caseProceedings.organizationId, organizationId))
+      .orderBy(asc(caseProceedings.position)),
+    db
+      .select({
+        projectId: caseParties.projectId,
+        role: caseParties.role,
+        name: caseParties.name,
+        eik: caseParties.eik,
+        address: caseParties.address,
+        notes: caseParties.notes,
+        createdAt: caseParties.createdAt,
+      })
+      .from(caseParties)
+      .where(eq(caseParties.organizationId, organizationId)),
+    db
+      .select({
+        projectId: caseLinks.projectId,
+        relatedProjectId: caseLinks.relatedProjectId,
+        kind: caseLinks.kind,
+        appealedAct: caseLinks.appealedAct,
+        createdAt: caseLinks.createdAt,
+      })
+      .from(caseLinks)
+      .where(eq(caseLinks.organizationId, organizationId)),
+    db
+      .select({
+        id: calendarEvents.id,
+        projectId: calendarEvents.projectId,
+        proceedingId: calendarEvents.proceedingId,
+        kind: calendarEvents.kind,
+        title: calendarEvents.title,
+        location: calendarEvents.location,
+        notes: calendarEvents.notes,
+        startsAt: calendarEvents.startsAt,
+        endsAt: calendarEvents.endsAt,
+        allDay: calendarEvents.allDay,
+        status: calendarEvents.status,
+        outcomeNote: calendarEvents.outcomeNote,
+        clientVisible: calendarEvents.clientVisible,
+      })
+      .from(calendarEvents)
+      .where(eq(calendarEvents.organizationId, organizationId))
+      .orderBy(asc(calendarEvents.startsAt)),
+    db
+      .select({
+        id: projectDocuments.id,
+        projectId: projectDocuments.projectId,
+        folder: projectDocuments.folder,
+        name: projectDocuments.name,
+        mimeType: projectDocuments.mimeType,
+        sizeBytes: projectDocuments.sizeBytes,
+        version: projectDocuments.version,
+        isLatest: projectDocuments.isLatest,
+        clientVisible: projectDocuments.clientVisible,
+        deletedAt: projectDocuments.deletedAt,
+        createdAt: projectDocuments.createdAt,
+      })
+      .from(projectDocuments)
+      .where(eq(projectDocuments.organizationId, organizationId))
+      .orderBy(asc(projectDocuments.createdAt)),
+    db
+      .select({
+        proceedingId: epepHearings.proceedingId,
+        startsAt: epepHearings.startsAt,
+        hearingType: epepHearings.hearingType,
+        result: epepHearings.result,
+        isCanceled: epepHearings.isCanceled,
+        courtRoom: epepHearings.courtRoom,
+      })
+      .from(epepHearings)
+      .where(eq(epepHearings.organizationId, organizationId)),
+    db
+      .select({
+        proceedingId: epepActs.proceedingId,
+        kind: epepActs.kind,
+        number: epepActs.number,
+        signedOn: epepActs.signedOn,
+        inPowerOn: epepActs.inPowerOn,
+      })
+      .from(epepActs)
+      .where(eq(epepActs.organizationId, organizationId)),
+    db
+      .select({
+        projectId: caseCosts.projectId,
+        kind: caseCosts.kind,
+        title: caseCosts.title,
+        amountCents: caseCosts.amountCents,
+        paidOn: caseCosts.paidOn,
+        documentId: caseCosts.documentId,
+      })
+      .from(caseCosts)
+      .where(eq(caseCosts.organizationId, organizationId))
+      .orderBy(asc(caseCosts.createdAt)),
+  ]);
 
   const projectIds = projectRows.map((row) => row.id);
   const documentIds = documents.map((row) => row.id);
@@ -384,6 +406,7 @@ export async function GET() {
           acts: acts.filter((item) => item.proceedingId === row.id),
         })),
       parties: parties.filter((row) => row.projectId === project.id),
+      costs: costs.filter((row) => row.projectId === project.id),
       linkedCases: links.filter((row) => row.projectId === project.id),
       calendar: events.filter((row) => row.projectId === project.id),
       files: files.filter((row) => row.projectId === project.id),
