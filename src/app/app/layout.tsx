@@ -22,6 +22,7 @@ import {
 
 import { AnalyticsIdentity } from "@/components/analytics/posthog-loader";
 import { Wordmark } from "@/components/brand/wordmark";
+import { AppOpenTracker } from "@/components/install/app-open-tracker";
 import { InstallOffer } from "@/components/install/device";
 import { PushOffer } from "@/components/push/push-offer";
 import { LiveNotifications } from "@/components/workspace/live-notifications";
@@ -520,6 +521,9 @@ export default async function WorkspaceLayout({
         <KeyboardViewport />
         <LiveNotifications />
         <InstallOffer />
+        <AppOpenTracker
+          account={`${context.organizationId}:${context.userId}`}
+        />
         {lawFirm ? (
           <PushOffer
             userId={context.userId}

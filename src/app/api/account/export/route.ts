@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { getDatabase } from "@/db";
 import {
-  authSessions, authUsers, changeOrders, organizationMembers, organizations, profiles, projectMembers,
+  appOpens, authSessions, authUsers, changeOrders, organizationMembers, organizations, profiles, projectMembers,
   projects, signupAttributions, staffNotifications, surveyResponses, timelineEvents, userConsents,
 } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth/server";
@@ -23,7 +23,7 @@ export async function GET() {
     createdAt: authUsers.createdAt,
     lastSignInAt: sql<Date | null>`(select max(${authSessions.createdAt}) from ${authSessions} where ${authSessions.userId} = ${authUsers.id})`,
   }).from(authUsers).where(eq(authUsers.id, user.id)).limit(1);
-  const [[profile], memberships, projectAccess, consents, notifications, createdProjects, createdDocuments, activity, [attribution], surveys] = await Promise.all([
+  const [[profile], memberships, projectAccess, consents, notifications, createdProjects, createdDocuments, activity, [attribution], surveys, phoneApp] = await Promise.all([
     db.select({ displayName: profiles.displayName, email: profiles.email, phone: profiles.phone, createdAt: profiles.createdAt, updatedAt: profiles.updatedAt, deletionRequestedAt: profiles.deletionRequestedAt })
       .from(profiles).where(eq(profiles.id, user.id)).limit(1),
     db.select({ organization: organizations.name, role: organizationMembers.role, status: organizationMembers.status, permissions: organizationMembers.permissions, allProjects: organizationMembers.allProjects, joinedAt: organizationMembers.createdAt })
@@ -49,6 +49,8 @@ export async function GET() {
       .from(signupAttributions).where(eq(signupAttributions.userId, user.id)).limit(1),
     db.select({ survey: surveyResponses.survey, rating: surveyResponses.rating, areas: surveyResponses.areas, comment: surveyResponses.comment, createdAt: surveyResponses.createdAt })
       .from(surveyResponses).where(eq(surveyResponses.userId, user.id)),
+    db.select({ platform: appOpens.platform, firstOpenedAt: appOpens.firstSeenAt, lastOpenedAt: appOpens.lastSeenAt })
+      .from(appOpens).where(eq(appOpens.userId, user.id)),
   ]);
 
   const exportedAt = new Date();
@@ -65,6 +67,7 @@ export async function GET() {
     activity,
     signup: attribution ?? null,
     surveys,
+    phoneApp,
   };
   const filename = `pakto-my-data-${exportedAt.toISOString().slice(0, 10)}.json`;
   return new Response(JSON.stringify(body, null, 2), {

@@ -1772,6 +1772,32 @@ export const pushSubscriptions = appSchema.table(
   (table) => [index("push_subscriptions_user_idx").on(table.userId)],
 );
 
+/** Pakto opened from the home screen icon of a phone: one row per person, company and kind of phone. */
+export const appOpens = appSchema.table(
+  "app_opens",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    platform: text("platform", { enum: ["iphone", "android"] }).notNull(),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.organizationId, table.userId, table.platform],
+    }),
+    index("app_opens_user_idx").on(table.userId),
+  ],
+);
+
 /** Day-to-day work of a project: who does what by when. Internal; the client never sees it. */
 export const tasks = appSchema.table(
   "tasks",
