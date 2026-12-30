@@ -307,6 +307,39 @@ export type AdminOrganizationRow = {
   lastActivity: Date | null;
 };
 
+export type AdminAppOpen = {
+  name: string;
+  platform: "iphone" | "android";
+  lastSeen: Date;
+  notifications: boolean;
+};
+
+/** Who opens Pakto from a phone's home screen, by company; the latest first. */
+export async function listAppOpens(): Promise<Map<string, AdminAppOpen[]>> {
+  const result = await rows<Record<string, unknown>>(sql`
+    select a.organization_id, a.platform, a.last_seen_at, coalesce(nullif(p.display_name, ''), u.email) as name,
+      exists (select 1 from app.push_subscriptions s where s.user_id = a.user_id and s.device = 'phone') as notifications
+    from app.app_opens a
+    join app.organization_members m on m.organization_id = a.organization_id and m.user_id = a.user_id and m.status = 'active'
+    join app.auth_users u on u.id = a.user_id
+    left join app.profiles p on p.id = a.user_id
+    order by a.last_seen_at desc`);
+  const byOrganization = new Map<string, AdminAppOpen[]>();
+  for (const row of result) {
+    const id = String(row.organization_id);
+    byOrganization.set(id, [
+      ...(byOrganization.get(id) ?? []),
+      {
+        name: String(row.name),
+        platform: row.platform as AdminAppOpen["platform"],
+        lastSeen: new Date(row.last_seen_at as string),
+        notifications: Boolean(row.notifications),
+      },
+    ]);
+  }
+  return byOrganization;
+}
+
 /** Every company (not limited by the period), most recently active first. */
 export async function listAdminOrganizations(): Promise<AdminOrganizationRow[]> {
   const result = await rows<Record<string, unknown>>(sql`

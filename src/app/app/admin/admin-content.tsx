@@ -17,6 +17,7 @@ import {
   getOffers,
   getSystemHealth,
   listAdminOrganizations,
+  listAppOpens,
   listUnconfirmedUsers,
   type AdminFilters,
 } from "@/modules/platform-admin/queries";
@@ -101,17 +102,19 @@ const organizationColumns: DataTableColumn[] = [
   { id: "projects", header: "Проекти", className: "text-right" },
   { id: "offers", header: "Оферти", className: "text-right" },
   { id: "sent", header: "Изпратени версии", className: "text-right" },
+  { id: "app", header: "На телефона" },
   { id: "activity", header: "Последна активност" },
 ];
 
 export async function AdminContent({ filters }: { filters: AdminFilters }) {
-  const [growth, funnel, activity, offers, client, organizations, unconfirmed, health, epep] = await Promise.all([
+  const [growth, funnel, activity, offers, client, organizations, appOpens, unconfirmed, health, epep] = await Promise.all([
     getGrowth(filters),
     getFunnel(filters),
     getActivity(filters),
     getOffers(filters),
     getClientSide(filters),
     listAdminOrganizations(),
+    listAppOpens(),
     listUnconfirmedUsers(),
     getSystemHealth(filters),
     getEpepHealth(),
@@ -201,7 +204,7 @@ export async function AdminContent({ filters }: { filters: AdminFilters }) {
       </div>
     </Section>
 
-    <Section title="Фирми" description={`Всички фирми, последно активните първи${organizations.length === 200 ? " (първите 200)" : ""}. Не зависи от периода.`}>
+    <Section title="Фирми" description={`Всички фирми, последно активните първи${organizations.length === 200 ? " (първите 200)" : ""}. Не зависи от периода. „На телефона“ показва кой отваря Pakto от иконата; брои се от 30.12.2026.`}>
       {organizations.length ? <DataTable
         label="Фирми"
         density="compact"
@@ -218,6 +221,18 @@ export async function AdminContent({ filters }: { filters: AdminFilters }) {
             number.format(organization.projects),
             number.format(organization.offers),
             number.format(organization.sent),
+            appOpens.has(organization.id) ? <ul key="app" className="flex flex-col gap-1">
+              {appOpens.get(organization.id)!.map((open) => (
+                <li key={`${open.name}-${open.platform}`}>
+                  <p className="text-sm">{open.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {open.platform === "iphone" ? "iPhone" : "Android"} · {dateOnly.format(open.lastSeen)}
+                    {/* Only law firms can switch notifications on; elsewhere "off" would read as a refusal. */}
+                    {organization.vertical === "legal" ? ` · ${open.notifications ? "с известия" : "без известия"}` : null}
+                  </p>
+                </li>
+              ))}
+            </ul> : "—",
             organization.lastActivity ? dateWithTime.format(organization.lastActivity) : "—",
           ],
         }))}
