@@ -28,8 +28,8 @@ export const installFrames = (firm: InstallFirm) =>
 
 const captions: Record<InstallPlatform, string[]> = {
   iphone: [
-    "pakto.net в Safari",
-    "Трите точки, после „Сподели“",
+    "pakto.net в Safari или Chrome",
+    "Менюто до адреса, после „Сподели“",
     "„Добави към Начален екран“",
     "„Добави“",
     "Pakto е на телефона",
@@ -86,7 +86,7 @@ const BOTTOM = 548;
 const cameras: Record<InstallPlatform, { at: number; view: View }[]> = {
   iphone: [
     { at: 0, view: wide(TOP) },
-    { at: 2.6, view: { x: 232, y: 602, z: 1.95 } },
+    { at: 2.6, view: { x: 160, y: 650, z: 1.95 } },
     { at: 7.4, view: wide(BOTTOM) },
     { at: 11.4, view: wide(TOP) },
     { at: 14.8, view: wide(TOP + 20) },
@@ -105,8 +105,8 @@ const cameras: Record<InstallPlatform, { at: number; view: View }[]> = {
 /** Where and when the finger taps, in the phone's own pixels. */
 const taps: Record<InstallPlatform, (Point & { at: number })[]> = {
   iphone: [
-    { x: 353, y: 794, at: 4.4 },
-    { x: 232, y: 577, at: 6.6 },
+    { x: 97, y: 794, at: 4.4 },
+    { x: 145, y: 677, at: 6.6 },
     { x: 200, y: 611, at: 10.4 },
     { x: 345, y: 122, at: 13.7 },
     { x: 67, y: 355, at: 17.4 },
@@ -168,6 +168,8 @@ const icons = {
     "M12 15V3M8 6.5 12 3l4 3.5M7 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1",
   plus: "M12 8v8M8 12h8M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",
   back: "M15 5l-7 7 7 7",
+  menu: "M5 7h14M5 12h14M5 17h10",
+  tabs: "M9 4h9a2 2 0 0 1 2 2v9M6 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z",
   close: "M6 6l12 12M18 6 6 18",
   install:
     "M12 3v9M8.5 9 12 12.5 15.5 9M20 13v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3M9 21h6",
@@ -313,11 +315,21 @@ function SafariBar() {
       <div style={{ ...glass, width: 48 }}>
         <Icon d={icons.back} />
       </div>
-      <div style={{ ...glass, flex: 1, fontSize: 17, fontWeight: 600 }}>
+      {/* iOS 27: the page menu sits in the address field, and the tabs took the place of the three dots. */}
+      <div
+        style={{
+          ...glass,
+          position: "relative",
+          flex: 1,
+          fontSize: 17,
+          fontWeight: 600,
+        }}
+      >
+        <Icon d={icons.menu} style={{ position: "absolute", left: 15 }} />
         pakto.net
       </div>
       <div style={{ ...glass, width: 48 }}>
-        <Dots />
+        <Icon d={icons.tabs} />
       </div>
     </div>
   );
@@ -334,7 +346,7 @@ function IphoneBrowser({ firm }: { firm: InstallFirm }) {
       <div
         style={{
           position: "absolute",
-          right: 13,
+          left: 40,
           bottom: 84,
           width: 250,
           padding: "8px 0",
@@ -343,18 +355,21 @@ function IphoneBrowser({ firm }: { firm: InstallFirm }) {
           boxShadow: "0 14px 50px rgba(0,0,0,.35)",
           opacity: menu,
           transform: `scale(${0.6 + menu * 0.4})`,
-          transformOrigin: "92% 100%",
+          transformOrigin: "22% 100%",
         }}
       >
-        <div style={{ ...row, color: ink }}>
-          <Icon d={icons.share} /> Сподели
-        </div>
-        {[120, 150, 96].map((width) => (
-          <div key={width} style={row}>
-            <Bar width={20} style={{ height: 20 }} />
-            <Bar width={width} />
-          </div>
-        ))}
+        {[120, 150, 0, 96].map((width) =>
+          width ? (
+            <div key={width} style={row}>
+              <Bar width={20} style={{ height: 20 }} />
+              <Bar width={width} />
+            </div>
+          ) : (
+            <div key="share" style={{ ...row, color: ink }}>
+              <Icon d={icons.share} /> Сподели
+            </div>
+          ),
+        )}
       </div>
 
       <Dim amount={Math.max(sheet, dialog)} />

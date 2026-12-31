@@ -6,7 +6,7 @@ export function InstallSteps({ onNavigate }: { onNavigate?: () => void }) {
     <>
       <ol className="grid gap-2 text-sm">
         {[
-          "Отвори Pakto в Safari, натисни трите точки и после „Сподели“.",
+          "Отвори pakto.net в Safari или Chrome и натисни „Сподели“. В Safari е в менюто до адреса, в Chrome е квадратчето със стрелка вдясно от адреса.",
           "Избери „Добави към Начален екран“ и натисни „Добави“.",
           "Отвори Pakto от новата икона, влез в профила си и включи известията от Настройки, Известия.",
         ].map((step, index) => (

@@ -1,7 +1,7 @@
 /**
  * How Pakto gets on a phone: the text beside the clips. /advokati says "Вие", the app says "ти".
  * The menu names are from Apple's and Google's own Bulgarian help (support.apple.com/bg-bg/guide/iphone/iphea86e5236,
- * support.google.com/chrome/answer/9658361, checked 29.12.2026); the English ones are for phones set to English.
+ * support.google.com/chrome/answer/9658361, checked 29.12.2026; the iPhone ones again 31.12.2026 against iOS 27, where the first button is the page menu, three lines in the address bar (iOS 26: three dots)); the English ones are for phones set to English.
  */
 export type InstallPlatform = "iphone" | "android";
 
@@ -38,16 +38,27 @@ const steps: Record<InstallPlatform, Step[]> = {
   iphone: [
     {
       title: {
-        formal: "Отворете pakto.net в Safari",
-        informal: "Отвори pakto.net в Safari",
+        formal: "Отворете pakto.net в Safari или Chrome",
+        informal: "Отвори pakto.net в Safari или Chrome",
+      },
+      text: {
+        formal:
+          "В Chrome натиснете квадратчето със стрелка нагоре, вдясно от адреса, и продължете от стъпка 3.",
+        informal:
+          "В Chrome натисни квадратчето със стрелка нагоре, вдясно от адреса, и продължи от стъпка 3.",
       },
     },
     {
       title: {
-        formal: "Натиснете трите точки, после „Сподели“",
-        informal: "Натисни трите точки, после „Сподели“",
+        formal: "Натиснете бутона за меню до адреса, после „Сподели“",
+        informal: "Натисни бутона за меню до адреса, после „Сподели“",
       },
-      text: "На английски е Share. При по-стар iOS няма точки: „Сподели“ е квадратчето със стрелка нагоре.",
+      text: {
+        formal:
+          "При iOS 27 е с три чертички, вляво в адреса. При iOS 26 е с три точки, вдясно. Ако виждате направо квадратче със стрелка нагоре, натиснете него.",
+        informal:
+          "При iOS 27 е с три чертички, вляво в адреса. При iOS 26 е с три точки, вдясно. Ако виждаш направо квадратче със стрелка нагоре, натисни него.",
+      },
     },
     {
       title: {
@@ -56,9 +67,9 @@ const steps: Record<InstallPlatform, Step[]> = {
       },
       text: {
         formal:
-          "На английски е Add to Home Screen. Ако не го виждате, превъртете списъка надолу.",
+          "На английски е Add to Home Screen. Ако не го виждате, превъртете надолу или натиснете кръглия бутон със стрелка надолу.",
         informal:
-          "На английски е Add to Home Screen. Ако не го виждаш, превърти списъка надолу.",
+          "На английски е Add to Home Screen. Ако не го виждаш, превърти надолу или натисни кръглия бутон със стрелка надолу.",
       },
     },
     {
@@ -66,7 +77,7 @@ const steps: Record<InstallPlatform, Step[]> = {
         formal: "Натиснете „Добави“",
         informal: "Натисни „Добави“",
       },
-      text: "На английски е Add. „Отвори като уеб приложение“ остава включено.",
+      text: "На английски е Add. „Отвори като уеб приложение“ трябва да е включено.",
     },
     open,
     notify,
