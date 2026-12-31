@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import nodemailer from "nodemailer";
 
 import { getDatabase } from "@/db";
@@ -95,6 +95,22 @@ function permanentRefusal(error: { code?: string; responseCode?: number }) {
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Another campaign already wrote to this address, got it back or was told "Не". */
+async function contactedElsewhere(campaignId: string, email: string) {
+  const [row] = await getDatabase()
+    .select({ id: outreachRecipients.id })
+    .from(outreachRecipients)
+    .where(
+      and(
+        ne(outreachRecipients.campaignId, campaignId),
+        eq(sql`lower(${outreachRecipients.email})`, email),
+        inArray(outreachRecipients.status, ["sent", "bounced", "unsub"]),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }
 
 /** Takes the next address in the list; two overlapping runs never get the same one. */
@@ -196,6 +212,13 @@ async function sendBatch(campaign: Campaign) {
         await markRecipient(next.id, {
           status: "skipped_invalid",
           lastError: "Невалиден адрес",
+        });
+        continue;
+      }
+      if (await contactedElsewhere(campaign.id, email)) {
+        await markRecipient(next.id, {
+          status: "skipped_invalid",
+          lastError: "Вече писано или отказал се в друга кампания",
         });
         continue;
       }
