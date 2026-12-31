@@ -28,7 +28,7 @@ export const installFrames = (firm: InstallFirm) =>
 
 const captions: Record<InstallPlatform, string[]> = {
   iphone: [
-    "pakto.net в Safari",
+    "pakto.net в Safari или Chrome",
     "Менюто до адреса, после „Сподели“",
     "„Добави към Начален екран“",
     "„Добави“",

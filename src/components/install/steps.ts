@@ -38,14 +38,14 @@ const steps: Record<InstallPlatform, Step[]> = {
   iphone: [
     {
       title: {
-        formal: "Отворете pakto.net в Safari",
-        informal: "Отвори pakto.net в Safari",
+        formal: "Отворете pakto.net в Safari или Chrome",
+        informal: "Отвори pakto.net в Safari или Chrome",
       },
       text: {
         formal:
-          "Става и от Chrome: натиснете квадратчето със стрелка нагоре, вдясно от адреса, и продължете от стъпка 3.",
+          "В Chrome натиснете квадратчето със стрелка нагоре, вдясно от адреса, и продължете от стъпка 3.",
         informal:
-          "Става и от Chrome: натисни квадратчето със стрелка нагоре, вдясно от адреса, и продължи от стъпка 3.",
+          "В Chrome натисни квадратчето със стрелка нагоре, вдясно от адреса, и продължи от стъпка 3.",
       },
     },
     {
