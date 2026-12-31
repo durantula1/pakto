@@ -2610,6 +2610,8 @@ export const outreachCampaigns = appSchema.table("outreach_campaigns", {
   windowStartHour: integer("window_start_hour").notNull().default(9),
   windowEndHour: integer("window_end_hour").notNull().default(18),
   stopReason: text("stop_reason"),
+  /** Slug of the campaign this one waits for; cleared once it starts or is started or paused by hand. */
+  startAfter: text("start_after"),
   lastTickAt: timestamp("last_tick_at", { withTimezone: true }),
   lastCheckAt: timestamp("last_check_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true })

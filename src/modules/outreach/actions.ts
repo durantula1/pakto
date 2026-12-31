@@ -26,7 +26,12 @@ export async function startOutreachAction(
     const id = idSchema.parse(formData.get("campaignId"));
     await getDatabase()
       .update(outreachCampaigns)
-      .set({ status: "running", stopReason: null, updatedAt: new Date() })
+      .set({
+        status: "running",
+        stopReason: null,
+        startAfter: null,
+        updatedAt: new Date(),
+      })
       .where(eq(outreachCampaigns.id, id));
     refresh();
   }, "Кампанията не беше пусната.");

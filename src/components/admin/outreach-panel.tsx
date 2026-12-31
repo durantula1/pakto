@@ -74,7 +74,9 @@ export function OutreachPanel({
                 ? `Изпраща се по едно писмо на около минута до ${campaign.dailyLimit} на ден. Остават около ${overview.daysLeft} дни (пон–съб).`
                 : `Изчаква: от понеделник до събота, от ${campaign.windowStartHour}:00 до ${campaign.windowEndHour}:00 (София).`
               : (campaign.stopReason ??
-                "Нищо не се изпраща, докато не я пуснеш.")}
+                (campaign.startAfter
+                  ? "Ще тръгне сама, когато предишната кампания изпрати целия си списък."
+                  : "Нищо не се изпраща, докато не я пуснеш."))}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
