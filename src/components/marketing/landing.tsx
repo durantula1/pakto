@@ -12,6 +12,7 @@ import {
 } from "./landing-islands";
 import { LegalTeaser } from "./legal-teaser";
 import { MobileCtaBar } from "./mobile-cta-bar";
+import { PhoneApp } from "./phone-app";
 import { Pricing } from "./pricing";
 import { ProcessSides } from "./process-sides";
 import { Safe } from "./safe";
@@ -33,6 +34,7 @@ import { Trades } from "./trades";
 const navLinks = [
   { href: "#process", label: "Как работи" },
   { href: "#proekti", label: "Проекти" },
+  { href: "#telefon", label: "Мобилно приложение" },
   { href: "#ceni", label: "Цени" },
   { href: "#vaprosi", label: "Въпроси" },
   { href: "/advokati", label: "За адвокати" },
@@ -405,6 +407,8 @@ export function Landing() {
           ))}
         </ul>
       </section>
+
+      <PhoneApp />
 
       <LegalTeaser />
 

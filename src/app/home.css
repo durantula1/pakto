@@ -482,6 +482,29 @@
     }
   }
 
+  /* Six section links: below this width they no longer fit centred on the grid without running under "Вход". */
+  @media (min-width: 62.01rem) and (max-width: 75rem) {
+    .nav .g12 {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+  }
+
+  /* Pakto on the phone */
+  .phone-app {
+    padding-block: var(--gap);
+
+    > .top {
+      margin-bottom: clamp(2.5rem, 5vw, 4rem);
+    }
+  }
+  .phone-app-note {
+    margin-top: 2rem;
+    max-width: 40rem;
+    color: var(--g);
+  }
+
   /* Projects */
   .projects {
     padding-block: var(--gap);
