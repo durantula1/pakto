@@ -293,6 +293,10 @@ async function sendReminder(reminder: DueReminder) {
       outro: legal
         ? "Ако имате въпрос, обадете се на адвоката си."
         : "Ако имате въпрос, можете да го зададете писмено в портала.",
+      outsideCourt: {
+        intro: `${reminder.organizationName} Ви напомня за предстоящо събитие по казуса „${reminder.projectName}“.`,
+        cta: "Отворете казуса",
+      },
     });
     return ok ? 1 : 0;
   }
@@ -436,6 +440,7 @@ export async function notifyClientOfMove(input: {
       ...(input.location ? [["Къде", input.location] as [string, string]] : []),
     ],
     cta: legal ? "Отворете делото" : "Отворете проекта",
+    outsideCourt: { cta: "Отворете казуса" },
   }).catch((cause) => console.error("[calendar-move]", cause));
 }
 

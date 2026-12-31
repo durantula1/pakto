@@ -43,6 +43,10 @@ async function sendPaymentReminder(rows: Receivable[], organization: string) {
       intro: `${organization} Ви напомня за ${fee} по делото.`,
       cta: "Вижте делото",
     },
+    outsideCourt: {
+      intro: `${organization} Ви напомня за ${fee} по казуса.`,
+      cta: "Вижте казуса",
+    },
   });
 }
 

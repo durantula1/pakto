@@ -3,7 +3,7 @@ import { CalendarDays, FileText } from "lucide-react";
 import { ClientUpload } from "@/components/portal/client-upload";
 import { dateWithTime } from "@/lib/dates";
 import { eventKindLabel } from "@/modules/calendar/labels";
-import { instanceLabels, proceedingStatusLabels } from "@/modules/cases/labels";
+import { instanceLabels, proceedingStatusLabel } from "@/modules/cases/labels";
 import { formatBytes } from "@/modules/documents/config";
 import type { CaseFile } from "@/modules/cases/queries";
 import type { CalendarEvent } from "@/modules/calendar/queries";
@@ -55,18 +55,21 @@ export function CasePanel({
   canUpload: boolean;
   legal: boolean;
 }) {
+  // "казус" for a matter outside court, "дело" once there is a court.
+  const outside = caseFile?.outsideCourt ?? false;
+  const heading = outside ? "Вашият казус" : "Вашето дело";
   const upcoming = sharedUpcoming(events);
   const next = upcoming[0];
   const shared = documents.filter((item) => item.clientVisible);
   const sent = documents.filter((item) => item.fromClient);
   return (
     <section
-      aria-label={legal ? "Вашето дело" : "Календар и документи"}
+      aria-label={legal ? heading : "Календар и документи"}
       className="grid gap-5"
     >
       <div className="grid gap-4 border border-ink bg-card p-5">
         <span className="font-mono text-2xs tracking-[0.06em] text-blue uppercase">
-          {legal ? "Вашето дело" : "Предстои"}
+          {legal ? heading : "Предстои"}
         </span>
         {next ? (
           <div className="grid gap-1">
@@ -87,7 +90,9 @@ export function CasePanel({
         ) : (
           <p className="text-muted-foreground">
             {legal
-              ? "Няма насрочено заседание или среща. Ще Ви уведомим, когато има."
+              ? outside
+                ? "Няма насрочена среща. Ще Ви уведомим, когато има."
+                : "Няма насрочено заседание или среща. Ще Ви уведомим, когато има."
               : "Няма насрочени срещи."}
           </p>
         )}
@@ -160,7 +165,9 @@ export function CasePanel({
 
       {caseFile?.proceedings.length ? (
         <div className="grid gap-2">
-          <h2 className="text-lg font-semibold">Производства</h2>
+          <h2 className="text-lg font-semibold">
+            {outside ? "Докъде е казусът" : "Производства"}
+          </h2>
           <ol className="grid border-t border-ink">
             {caseFile.proceedings.map((item, index) => (
               <li
@@ -171,16 +178,22 @@ export function CasePanel({
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span>
-                  <b className="font-medium">{instanceLabels[item.instance]}</b>
-                  {item.court ? ` · ${item.court}` : ""}
+                  <b className="font-medium">
+                    {outside && item.court
+                      ? item.court
+                      : instanceLabels[item.instance]}
+                  </b>
+                  {!outside && item.court ? ` · ${item.court}` : ""}
                   {item.caseNumber ? (
                     <span className="block text-muted-foreground">
-                      {item.caseNumber}
+                      {outside
+                        ? `Вх. № ${item.caseNumber.replace(/^(вх\.?\s*)?№\s*/i, "")}`
+                        : item.caseNumber}
                     </span>
                   ) : null}
                 </span>
                 <span className="font-mono text-3xs uppercase text-muted-foreground">
-                  {proceedingStatusLabels[item.status]}
+                  {proceedingStatusLabel(item.status, item.instance)}
                 </span>
               </li>
             ))}
@@ -223,9 +236,10 @@ export function CasePanel({
         {canUpload ? (
           <div className="grid gap-2 border-t pt-4">
             <p className="text-sm text-muted-foreground">
-              Имате документ за {legal ? "делото" : "проекта"}? Изпратете го
-              оттук: договор, призовка, снимка на писмо. Отива директно при{" "}
-              {legal ? "адвоката" : "фирмата"}.
+              Имате документ за{" "}
+              {legal ? (outside ? "казуса" : "делото") : "проекта"}? Изпратете
+              го оттук: договор, {outside ? "заявление" : "призовка"}, снимка на
+              писмо. Отива директно при {legal ? "адвоката" : "фирмата"}.
             </p>
             <ClientUpload projectPublicId={projectPublicId} />
             {sent.length ? (

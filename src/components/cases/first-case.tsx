@@ -26,6 +26,7 @@ const linkClassName = "w-fit text-left underline underline-offset-2";
 export function FirstCase() {
   const [found, setFound] = useState<EpepFound | null>(null);
   const [manual, setManual] = useState(false);
+  const [outside, setOutside] = useState(false);
   return (
     <Card className="px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto grid w-full max-w-2xl gap-5">
@@ -124,9 +125,22 @@ export function FirstCase() {
           <button
             type="button"
             className={linkClassName}
-            onClick={() => setManual(true)}
+            onClick={() => {
+              setOutside(false);
+              setManual(true);
+            }}
           >
             Делото няма номер или не е в ЕПЕП? Добави го ръчно
+          </button>
+          <button
+            type="button"
+            className={linkClassName}
+            onClick={() => {
+              setOutside(true);
+              setManual(true);
+            }}
+          >
+            Казусът е извън съда: институция, нотариус, преговори
           </button>
           <Link href="/app/projects/import" className={linkClassName}>
             Имаш много дела? Зареди ги наведнъж от списък или Excel
@@ -137,6 +151,7 @@ export function FirstCase() {
         open={manual}
         onOpenChange={setManual}
         defaultManual
+        defaultOutside={outside}
       />
     </Card>
   );

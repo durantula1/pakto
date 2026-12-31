@@ -489,6 +489,8 @@ export default async function ProjectPage({
       })),
     },
   }));
+  // A matter outside court reads "казус" until a court proceeding is added.
+  const outsideCourt = caseFile?.outsideCourt ?? false;
   const caseEventViews = legal ? caseEvents.map(toEventView) : [];
   const caseUpcoming = caseEventViews.filter(
     (event) => event.date >= today && event.status === "scheduled",
@@ -620,7 +622,7 @@ export default async function ProjectPage({
                 label: "Страни",
                 ...(caseParties.alerts.length
                   ? {
-                      note: "Има промяна при страна по делото",
+                      note: `Има промяна при страна по ${outsideCourt ? "казуса" : "делото"}`,
                       tone: "late" as const,
                     }
                   : {
@@ -653,7 +655,7 @@ export default async function ProjectPage({
               {
                 id: "case",
                 label: "Какво се случи досега",
-                note: "Всичко по делото, подредено по дати",
+                note: `Всичко по ${outsideCourt ? "казуса" : "делото"}, подредено по дати`,
               },
             ]
           : []),
@@ -807,6 +809,7 @@ export default async function ProjectPage({
               canManage={canSend}
               isOwner={isOwner}
               openItems={openItems}
+              outsideCourt={outsideCourt}
               interest={
                 legal
                   ? {
@@ -829,8 +832,8 @@ export default async function ProjectPage({
           <span>
             {legal
               ? project.status === "archived"
-                ? "Делото е в архива и е само за четене."
-                : `Делото е приключено${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}. Отвори го отново от менюто, за да добавяш.`
+                ? `${outsideCourt ? "Казусът" : "Делото"} е в архива и е само за четене.`
+                : `${outsideCourt ? "Казусът е приключен" : "Делото е приключено"}${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}. Отвори го отново от менюто, за да добавяш.`
               : project.status === "archived"
                 ? "Проектът е в архива и е само за четене."
                 : `Проектът е приключен${project.completedAt ? ` на ${dayFormat.format(project.completedAt)}` : ""}${project.completedAt ? "" : "."} Плащания и въпроси остават възможни; за нови оферти и етапи го отвори отново от менюто.`}
@@ -1049,6 +1052,7 @@ export default async function ProjectPage({
                 <CaseOverview
                   projectId={projectId}
                   proceedings={caseProceedingViews}
+                  outsideCourt={outsideCourt}
                   events={caseEventViews}
                   requests={caseRequests}
                   options={eventOptions}
@@ -1073,6 +1077,7 @@ export default async function ProjectPage({
                   projectId={projectId}
                   caseKind={caseFile.caseKind}
                   customKind={caseFile.customKind}
+                  outsideCourt={outsideCourt}
                   customKinds={customKinds}
                   proceedings={caseProceedingViews}
                   links={caseLinkList}

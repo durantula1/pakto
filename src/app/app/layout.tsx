@@ -224,6 +224,15 @@ export default async function WorkspaceLayout({
           },
         ]
       : []),
+    ...(createsProjects && lawFirm
+      ? [
+          {
+            kind: "matter" as const,
+            href: "/app/projects?new=outside",
+            label: "Казус извън съда",
+          },
+        ]
+      : []),
     ...(managesClients(context)
       ? [
           {
@@ -469,6 +478,15 @@ export default async function WorkspaceLayout({
             label: terms.newProject,
             icon: "projects" as const,
             command: "new-project" as const,
+          },
+        ]
+      : []),
+    ...(createsProjects && lawFirm
+      ? [
+          {
+            href: "/app/projects?new=outside",
+            label: "Нов казус извън съда",
+            icon: "projects" as const,
           },
         ]
       : []),

@@ -49,6 +49,7 @@ import {
   caseKindLabel,
   instanceLabels,
   instanceShort,
+  proceedingStatusLabel,
   proceedingStatusLabels,
 } from "@/modules/cases/labels";
 
@@ -101,6 +102,7 @@ function splitEvents(events: EventView[], today: string) {
 export function CaseOverview({
   projectId,
   proceedings,
+  outsideCourt,
   events,
   requests,
   options,
@@ -110,6 +112,8 @@ export function CaseOverview({
 }: {
   projectId: string;
   proceedings: ProceedingView[];
+  /** Reads "казус" instead of "дело". */
+  outsideCourt: boolean;
   events: EventView[];
   requests: DocumentRequestItem[];
   options: EventFormOptions;
@@ -230,7 +234,7 @@ export function CaseOverview({
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold tracking-tight">
-            Какво се случва по делото
+            Какво се случва по {outsideCourt ? "казуса" : "делото"}
           </h2>
           {canManage ? (
             <AddToCalendarMenu
@@ -263,8 +267,11 @@ export function CaseOverview({
           </div>
         ) : (
           <p className="border-y border-t-ink py-4 text-sm text-muted-foreground">
-            Още няма нищо по делото. Добави срок или заседание, или свържи
-            производството с ЕПЕП от таб „Производства“.
+            {outsideCourt
+              ? "Още няма нищо по казуса. Добави срок или среща."
+              : proceedings.length
+                ? "Още няма нищо по делото. Добави срок или заседание, или свържи производството с ЕПЕП от таб „Производства“."
+                : "Още няма нищо тук. Добави срок, среща или заседание."}
           </p>
         )}
       </section>
@@ -357,6 +364,7 @@ export function CaseProceedings({
   projectId,
   caseKind,
   customKind,
+  outsideCourt,
   customKinds,
   proceedings,
   links,
@@ -367,6 +375,7 @@ export function CaseProceedings({
   projectId: string;
   caseKind: CaseKind;
   customKind: string | null;
+  outsideCourt: boolean;
   customKinds: string[];
   proceedings: ProceedingView[];
   links: CaseLinkItem[];
@@ -386,16 +395,23 @@ export function CaseProceedings({
           {canManage ? (
             <ActionForm
               action={setCaseKindAction}
-              success="Видът на делото е запазен"
+              success={
+                outsideCourt
+                  ? "Видът на казуса е запазен"
+                  : "Видът на делото е запазен"
+              }
               className="flex items-center gap-2 text-sm"
             >
               <input type="hidden" name="projectId" value={projectId} />
-              <span className="text-muted-foreground">Вид дело</span>
+              <span className="text-muted-foreground">
+                {outsideCourt ? "Вид казус" : "Вид дело"}
+              </span>
               <div className="w-56">
                 <CaseKindField
                   caseKind={caseKind}
                   customKind={customKind}
                   customKinds={customKinds}
+                  outside={outsideCourt}
                   submitOnChange
                   className="h-9"
                 />
@@ -403,7 +419,8 @@ export function CaseProceedings({
             </ActionForm>
           ) : (
             <span className="text-sm text-muted-foreground">
-              Вид дело: {caseKindLabel(caseKind, customKind)}
+              {outsideCourt ? "Вид казус" : "Вид дело"}:{" "}
+              {caseKindLabel(caseKind, customKind)}
             </span>
           )}
           {canManage && !adding ? (
@@ -431,7 +448,9 @@ export function CaseProceedings({
           </ol>
         ) : (
           <p className="border-y py-4 text-sm text-muted-foreground">
-            Няма производство. Добави го, когато делото е заведено.
+            {outsideCourt
+              ? "Казусът е извън съда. Ако стигне до съд, добави производство тук."
+              : "Няма производство. Добави го, когато делото е заведено."}
           </p>
         )}
         {share ? (
@@ -462,7 +481,9 @@ export function CaseProceedings({
                         ? "appeal"
                         : proceedings.at(-1)!.instance === "appeal"
                           ? "cassation"
-                          : "enforcement"
+                          : proceedings.at(-1)!.instance === "other"
+                            ? "first"
+                            : "enforcement"
                       : "first"
                   }
                   className="h-11"
@@ -596,7 +617,7 @@ function ProceedingRow({
                 Object.keys(proceedingStatusLabels) as ProceedingStatus[]
               ).map((value) => ({
                 value,
-                label: proceedingStatusLabels[value],
+                label: proceedingStatusLabel(value, item.instance),
               }))}
             />
           </label>
@@ -676,12 +697,12 @@ function ProceedingRow({
         </p>
         <p className="text-sm text-muted-foreground">
           {[item.caseNumber, item.panel].filter(Boolean).join(" · ") ||
-            "Без номер"}
+            (item.instance === "other" ? "Без входящ номер" : "Без номер")}
         </p>
       </div>
       <div className="flex items-center gap-2">
         <Badge variant={proceedingBadge[item.status]}>
-          {proceedingStatusLabels[item.status]}
+          {proceedingStatusLabel(item.status, item.instance)}
         </Badge>
         {canManage ? (
           <Button
@@ -694,13 +715,15 @@ function ProceedingRow({
           </Button>
         ) : null}
       </div>
-      {open || !item.epep.linked ? (
-        <EpepLink
-          proceedingId={item.id}
-          epep={item.epep}
-          canManage={canManage}
-          today={today}
-        />
+      {item.epep.linked || item.epep.filing || item.instance !== "other" ? (
+        open || !item.epep.linked ? (
+          <EpepLink
+            proceedingId={item.id}
+            epep={item.epep}
+            canManage={canManage}
+            today={today}
+          />
+        ) : null
       ) : null}
       {!active && item.epep.linked ? (
         <Button

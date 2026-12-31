@@ -10,6 +10,7 @@ import {
   FilePenLine,
   FileText,
   FolderKanban,
+  Handshake,
   Gavel,
   MailCheck,
   Plus,
@@ -38,6 +39,7 @@ const icons = {
   change: FilePenLine,
   task: CheckSquare,
   project: FolderKanban,
+  matter: Handshake,
   client: Contact,
   meeting: CalendarDays,
   hearing: Gavel,
@@ -55,7 +57,7 @@ function useNewItems(items: NewItem[]) {
   )?.[1];
   if (!projectId) return { items, inProject: false };
   const here = items
-    .filter((item) => item.kind !== "project" && item.kind !== "client")
+    .filter((item) => !["project", "matter", "client"].includes(item.kind))
     .map((item) => ({
       ...item,
       href:

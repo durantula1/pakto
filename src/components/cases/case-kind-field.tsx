@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormSelect } from "@/components/ui/form-select";
 import { Input } from "@/components/ui/input";
 import type { CaseKind } from "@/db/schema";
-import { caseKindLabels } from "@/modules/cases/labels";
+import { caseKindLabels, outsideCourtKinds } from "@/modules/cases/labels";
 
 const NEW = "__new";
 const baseKinds = (Object.keys(caseKindLabels) as CaseKind[]).filter(
@@ -23,6 +23,7 @@ export function CaseKindField({
   caseKind,
   customKind,
   customKinds,
+  outside = false,
   submitOnChange,
   onChange,
   className,
@@ -31,6 +32,8 @@ export function CaseKindField({
   caseKind: CaseKind;
   customKind?: string | null;
   customKinds: string[];
+  /** A matter outside court: its own kinds first, and no court ones. */
+  outside?: boolean;
   submitOnChange?: boolean;
   onChange?: (kind: CaseKind) => void;
   className?: string;
@@ -55,8 +58,14 @@ export function CaseKindField({
   }, []);
 
   const own = selected.startsWith("c:") ? selected.slice(2) : "";
-  const names =
-    own && !customKinds.includes(own) ? [own, ...customKinds] : customKinds;
+  const offered = outside
+    ? [...outsideCourtKinds, ...customKinds]
+    : customKinds;
+  const names = own && !offered.includes(own) ? [own, ...offered] : offered;
+  // The kind a case already has stays in the list, also when it is a court one.
+  const kinds = outside
+    ? baseKinds.filter((value) => value === "advice" || value === caseKind)
+    : baseKinds;
   const writing = selected === NEW;
   const kind: CaseKind =
     writing || selected.startsWith("c:") ? "other" : (selected as CaseKind);
@@ -92,11 +101,15 @@ export function CaseKindField({
           if (submitOnChange && next !== NEW) setSent((count) => count + 1);
         }}
         options={[
-          ...baseKinds.map((value) => ({
+          ...(outside ? [] : kinds).map((value) => ({
             value,
             label: caseKindLabels[value],
           })),
           ...names.map((item) => ({ value: `c:${item}`, label: item })),
+          ...(outside ? kinds : []).map((value) => ({
+            value,
+            label: caseKindLabels[value],
+          })),
           { value: NEW, label: "Друг вид…" },
         ]}
       />
@@ -104,7 +117,7 @@ export function CaseKindField({
         <div className="flex gap-2">
           <Input
             aria-label="Име на вида дело"
-            placeholder="Напр. Данъчно"
+            placeholder={outside ? "Напр. Общинско жилище" : "Напр. Данъчно"}
             maxLength={60}
             value={typed}
             onChange={(event) => setTyped(event.target.value)}

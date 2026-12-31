@@ -28,6 +28,7 @@ import {
   sendEmail,
 } from "@/lib/email/send";
 import { PHOTO_FOLDER } from "@/modules/documents/config";
+import { isMatterOutsideCourt } from "@/modules/cases/queries";
 import { getActivePortalLink } from "@/modules/change-portal/links";
 
 export type ClientMessage = {
@@ -40,7 +41,9 @@ export type ClientMessage = {
   outro?: string;
   cta?: string;
   /** Wording for a law firm's client, where it differs: the same facts, other words. */
-  legal?: Partial<Omit<ClientMessage, "legal">>;
+  legal?: Partial<Omit<ClientMessage, "legal" | "outsideCourt">>;
+  /** Wording for a matter outside court ("казус", not "дело"), over the legal one. */
+  outsideCourt?: Partial<Omit<ClientMessage, "legal" | "outsideCourt">>;
 };
 
 /**
@@ -87,6 +90,12 @@ export async function sendClientEmail(
   if (!url) return false;
   if (contact.vertical === "legal" && message.legal)
     message = { ...message, ...message.legal };
+  if (
+    contact.vertical === "legal" &&
+    message.outsideCourt &&
+    (await isMatterOutsideCourt(projectId))
+  )
+    message = { ...message, ...message.outsideCourt };
   const facts = message.facts ?? [];
   await sendEmail({
     kind: "client_notification",

@@ -124,12 +124,15 @@ export async function createDocumentRequestAction(
       });
     });
     if (data.notify) {
+      const intro = (matter: string) =>
+        `Моля, изпратете ${titles.length === 1 ? "следния документ" : "следните документи"} по ${matter} „${project.name}“. Можете да ги качите или снимате директно от портала.`;
       await sendClientEmail(data.projectId, {
         subject:
           titles.length === 1
             ? `Нужен документ: ${titles[0]}`
             : `Нужни са ${titles.length} документа`,
-        intro: `Моля, изпратете ${titles.length === 1 ? "следния документ" : "следните документи"} по делото „${project.name}“. Можете да ги качите или снимате директно от портала.`,
+        intro: intro("делото"),
+        outsideCourt: { intro: intro("казуса") },
         facts: [
           ...titles.map(
             (title, index) => [`${index + 1}.`, title] as [string, string],

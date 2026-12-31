@@ -128,6 +128,36 @@ const legalMoves: typeof generalMoves = {
   },
 };
 
+/** The same steps for a matter outside court. */
+const outsideMoves: typeof generalMoves = {
+  complete: {
+    ...legalMoves.complete,
+    label: "Приключи казуса",
+    title: "Да приключа ли казуса?",
+    description:
+      "Клиентът вижда, че казусът е приключен, и спира да получава напомняния. Документите и хонорарите остават. Можеш да го отвориш отново.",
+    success: "Казусът е приключен",
+  },
+  reopen: {
+    ...legalMoves.reopen,
+    title: "Да отворя ли казуса отново?",
+    description:
+      "Казусът става активен: отново можеш да добавяш срещи, срокове и хонорари.",
+    success: "Казусът е отворен отново",
+  },
+  archive: {
+    ...legalMoves.archive,
+    title: "Да архивирам ли казуса?",
+    success: "Казусът е в архива",
+  },
+  restore: {
+    ...legalMoves.restore,
+    title: "Да върна ли казуса от архива?",
+    description: "Връща се в списъка като приключен.",
+    success: "Казусът е върнат",
+  },
+};
+
 /**
  * The project's secondary actions: edit its details and move it through its lifecycle
  * (active → completed → archived). Kept in one menu so the header stays on one line.
@@ -138,7 +168,10 @@ export function ProjectMenu({
   isOwner,
   openItems,
   interest,
+  outsideCourt = false,
 }: {
+  /** A law firm's matter outside court reads "казус". */
+  outsideCourt?: boolean;
   project: {
     id: string;
     name: string;
@@ -156,7 +189,7 @@ export function ProjectMenu({
   const [open, setOpen] = useState<"edit" | "interest" | Move | null>(null);
   const legal = useVertical() === "legal";
   const router = useRouter();
-  const moves = legal ? legalMoves : generalMoves;
+  const moves = outsideCourt ? outsideMoves : legal ? legalMoves : generalMoves;
   const available: Move[] =
     project.status === "active"
       ? ["complete"]
@@ -180,7 +213,15 @@ export function ProjectMenu({
       ? [{ id: "interest", label: "Изчисли лихва и такса", icon: Percent }]
       : []),
     ...(legal && isOwner
-      ? [{ id: "access", label: "Кой е отварял делото", icon: Eye }]
+      ? [
+          {
+            id: "access",
+            label: outsideCourt
+              ? "Кой е отварял казуса"
+              : "Кой е отварял делото",
+            icon: Eye,
+          },
+        ]
       : []),
   ];
   if (!items.length) return null;
@@ -196,7 +237,11 @@ export function ProjectMenu({
           size="icon"
           className="size-8 bg-card"
           aria-label={
-            legal ? "Още действия за делото" : "Още действия за проекта"
+            outsideCourt
+              ? "Още действия за казуса"
+              : legal
+                ? "Още действия за делото"
+                : "Още действия за проекта"
           }
         >
           <EllipsisVertical className="size-4" />
@@ -241,17 +286,29 @@ export function ProjectMenu({
       >
         <DialogHeader>
           <DialogTitle>
-            {legal ? "Данни на делото" : "Данни на проекта"}
+            {outsideCourt
+              ? "Данни на казуса"
+              : legal
+                ? "Данни на делото"
+                : "Данни на проекта"}
           </DialogTitle>
           <DialogDescription>
-            {legal
-              ? "Името и съдът се виждат и в портала на клиента. Номерът на делото се сменя в „Производства“."
-              : "Името и адресът се виждат и в портала на клиента."}
+            {outsideCourt
+              ? "Името и институцията се виждат и в портала на клиента. Входящият номер се сменя в „Производства“."
+              : legal
+                ? "Името и съдът се виждат и в портала на клиента. Номерът на делото се сменя в „Производства“."
+                : "Името и адресът се виждат и в портала на клиента."}
           </DialogDescription>
         </DialogHeader>
         <ActionForm
           action={updateProjectDetailsAction}
-          success={legal ? "Делото е записано" : "Проектът е записан"}
+          success={
+            outsideCourt
+              ? "Казусът е записан"
+              : legal
+                ? "Делото е записано"
+                : "Проектът е записан"
+          }
           onSuccess={close}
           className="grid gap-3"
         >
