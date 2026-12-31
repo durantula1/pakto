@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import nodemailer from "nodemailer";
 
 import { getDatabase } from "@/db";
@@ -63,7 +63,12 @@ export async function outreachSentLast24h() {
 export async function pauseCampaign(id: string, reason: string | null) {
   await getDatabase()
     .update(outreachCampaigns)
-    .set({ status: "paused", stopReason: reason, updatedAt: new Date() })
+    .set({
+      status: "paused",
+      stopReason: reason,
+      startAfter: null,
+      updatedAt: new Date(),
+    })
     .where(eq(outreachCampaigns.id, id));
 }
 
@@ -97,6 +102,22 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Another campaign already wrote to this address, got it back or was told "Не". */
+async function contactedElsewhere(campaignId: string, email: string) {
+  const [row] = await getDatabase()
+    .select({ id: outreachRecipients.id })
+    .from(outreachRecipients)
+    .where(
+      and(
+        ne(outreachRecipients.campaignId, campaignId),
+        eq(sql`lower(${outreachRecipients.email})`, email),
+        inArray(outreachRecipients.status, ["sent", "bounced", "unsub"]),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 /** Takes the next address in the list; two overlapping runs never get the same one. */
 async function claimNext(campaignId: string) {
   const claimed = await getDatabase().execute<{
@@ -115,11 +136,26 @@ async function claimNext(campaignId: string) {
 }
 
 /**
+ * Starts the campaigns whose predecessor has sent its whole list. A predecessor that is only paused (by hand or for
+ * bounces) still has addresses waiting, so nothing starts.
+ */
+async function startWaiting() {
+  await getDatabase().execute(sql`
+    update app.outreach_campaigns c set status = 'running', start_after = null, updated_at = now()
+    from app.outreach_campaigns p
+    where p.slug = c.start_after and c.status = 'paused'
+      and exists (select 1 from app.outreach_recipients r where r.campaign_id = p.id)
+      and not exists (select 1 from app.outreach_recipients r
+        where r.campaign_id = p.id and r.status in ('pending', 'sending'))`);
+}
+
+/**
  * Run by the outreach cron every minute. In the campaign's window it sends a few letters (so the day's limit spreads
  * over the whole window, one letter about every minute, not in one burst) and then checks the bounce share.
  */
 export async function runOutreachTick() {
   const db = getDatabase();
+  await startWaiting();
   const campaigns = await db
     .select()
     .from(outreachCampaigns)
@@ -196,6 +232,13 @@ async function sendBatch(campaign: Campaign) {
         await markRecipient(next.id, {
           status: "skipped_invalid",
           lastError: "Невалиден адрес",
+        });
+        continue;
+      }
+      if (await contactedElsewhere(campaign.id, email)) {
+        await markRecipient(next.id, {
+          status: "skipped_invalid",
+          lastError: "Вече писано или отказал се в друга кампания",
         });
         continue;
       }
