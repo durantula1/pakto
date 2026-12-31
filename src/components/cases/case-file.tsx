@@ -3,6 +3,8 @@
 import { FormSelect } from "@/components/ui/form-select";
 import { useState } from "react";
 
+import { DatePicker } from "@/components/ui/date-picker";
+
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { CaseKindField } from "@/components/cases/case-kind-field";
 import { Button } from "@/components/ui/button";
@@ -49,8 +51,11 @@ import {
   caseKindLabel,
   instanceLabels,
   instanceShort,
+  canBeReserved,
+  proceedingStateLabel,
   proceedingStatusLabel,
   proceedingStatusLabels,
+  reservedLabel,
 } from "@/modules/cases/labels";
 
 export type ProceedingView = {
@@ -60,6 +65,8 @@ export type ProceedingView = {
   caseNumber: string | null;
   panel: string | null;
   status: ProceedingStatus;
+  /** "Обявено за решаване" from this day, while pending. */
+  reservedOn: string | null;
   epep: EpepView;
 };
 
@@ -230,7 +237,7 @@ export function CaseOverview({
   };
   return (
     <div className="grid gap-8">
-      <NextUp upcoming={upcoming} today={today} />
+      <NextUp upcoming={upcoming} proceedings={proceedings} today={today} />
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold tracking-tight">
@@ -580,6 +587,16 @@ function ProceedingRow({
   today: string;
 }) {
   const [editing, setEditing] = useState(false);
+  const saved = item.reservedOn ? "reserved" : item.status;
+  const [instance, setInstance] = useState<string>(item.instance);
+  const [status, setStatus] = useState<string>(saved);
+  const inCourt = canBeReserved(instance as ProceedingInstance);
+  const reserved = inCourt && status === "reserved";
+  const edit = () => {
+    setInstance(item.instance);
+    setStatus(saved);
+    setEditing(true);
+  };
   // A finished proceeding is one line; its ЕПЕП details open on demand.
   const active = item.status === "pending" || item.status === "suspended";
   const [open, setOpen] = useState(active);
@@ -598,7 +615,8 @@ function ProceedingRow({
             <FormSelect
               name="instance"
               aria-label="Инстанция"
-              defaultValue={item.instance}
+              value={instance}
+              onChange={setInstance}
               className="h-11"
               options={instances.map((value) => ({
                 value,
@@ -611,16 +629,38 @@ function ProceedingRow({
             <FormSelect
               name="status"
               aria-label="Състояние"
-              defaultValue={item.status}
+              value={status === "reserved" && !inCourt ? "pending" : status}
+              onChange={setStatus}
               className="h-11"
               options={(
                 Object.keys(proceedingStatusLabels) as ProceedingStatus[]
-              ).map((value) => ({
-                value,
-                label: proceedingStatusLabel(value, item.instance),
-              }))}
+              ).flatMap((value) => [
+                {
+                  value: value as string,
+                  label: proceedingStatusLabel(
+                    value,
+                    instance as ProceedingInstance,
+                  ),
+                },
+                ...(value === "pending" && inCourt
+                  ? [{ value: "reserved", label: "Обявено за решаване" }]
+                  : []),
+              ])}
             />
           </label>
+          {reserved ? (
+            <div className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+              Обявено за решаване от
+              <DatePicker
+                name="reservedOn"
+                required
+                max="today"
+                defaultValue={item.reservedOn ?? ""}
+                aria-label="Обявено за решаване от"
+                className="h-11"
+              />
+            </div>
+          ) : null}
           <label className="grid gap-1.5 text-sm font-medium">
             Съд или орган
             <Input
@@ -686,7 +726,7 @@ function ProceedingRow({
     );
   }
   return (
-    <li className="grid grid-cols-[2.5rem_1fr_auto] items-baseline gap-2 border-b py-3">
+    <li className="grid grid-cols-[2.5rem_1fr] sm:grid-cols-[2.5rem_1fr_auto] items-baseline gap-2 border-b py-3">
       <span className="font-mono text-sm text-blue">
         {String(index + 1).padStart(2, "0")}
       </span>
@@ -699,16 +739,21 @@ function ProceedingRow({
           {[item.caseNumber, item.panel].filter(Boolean).join(" · ") ||
             (item.instance === "other" ? "Без входящ номер" : "Без номер")}
         </p>
+        {item.status === "pending" && item.reservedOn ? (
+          <p className="text-sm text-muted-foreground">
+            {reservedLabel(item.reservedOn)}
+          </p>
+        ) : null}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 max-sm:col-start-2">
         <Badge variant={proceedingBadge[item.status]}>
-          {proceedingStatusLabel(item.status, item.instance)}
+          {proceedingStateLabel(item)}
         </Badge>
         {canManage ? (
           <Button
             type="button"
             variant="ghost"
-            onPress={() => setEditing(true)}
+            onPress={edit}
             className="h-8 px-2 text-sm"
           >
             Промени
@@ -754,22 +799,45 @@ function inDays(date: string, today: string) {
   return days === 0 ? "днес" : days === 1 ? "утре" : `след ${days} дни`;
 }
 
-/** The next hearing and the next deadline, above everything else; nothing when neither is set. */
-/** The next hearing and the next deadline in large type; nothing when neither is ahead. */
+/** The next hearing (or since when the court owes its decision) and the next deadline in large type; nothing when neither is ahead. */
 export function NextUp({
   upcoming,
+  proceedings,
   today,
 }: {
   upcoming: EventView[];
+  proceedings: ProceedingView[];
   today: string;
 }) {
+  const reserved = proceedings.findLast(
+    (item) => item.status === "pending" && item.reservedOn,
+  );
   const hearing = upcoming.find((event) => event.kind === "hearing");
   const deadline = upcoming.find((event) => event.kind === "deadline");
+  const day = (date: string) => shortDay.format(new Date(`${date}T12:00:00Z`));
+  const fromEvent = (label: string, event: EventView, late: boolean) => ({
+    label: `${label} · ${inDays(event.date, today)}`,
+    value: `${day(event.date)}${event.time ? ` · ${event.time}` : ""}`,
+    detail: [event.title, event.proceedingLabel].filter(Boolean).join(" · "),
+    late,
+  });
   const items = [
-    hearing
-      ? { label: "Следващо заседание", event: hearing, late: false }
+    hearing ? fromEvent("Следващо заседание", hearing, false) : null,
+    reserved
+      ? {
+          label: "Чака решение",
+          value: `от ${reserved.reservedOn!.split("-").reverse().join(".")}`,
+          detail: [
+            "Обявено за решаване",
+            instanceShort[reserved.instance],
+            reserved.court,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          late: false,
+        }
       : null,
-    deadline ? { label: "Следващ срок", event: deadline, late: true } : null,
+    deadline ? fromEvent("Следващ срок", deadline, true) : null,
   ].filter((item) => item !== null);
   if (!items.length) return null;
   return (
@@ -777,7 +845,7 @@ export function NextUp({
       aria-label="Следващо по делото"
       className="grid border border-ink bg-card sm:auto-cols-fr sm:grid-flow-col"
     >
-      {items.map(({ label, event, late }, index) => (
+      {items.map(({ label, value, detail, late }, index) => (
         <div
           key={label}
           className={cn(
@@ -791,14 +859,11 @@ export function NextUp({
               late ? "text-late-ink" : "text-muted-foreground",
             )}
           >
-            {label} · {inDays(event.date, today)}
+            {label}
           </span>
-          <span className="text-2xl font-bold tracking-tight">
-            {shortDay.format(new Date(`${event.date}T12:00:00Z`))}
-            {event.time ? ` · ${event.time}` : ""}
-          </span>
+          <span className="text-2xl font-bold tracking-tight">{value}</span>
           <span className="truncate text-sm text-muted-foreground">
-            {[event.title, event.proceedingLabel].filter(Boolean).join(" · ")}
+            {detail}
           </span>
         </div>
       ))}

@@ -24,7 +24,8 @@ import { attempt, type ActionResult } from "@/lib/action-result";
 import { requireProjectCapability } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { createOrRotatePortalLinkAction } from "@/modules/change-portal/staff-actions";
-import { instanceLabels } from "@/modules/cases/labels";
+import { canBeReserved, instanceLabels } from "@/modules/cases/labels";
+import { sofiaParts } from "@/lib/sofia-time";
 
 const text = (max: number) =>
   z
@@ -99,7 +100,7 @@ export async function addProceedingAction(
       if (data.closeProceedingId) {
         await tx
           .update(caseProceedings)
-          .set({ status: "decided", updatedAt: new Date() })
+          .set({ status: "decided", reservedOn: null, updatedAt: new Date() })
           .where(
             and(
               eq(caseProceedings.id, data.closeProceedingId),
@@ -148,9 +149,26 @@ export async function updateProceedingAction(
         court: text(120),
         caseNumber: text(60),
         panel: text(120),
-        status: z.enum(["pending", "suspended", "decided", "closed"]),
+        // "reserved" is a pending proceeding with the day it was left for decision.
+        status: z.enum([
+          "pending",
+          "reserved",
+          "suspended",
+          "decided",
+          "closed",
+        ]),
+        reservedOn: z.union([z.literal(""), z.iso.date()]).optional(),
       })
       .parse(Object.fromEntries(formData));
+    const reservedOn = data.status === "reserved" ? data.reservedOn : null;
+    if (data.status === "reserved") {
+      if (!canBeReserved(data.instance))
+        throw new Error("Само дело в съда може да е обявено за решаване.");
+      if (!reservedOn)
+        throw new Error("Избери датата, на която е обявено за решаване.");
+      if (reservedOn > sofiaParts(new Date()).date)
+        throw new Error("Датата не може да е в бъдещето.");
+    }
     const context = await requireTenantContext();
     const db = getDatabase();
     const [proceeding] = await db
@@ -173,7 +191,8 @@ export async function updateProceedingAction(
           court: data.court,
           caseNumber: data.caseNumber,
           panel: data.panel,
-          status: data.status,
+          status: data.status === "reserved" ? "pending" : data.status,
+          reservedOn: reservedOn || null,
           updatedAt: new Date(),
         })
         .where(eq(caseProceedings.id, data.proceedingId));

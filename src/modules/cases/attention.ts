@@ -52,6 +52,8 @@ export type CaseAttention = {
   waitingClient: (AttentionItem & { late: boolean })[];
   /** Filed claims whose case is not formed yet. */
   filings: AttentionItem[];
+  /** Cases the court left for decision, the longest waiting first. */
+  awaitingDecision: (AttentionItem & { days: number })[];
   /** Reminders of the last 7 days that could not be sent. */
   failedReminders: AttentionItem[];
 };
@@ -84,135 +86,156 @@ export async function getCaseAttention(
           ),
     );
   const proceedingLabel = sql<string>`concat_ws(' · ', ${caseProceedings.caseNumber}, ${caseProceedings.court})`;
-  const [epep, requests, filings, reminders, acts] = await Promise.all([
-    db
-      .select({
-        id: caseProceedings.id,
-        projectId: projects.id,
-        projectName: projects.name,
-        label: proceedingLabel,
-        error: caseProceedings.epepSyncError,
-        failures: caseProceedings.epepFailCount,
-      })
-      .from(caseProceedings)
-      .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
-      .where(
-        and(
-          visible(projects.id),
-          eq(projects.status, "active"),
-          isNotNull(caseProceedings.epepCourtId),
-          inArray(caseProceedings.status, ["pending", "suspended"]),
-          isNotNull(caseProceedings.epepSyncError),
-        ),
-      )
-      .orderBy(desc(caseProceedings.epepFailCount))
-      .limit(20),
-    db
-      .select({
-        id: documentRequests.id,
-        projectId: projects.id,
-        projectName: projects.name,
-        title: documentRequests.title,
-        status: documentRequests.status,
-        dueOn: documentRequests.dueOn,
-      })
-      .from(documentRequests)
-      .innerJoin(projects, eq(projects.id, documentRequests.projectId))
-      .where(
-        and(
-          visible(projects.id),
-          inArray(documentRequests.status, ["open", "received"]),
-        ),
-      )
-      .orderBy(asc(documentRequests.dueOn), asc(documentRequests.createdAt))
-      .limit(100),
-    db
-      .select({
-        id: caseProceedings.id,
-        projectId: projects.id,
-        projectName: projects.name,
-        number: caseProceedings.epepFilingNumber,
-        year: caseProceedings.epepFilingYear,
-        note: caseProceedings.epepFilingNote,
-      })
-      .from(caseProceedings)
-      .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
-      .where(
-        and(
-          visible(projects.id),
-          isNotNull(caseProceedings.epepFilingNumber),
-          isNull(caseProceedings.epepCourtId),
-        ),
-      )
-      .orderBy(asc(caseProceedings.epepFilingSince))
-      .limit(20),
-    db
-      .select({
-        id: calendarReminders.id,
-        eventId: calendarEvents.id,
-        title: calendarEvents.title,
-        startsAt: calendarEvents.startsAt,
-        projectName: projects.name,
-      })
-      .from(calendarReminders)
-      .innerJoin(
-        calendarEvents,
-        eq(calendarEvents.id, calendarReminders.eventId),
-      )
-      .leftJoin(projects, eq(projects.id, calendarEvents.projectId))
-      .where(
-        and(
-          eq(calendarReminders.organizationId, context.organizationId),
-          eq(calendarReminders.outcome, "failed"),
-          gte(calendarReminders.sendAt, sql`now() - interval '7 days'`),
-          or(isNull(calendarEvents.projectId), visible(projects.id)),
-        ),
-      )
-      .limit(10),
-    context.features.calendar
-      ? db
-          .select({
-            id: epepActs.id,
-            kind: epepActs.kind,
-            number: epepActs.number,
-            signedOn: epepActs.signedOn,
-            documentId: projectDocuments.id,
-            projectId: projects.id,
-            projectName: projects.name,
-            court: caseProceedings.court,
-            instance: caseProceedings.instance,
-            caseKind: caseDetails.caseKind,
-          })
-          .from(epepActs)
-          .innerJoin(
-            caseProceedings,
-            eq(caseProceedings.id, epepActs.proceedingId),
-          )
-          .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
-          .leftJoin(clients, eq(clients.id, projects.clientId))
-          .leftJoin(caseDetails, eq(caseDetails.projectId, projects.id))
-          .leftJoin(
-            projectDocuments,
-            and(
-              eq(projectDocuments.id, epepActs.documentId),
-              isNull(projectDocuments.deletedAt),
-            ),
-          )
-          .where(
-            and(
-              visible(projects.id),
-              eq(projects.status, "active"),
-              eq(epepActs.serviceState, "waiting"),
-              or(
-                isNull(epepActs.askAgainOn),
-                sql`${epepActs.askAgainOn} <= ${today}`,
+  const [epep, requests, filings, reminders, acts, reserved] =
+    await Promise.all([
+      db
+        .select({
+          id: caseProceedings.id,
+          projectId: projects.id,
+          projectName: projects.name,
+          label: proceedingLabel,
+          error: caseProceedings.epepSyncError,
+          failures: caseProceedings.epepFailCount,
+        })
+        .from(caseProceedings)
+        .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
+        .where(
+          and(
+            visible(projects.id),
+            eq(projects.status, "active"),
+            isNotNull(caseProceedings.epepCourtId),
+            inArray(caseProceedings.status, ["pending", "suspended"]),
+            isNotNull(caseProceedings.epepSyncError),
+          ),
+        )
+        .orderBy(desc(caseProceedings.epepFailCount))
+        .limit(20),
+      db
+        .select({
+          id: documentRequests.id,
+          projectId: projects.id,
+          projectName: projects.name,
+          title: documentRequests.title,
+          status: documentRequests.status,
+          dueOn: documentRequests.dueOn,
+        })
+        .from(documentRequests)
+        .innerJoin(projects, eq(projects.id, documentRequests.projectId))
+        .where(
+          and(
+            visible(projects.id),
+            inArray(documentRequests.status, ["open", "received"]),
+          ),
+        )
+        .orderBy(asc(documentRequests.dueOn), asc(documentRequests.createdAt))
+        .limit(100),
+      db
+        .select({
+          id: caseProceedings.id,
+          projectId: projects.id,
+          projectName: projects.name,
+          number: caseProceedings.epepFilingNumber,
+          year: caseProceedings.epepFilingYear,
+          note: caseProceedings.epepFilingNote,
+        })
+        .from(caseProceedings)
+        .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
+        .where(
+          and(
+            visible(projects.id),
+            isNotNull(caseProceedings.epepFilingNumber),
+            isNull(caseProceedings.epepCourtId),
+          ),
+        )
+        .orderBy(asc(caseProceedings.epepFilingSince))
+        .limit(20),
+      db
+        .select({
+          id: calendarReminders.id,
+          eventId: calendarEvents.id,
+          title: calendarEvents.title,
+          startsAt: calendarEvents.startsAt,
+          projectName: projects.name,
+        })
+        .from(calendarReminders)
+        .innerJoin(
+          calendarEvents,
+          eq(calendarEvents.id, calendarReminders.eventId),
+        )
+        .leftJoin(projects, eq(projects.id, calendarEvents.projectId))
+        .where(
+          and(
+            eq(calendarReminders.organizationId, context.organizationId),
+            eq(calendarReminders.outcome, "failed"),
+            gte(calendarReminders.sendAt, sql`now() - interval '7 days'`),
+            or(isNull(calendarEvents.projectId), visible(projects.id)),
+          ),
+        )
+        .limit(10),
+      context.features.calendar
+        ? db
+            .select({
+              id: epepActs.id,
+              kind: epepActs.kind,
+              number: epepActs.number,
+              signedOn: epepActs.signedOn,
+              documentId: projectDocuments.id,
+              projectId: projects.id,
+              projectName: projects.name,
+              court: caseProceedings.court,
+              instance: caseProceedings.instance,
+              caseKind: caseDetails.caseKind,
+            })
+            .from(epepActs)
+            .innerJoin(
+              caseProceedings,
+              eq(caseProceedings.id, epepActs.proceedingId),
+            )
+            .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
+            .leftJoin(clients, eq(clients.id, projects.clientId))
+            .leftJoin(caseDetails, eq(caseDetails.projectId, projects.id))
+            .leftJoin(
+              projectDocuments,
+              and(
+                eq(projectDocuments.id, epepActs.documentId),
+                isNull(projectDocuments.deletedAt),
               ),
-            ),
-          )
-          .orderBy(desc(epepActs.signedOn))
-          .limit(50)
-      : Promise.resolve([]),
-  ]);
+            )
+            .where(
+              and(
+                visible(projects.id),
+                eq(projects.status, "active"),
+                eq(epepActs.serviceState, "waiting"),
+                or(
+                  isNull(epepActs.askAgainOn),
+                  sql`${epepActs.askAgainOn} <= ${today}`,
+                ),
+              ),
+            )
+            .orderBy(desc(epepActs.signedOn))
+            .limit(50)
+        : Promise.resolve([]),
+      db
+        .select({
+          id: caseProceedings.id,
+          projectId: projects.id,
+          projectName: projects.name,
+          label: proceedingLabel,
+          reservedOn: sql<string>`${caseProceedings.reservedOn}::text`,
+        })
+        .from(caseProceedings)
+        .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
+        .where(
+          and(
+            visible(projects.id),
+            eq(projects.status, "active"),
+            eq(caseProceedings.status, "pending"),
+            isNotNull(caseProceedings.reservedOn),
+          ),
+        )
+        .orderBy(asc(caseProceedings.reservedOn))
+        .limit(100),
+    ]);
   const caseHref = (projectId: string, tab = "proceedings") =>
     `/app/projects/${projectId}?tab=${tab}`;
   return {
@@ -249,6 +272,15 @@ export async function getCaseAttention(
       title: row.projectName,
       detail: `вх. № ${row.number}/${row.year}${row.note ? ` · ${row.note}` : ""}`,
       href: caseHref(row.projectId),
+    })),
+    awaitingDecision: reserved.map((row) => ({
+      id: row.id,
+      title: row.projectName,
+      detail: row.label || null,
+      href: caseHref(row.projectId),
+      days: Math.round(
+        (Date.parse(today) - Date.parse(row.reservedOn)) / 86_400_000,
+      ),
     })),
     failedReminders: reminders.map((row) => ({
       id: row.id,

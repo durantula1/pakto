@@ -2008,6 +2008,8 @@ export const caseProceedings = appSchema.table(
       .$type<ProceedingStatus>()
       .notNull()
       .default("pending"),
+    /** "Обявено за решаване": the hearings are over and the court owes its decision. Only while pending. */
+    reservedOn: date("reserved_on"),
     /** The link to the case in ЕПЕП's public lookup (court, kind, number and year find it there). */
     epepCourtId: integer("epep_court_id"),
     epepCaseKindId: integer("epep_case_kind_id"),

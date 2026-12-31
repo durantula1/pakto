@@ -399,11 +399,21 @@ function EventDetails({
                 maxLength={2000}
                 placeholder={
                   legal
-                    ? "Даден ход по същество, обявено за решаване"
+                    ? "Приети са доказателства, разпитан е свидетел"
                     : "Огледът е направен"
                 }
               />
             </label>
+            {legal && event.kind === "hearing" && event.projectId ? (
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="reserved"
+                  className="size-4 accent-primary"
+                />{" "}
+                Делото е обявено за решаване
+              </label>
+            ) : null}
             <ActionSubmit className="h-11">
               {event.kind === "deadline" ? "Изпълнено" : "Проведено"}
             </ActionSubmit>

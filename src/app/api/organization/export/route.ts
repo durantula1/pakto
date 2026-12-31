@@ -180,6 +180,7 @@ export async function GET() {
         caseNumber: caseProceedings.caseNumber,
         panel: caseProceedings.panel,
         status: caseProceedings.status,
+        reservedOn: caseProceedings.reservedOn,
         judge: caseProceedings.epepJudge,
         epepSyncedAt: caseProceedings.epepSyncedAt,
       })

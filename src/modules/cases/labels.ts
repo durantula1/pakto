@@ -83,6 +83,27 @@ export function proceedingStatusLabel(
   ];
 }
 
+/** Only a court proceeding is left for decision ("обявено за решаване"). */
+export const canBeReserved = (instance: ProceedingInstance) =>
+  instance === "first" || instance === "appeal" || instance === "cassation";
+
+const bgDate = (iso: string) => iso.split("-").reverse().join(".");
+
+/** The state of a proceeding in a word or two: "Чака решение" once the court left it for decision. */
+export function proceedingStateLabel(item: {
+  status: ProceedingStatus;
+  instance: ProceedingInstance;
+  reservedOn: string | null;
+}) {
+  return item.status === "pending" && item.reservedOn
+    ? "Чака решение"
+    : proceedingStatusLabel(item.status, item.instance);
+}
+
+/** "Обявено за решаване от 15.10.2026". */
+export const reservedLabel = (reservedOn: string) =>
+  `Обявено за решаване от ${bgDate(reservedOn)}`;
+
 /** What the other case is to this one, as the "Свързани дела" list and form say it. */
 export type CaseLinkRole =
   "lower" | "higher" | "main" | "private_appeal" | "other";

@@ -15,7 +15,7 @@ import type { ProceedingInstance, ProceedingStatus } from "@/db/schema";
 import {
   caseLinkRoleLabels,
   instanceShort,
-  proceedingStatusLabels,
+  proceedingStateLabel,
   type CaseLinkRole,
 } from "@/modules/cases/labels";
 import {
@@ -35,6 +35,7 @@ export type CaseLinkItem = {
     court: string | null;
     caseNumber: string | null;
     status: ProceedingStatus;
+    reservedOn: string | null;
   } | null;
 };
 
@@ -110,7 +111,7 @@ export function CaseLinks({
                         instanceShort[link.proceeding.instance],
                         link.proceeding.caseNumber,
                         link.proceeding.court,
-                        proceedingStatusLabels[link.proceeding.status],
+                        proceedingStateLabel(link.proceeding),
                       ]
                         .filter(Boolean)
                         .join(" · ")}

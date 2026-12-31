@@ -941,6 +941,7 @@ export default async function ProjectPage({
                   (event) =>
                     event.date >= today && event.status === "scheduled",
                 )}
+                proceedings={caseProceedingViews}
                 today={today}
               />
             ) : state.deadline && active ? (
