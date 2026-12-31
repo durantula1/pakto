@@ -17,7 +17,7 @@ const instanceShort: Record<string, string> = {
   cassation: "ВКС/ВАС",
   enforcement: "Изпълнение",
   pretrial: "Досъдебно",
-  other: "Друго",
+  other: "Извън съда",
 };
 const dayLabel = new Intl.DateTimeFormat("bg-BG", {
   weekday: "short",

@@ -11,6 +11,34 @@ import {
   epepCourts,
   projectDocuments,
 } from "@/db/schema";
+import { isOutsideCourt } from "@/modules/cases/labels";
+
+/** Whether the client should read "казус" instead of "дело" (see `isOutsideCourt`). */
+export async function isMatterOutsideCourt(projectId: string) {
+  const db = getDatabase();
+  const [[details], proceedings] = await Promise.all([
+    db
+      .select({ caseKind: caseDetails.caseKind })
+      .from(caseDetails)
+      .where(eq(caseDetails.projectId, projectId))
+      .limit(1),
+    db
+      .select({
+        instance: caseProceedings.instance,
+        courtId: caseProceedings.epepCourtId,
+        filing: caseProceedings.epepFilingNumber,
+      })
+      .from(caseProceedings)
+      .where(eq(caseProceedings.projectId, projectId)),
+  ]);
+  return isOutsideCourt(
+    details?.caseKind ?? "civil",
+    proceedings.map((item) => ({
+      instance: item.instance,
+      linked: item.courtId != null || item.filing != null,
+    })),
+  );
+}
 
 export async function getCaseFile(organizationId: string, projectId: string) {
   const db = getDatabase();
@@ -102,8 +130,16 @@ export async function getCaseFile(organizationId: string, projectId: string) {
         )
         .orderBy(desc(epepActs.signedOn))
     : [];
+  const caseKind = details[0]?.caseKind ?? "civil";
   return {
-    caseKind: details[0]?.caseKind ?? "civil",
+    caseKind,
+    outsideCourt: isOutsideCourt(
+      caseKind,
+      proceedings.map((item) => ({
+        instance: item.instance,
+        linked: item.epepLinked != null || item.filingNumber != null,
+      })),
+    ),
     customKind: details[0]?.customKind ?? null,
     shareHearings: details[0]?.shareHearings ?? false,
     costsListedAt: details[0]?.costsListedAt ?? null,

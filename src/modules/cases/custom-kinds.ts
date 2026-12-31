@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { getDatabase } from "@/db";
 import { caseCustomKinds, type CaseKind } from "@/db/schema";
+import { outsideCourtKinds } from "@/modules/cases/labels";
 
 type Executor = Pick<ReturnType<typeof getDatabase>, "insert">;
 
@@ -44,6 +45,10 @@ export async function resolveCaseKind(
   if (caseKind !== "other") return { caseKind, customKind: null };
   const name = (customKind ?? "").trim().replace(/\s+/g, " ");
   if (name.length < 2) throw new Error("Въведи името на вида дело.");
+  const offered = outsideCourtKinds.find(
+    (item) => item.toLowerCase() === name.toLowerCase(),
+  );
+  if (offered) return { caseKind, customKind: offered };
   const existing = (await listCustomKinds(organizationId)).find(
     (item) => item.toLowerCase() === name.toLowerCase(),
   );

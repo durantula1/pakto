@@ -58,7 +58,8 @@ export default async function ProjectsPage({
               ) : null}
               <NewProjectSheet
                 key={String(params.new)}
-                defaultOpen={params.new === "1"}
+                defaultOpen={params.new === "1" || params.new === "outside"}
+                defaultOutside={params.new === "outside"}
               />
             </>
           ) : null

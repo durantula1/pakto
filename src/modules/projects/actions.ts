@@ -53,6 +53,8 @@ const projectSchema = z.object({
   caseNumber: z.string().trim().max(60).optional(),
   caseKind: z.enum(caseKindValues).optional(),
   customKind: customKindField,
+  // "Извън съда": an institution, a notary, negotiations. No court instance is made for it.
+  setting: z.enum(["court", "outside"]).optional(),
   contactName: z.string().trim().max(160).optional(),
   contactEmail: z
     .union([z.literal(""), z.email("Провери имейла, нещо в него не е наред.")])
@@ -92,6 +94,7 @@ export async function createProjectAction(
   const context = await requireTenantContext();
   await requirePermission(context, "projects.create");
   const legal = context.features.vertical === "legal";
+  const outside = legal && data.setting === "outside";
   // A case has no site address; the court stands in its place wherever the address is shown.
   const siteAddress = legal ? (data.court ?? "") : (data.siteAddress ?? "");
   if (!legal && siteAddress.length < 3) return { error: "Въведи адрес." };
@@ -110,6 +113,7 @@ export async function createProjectAction(
   } | null = null;
   if (
     legal &&
+    !outside &&
     data.epepCourtId &&
     data.epepCaseKindId &&
     data.epepRegNumber &&
@@ -225,15 +229,17 @@ export async function createProjectAction(
         organizationId: context.organizationId,
         ...resolved,
       });
-      if (kind !== "advice") {
+      // Outside court, and for a consultation, a row is kept only when there is an institution or a number.
+      if ((kind !== "advice" && !outside) || data.court || data.caseNumber) {
         const [proceeding] = await transaction
           .insert(caseProceedings)
           .values({
             organizationId: context.organizationId,
             projectId: project.id,
             position: 1,
-            instance:
-              kind === "enforcement"
+            instance: outside
+              ? "other"
+              : kind === "enforcement"
                 ? "enforcement"
                 : epep
                   ? epep.instance

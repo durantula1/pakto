@@ -10,6 +10,7 @@ import { changeOrderRevisions, changeOrders, organizations, portalGrants, projec
 import { attempt, type ActionResult } from "@/lib/action-result";
 import { requireOwner, requireProjectCapability } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
+import { isMatterOutsideCourt } from "@/modules/cases/queries";
 import { createStablePortalToken } from "@/lib/crypto/portal-token";
 import { escapeHtml, LEGAL_EMAIL_MARK, projectSubject, sendEmail } from "@/lib/email/send";
 import { getActivePortalLink } from "@/modules/change-portal/links";
@@ -285,13 +286,15 @@ export async function emailPortalLinkAction(formData: FormData): Promise<ActionR
       url = await getActivePortalLink(projectId, contactId);
     }
     if (!url) throw new Error("Линкът не беше създаден.");
+    const outside = await isMatterOutsideCourt(projectId);
+    const matter = outside ? "казуса" : "делото";
     await sendEmail({
       kind: "client_notification",
       retry: true,
       to: contact.email,
-      subject: projectSubject(contact.projectName, "Вашето дело в Pakto"),
-      text: `Здравейте, ${contact.name}!\n\n${contact.organizationName} Ви дава личен линк към делото „${contact.projectName}“. От него виждате заседанията, документите и хонорарите, които са Ви споделени, и можете да изпратите документ. Не е нужна регистрация.\n\nОтворете делото: ${url}\n\nЛинкът е личен, не го препращайте.\n\n— ${contact.organizationName}`,
-      html: `${LEGAL_EMAIL_MARK}<div style="max-width:600px"><p>Здравейте, ${escapeHtml(contact.name)}!</p><p>${escapeHtml(contact.organizationName)} Ви дава личен линк към делото „${escapeHtml(contact.projectName)}“. От него виждате заседанията, документите и хонорарите, които са Ви споделени, и можете да изпратите документ. Не е нужна регистрация.</p><p style="margin-top:20px"><a href="${url}" style="display:block;padding:14px 20px;background:#1d36ff;color:#fff;text-decoration:none;font-weight:600;text-align:center">Отворете делото</a></p><p style="color:#6d6d68">Линкът е личен, не го препращайте.</p><p style="color:#6d6d68">— ${escapeHtml(contact.organizationName)}</p></div>`,
+      subject: projectSubject(contact.projectName, outside ? "Вашият казус в Pakto" : "Вашето дело в Pakto"),
+      text: `Здравейте, ${contact.name}!\n\n${contact.organizationName} Ви дава личен линк към ${matter} „${contact.projectName}“. От него виждате ${outside ? "срещите" : "заседанията"}, документите и хонорарите, които са Ви споделени, и можете да изпратите документ. Не е нужна регистрация.\n\nОтворете ${matter}: ${url}\n\nЛинкът е личен, не го препращайте.\n\n— ${contact.organizationName}`,
+      html: `${LEGAL_EMAIL_MARK}<div style="max-width:600px"><p>Здравейте, ${escapeHtml(contact.name)}!</p><p>${escapeHtml(contact.organizationName)} Ви дава личен линк към ${matter} „${escapeHtml(contact.projectName)}“. От него виждате ${outside ? "срещите" : "заседанията"}, документите и хонорарите, които са Ви споделени, и можете да изпратите документ. Не е нужна регистрация.</p><p style="margin-top:20px"><a href="${url}" style="display:block;padding:14px 20px;background:#1d36ff;color:#fff;text-decoration:none;font-weight:600;text-align:center">Отворете ${matter}</a></p><p style="color:#6d6d68">Линкът е личен, не го препращайте.</p><p style="color:#6d6d68">— ${escapeHtml(contact.organizationName)}</p></div>`,
     });
     refresh(projectId);
   }, "Писмото не беше изпратено.");

@@ -72,7 +72,7 @@
 - Свързани дела: `src/modules/cases/link-actions.ts`, `link-queries.ts`, `links.ts`; `src/components/cases/case-links.tsx`
 - Страни и ЕИК мониторинг: `src/modules/cases/party-*.ts`, `src/modules/registry/` (`monitor.ts`, `portal.ts` Търговски регистър, `watch.ts`), `src/lib/eik.ts`, `src/components/cases/case-parties.tsx`
 - Конфликт на интереси: `src/modules/cases/conflicts.ts`, `src/components/cases/conflict-notice.tsx` (в „Ново дело“, „Нов клиент“ и „Страни“)
-- Видове дела: `src/modules/cases/labels.ts`, `src/modules/cases/custom-kinds.ts` (собствените видове на кантората, „Друг вид…“), `src/components/cases/case-kind-field.tsx`
+- Видове дела: `src/modules/cases/labels.ts`, `src/modules/cases/custom-kinds.ts` (собствените видове на кантората, „Друг вид…“), `src/components/cases/case-kind-field.tsx`; казуси „Извън съда“ (институция, нотариус, преговори): `isOutsideCourt` в `labels.ts`, без отделно поле в базата
 - ЕПЕП: `src/modules/epep/` (`client.ts` справка, `sync.ts` четене и опашка, `case-list.ts` разчитане на поставен списък, `lookup.ts`, `acts.ts` + `act-actions.ts` „Връчено ли ти е?“, `act-files.ts` текстът на публикуваните актове, `kinds.ts`), `src/components/cases/epep-*.tsx`; празният списък „Дела“ с вградена търсачка `src/components/cases/first-case.tsx`
 - „Изчисли срок“: `src/lib/legal-deadlines.ts`, `src/components/cases/deadline-calculator.tsx`; лихви `src/lib/legal-interest.ts`, `src/modules/interest/rates.ts`, `interest-calculator.tsx`
 - „Нов акт“ и „Съобщение от съда“: `src/components/cases/new-acts.tsx`, `act-deadline-sheet.tsx`, `deadline-fields.tsx`, `court-message.tsx` (`src/app/app/court-message/page.tsx`)

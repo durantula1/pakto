@@ -279,7 +279,11 @@ export default async function PortalProjectPage({
         >
           <Lock className="size-4 shrink-0 text-muted-foreground" />
           <span>
-            {legal ? "Делото е приключено" : "Проектът е приключен"}
+            {legal
+              ? caseFile?.outsideCourt
+                ? "Казусът е приключен"
+                : "Делото е приключено"
+              : "Проектът е приключен"}
             {data.project.completedAt
               ? ` на ${dateFormat.format(data.project.completedAt)}`
               : "."}{" "}
@@ -314,7 +318,9 @@ export default async function PortalProjectPage({
                   : stage
                     ? `${stage.status === "in_progress" ? "Сега се работи по" : "Следва"} „${stage.title}“ до ${sentenceEnd(formatShortDay(stage.dueOn))}`
                     : legal
-                      ? "Когато има ново заседание, документ или хонорар, ще получите имейл."
+                      ? caseFile?.outsideCourt
+                        ? "Когато има нова среща, документ или хонорар, ще получите имейл."
+                        : "Когато има ново заседание, документ или хонорар, ще получите имейл."
                       : "Когато фирмата изпрати нова оферта или промяна, ще получите имейл."}
             </span>
           ) : null

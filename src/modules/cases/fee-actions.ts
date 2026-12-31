@@ -205,6 +205,10 @@ export async function requestFeeConfirmationAction(
           [item.title, `${formatAmount(item.amount)} €`] as [string, string],
       ),
       cta: "Прегледайте и потвърдете",
+      outsideCourt: {
+        intro:
+          "Моля, прегледайте хонорара по казуса и го потвърдете от личния си линк.",
+      },
     });
     if (!sent)
       throw new Error(

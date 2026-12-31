@@ -368,6 +368,7 @@ function emailReceipt(projectId: string, input: { amount: string; currency: stri
       cta: "Отворете делото",
       outro: "Ако нещо не е вярно, обадете се на адвоката си.",
     },
+    outsideCourt: { cta: "Отворете казуса" },
   });
 }
 

@@ -27,6 +27,7 @@ import {
   EpepFoundCard,
   type EpepFound,
 } from "@/components/cases/epep-finder";
+import { outsideCourtKinds } from "@/modules/cases/labels";
 import { caseKindFor } from "@/modules/epep/kinds";
 import { ClientCombobox } from "@/components/clients/client-combobox";
 import { ConflictNotice } from "@/components/cases/conflict-notice";
@@ -48,8 +49,13 @@ import { useTerms, useVertical } from "@/components/workspace/terms-provider";
 export function NewProjectForm({
   defaultClient = null,
   defaultManual = false,
+  defaultOutside = false,
+  onOutsideChange,
 }: {
+  onOutsideChange?: (outside: boolean) => void;
   defaultClient?: ClientOption | null;
+  /** Opens on "Извън съда". */
+  defaultOutside?: boolean;
   /** A law firm that already chose to type the case in, without ЕПЕП. */
   defaultManual?: boolean;
 }) {
@@ -61,6 +67,8 @@ export function NewProjectForm({
   // A law firm starts from ЕПЕП: the case found there fills court, number and kind and is linked on creation.
   const [manual, setManual] = useState(defaultManual);
   const [found, setFound] = useState<EpepFound | null>(null);
+  // "Извън съда": an institution, a notary, negotiations. ЕПЕП and the court fields do not apply.
+  const [outside, setOutside] = useState(defaultOutside);
   const [name, setName] = useState("");
   const [caseKind, setCaseKind] = useState("civil");
   const [customKinds, setCustomKinds] = useState<string[]>([]);
@@ -75,70 +83,113 @@ export function NewProjectForm({
       (current) => current || `${next.preview.kind} № ${next.preview.number}`,
     );
   }
-  const epepBlock = legal ? (
-    <section className="grid gap-3 border border-ink p-4">
-      <div>
-        <p className="font-semibold">Импорт от ЕПЕП</p>
-        <p className="text-sm text-muted-foreground">
-          Намери делото по съд и номер: Pakto попълва данните, а заседанията и
-          актовете влизат в календара.
-        </p>
-        <p className="mt-1 text-sm">
-          <Link
-            href="/app/projects/import"
-            className="font-medium text-blue underline-offset-4 hover:underline"
-          >
-            Зареди много дела наведнъж
-          </Link>
-        </p>
-      </div>
-      {found ? (
-        <>
-          <EpepFoundCard found={found} />
+  const epepBlock =
+    legal && !outside ? (
+      <section className="grid gap-3 border border-ink p-4">
+        <div>
+          <p className="font-semibold">Импорт от ЕПЕП</p>
+          <p className="text-sm text-muted-foreground">
+            Намери делото по съд и номер: Pakto попълва данните, а заседанията и
+            актовете влизат в календара.
+          </p>
+          <p className="mt-1 text-sm">
+            <Link
+              href="/app/projects/import"
+              className="font-medium text-blue underline-offset-4 hover:underline"
+            >
+              Зареди много дела наведнъж
+            </Link>
+          </p>
+        </div>
+        {found ? (
+          <>
+            <EpepFoundCard found={found} />
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 w-fit"
+              onPress={() => setFound(null)}
+            >
+              Търси друго дело
+            </Button>
+          </>
+        ) : manual ? (
           <Button
             type="button"
             variant="outline"
             className="h-9 w-fit"
-            onPress={() => setFound(null)}
+            onPress={() => setManual(false)}
           >
-            Търси друго дело
+            Търси в ЕПЕП
           </Button>
-        </>
-      ) : manual ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 w-fit"
-          onPress={() => setManual(false)}
-        >
-          Търси в ЕПЕП
-        </Button>
-      ) : (
-        <>
-          <EpepFinder onFound={use} submitLabel="Намери делото" />
-          <button
-            type="button"
-            className="w-fit text-sm underline underline-offset-2"
-            onClick={() => setManual(true)}
-          >
-            Въвеждам ръчно, без ЕПЕП
-          </button>
-        </>
-      )}
-    </section>
-  ) : null;
+        ) : (
+          <>
+            <EpepFinder onFound={use} submitLabel="Намери делото" />
+            <button
+              type="button"
+              className="w-fit text-sm underline underline-offset-2"
+              onClick={() => setManual(true)}
+            >
+              Въвеждам ръчно, без ЕПЕП
+            </button>
+          </>
+        )}
+      </section>
+    ) : null;
   return (
     <div className="grid gap-5">
+      {legal ? (
+        <div
+          role="group"
+          aria-label="Къде се води"
+          className={segmentGroupClassName}
+        >
+          <button
+            type="button"
+            aria-pressed={!outside}
+            className={segmentClassName}
+            onClick={() => {
+              setOutside(false);
+              onOutsideChange?.(false);
+              setCaseKind("civil");
+            }}
+          >
+            В съда
+          </button>
+          <button
+            type="button"
+            aria-pressed={outside}
+            className={segmentClassName}
+            onClick={() => {
+              setOutside(true);
+              onOutsideChange?.(true);
+              setFound(null);
+            }}
+          >
+            Извън съда
+          </button>
+        </div>
+      ) : null}
       {epepBlock}
       <ActionForm
         action={createProjectAction}
-        success={legal ? "Делото е създадено" : "Проектът е създаден"}
+        success={
+          legal
+            ? outside
+              ? "Казусът е създаден"
+              : "Делото е създадено"
+            : "Проектът е създаден"
+        }
         redirects
         className="grid gap-5"
       >
         <Field>
           <FieldLabel htmlFor="project-name">
-            {legal ? "Име на делото" : "Име на проекта"}
+            {legal
+              ? outside
+                ? "Име на казуса"
+                : "Име на делото"
+              : "Име на проекта"}
           </FieldLabel>
           <Input
             id="project-name"
@@ -147,7 +198,13 @@ export function NewProjectForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
             className="h-11"
-            placeholder={legal ? "Колева / развод" : "Апартамент Иванови"}
+            placeholder={
+              legal
+                ? outside
+                  ? "Петрова / общинско жилище"
+                  : "Колева / развод"
+                : "Апартамент Иванови"
+            }
           />
         </Field>
         {found ? (
@@ -177,36 +234,50 @@ export function NewProjectForm({
         ) : null}
         {legal && !found ? (
           <>
+            <input
+              type="hidden"
+              name="setting"
+              value={outside ? "outside" : "court"}
+            />
             <div className="grid gap-5 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="case-court">Съд или орган</FieldLabel>
+                <FieldLabel htmlFor="case-court">
+                  {outside ? "Институция или нотариус" : "Съд или орган"}
+                </FieldLabel>
                 <Input
                   id="case-court"
                   name="court"
                   className="h-11"
-                  placeholder="СРС"
+                  placeholder={outside ? "Столична община" : "СРС"}
                   maxLength={120}
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="case-number">Номер на делото</FieldLabel>
+                <FieldLabel htmlFor="case-number">
+                  {outside ? "Входящ номер" : "Номер на делото"}
+                </FieldLabel>
                 <Input
                   id="case-number"
                   name="caseNumber"
                   className="h-11"
-                  placeholder="гр.д. 2210/2026"
+                  placeholder={outside ? "94-1207/2026" : "гр.д. 2210/2026"}
                   maxLength={60}
                 />
               </Field>
             </div>
             <FieldDescription className="-mt-3">
-              По желание. Ако делото още не е заведено, ги добавяш по-късно.
+              {outside
+                ? "По желание."
+                : "По желание. Ако делото още не е заведено, ги добавяш по-късно."}
             </FieldDescription>
             <Field>
               <FieldLabel htmlFor="case-kind">Вид</FieldLabel>
               <CaseKindField
+                key={outside ? "outside" : "court"}
                 id="case-kind"
-                caseKind="civil"
+                caseKind={outside ? "other" : "civil"}
+                customKind={outside ? outsideCourtKinds[0] : null}
+                outside={outside}
                 customKinds={customKinds}
                 onChange={setCaseKind}
                 className="h-11"
@@ -243,7 +314,7 @@ export function NewProjectForm({
           <p className="font-medium">{legal ? "Клиент" : "Одобряващ"}</p>
           <p className="text-sm text-muted-foreground">
             {legal
-              ? "Получава личен линк към делото, без да създава профил."
+              ? `Получава личен линк към ${outside ? "казуса" : "делото"}, без да създава профил.`
               : "Получава защитен линк към офертите, без да създава профил."}
           </p>
         </div>
@@ -350,7 +421,13 @@ export function NewProjectForm({
             </div>
           </>
         )}
-        <PanelSubmit>{legal ? "Създай делото" : "Създай проекта"}</PanelSubmit>
+        <PanelSubmit>
+          {legal
+            ? outside
+              ? "Създай казуса"
+              : "Създай делото"
+            : "Създай проекта"}
+        </PanelSubmit>
       </ActionForm>
     </div>
   );
@@ -362,22 +439,27 @@ const projectSheetClassName =
 function NewProjectPanel({
   defaultClient = null,
   defaultManual = false,
+  defaultOutside = false,
 }: {
+  defaultOutside?: boolean;
   defaultClient?: ClientOption | null;
   defaultManual?: boolean;
 }) {
   const terms = useTerms();
+  const [outside, setOutside] = useState(defaultOutside);
   return (
     <>
       <SheetHeader className="px-6 pt-6">
         <SheetTitle className="text-lg font-semibold">
-          {terms.newProject}
+          {outside ? "Нов казус" : terms.newProject}
         </SheetTitle>
       </SheetHeader>
       <div className="px-6 pb-8">
         <NewProjectForm
           defaultClient={defaultClient}
           defaultManual={defaultManual}
+          defaultOutside={defaultOutside}
+          onOutsideChange={setOutside}
         />
       </div>
     </>
@@ -393,7 +475,9 @@ export function NewProjectSheet({
   label,
   variant = "default",
   defaultOpen = false,
+  defaultOutside = false,
 }: {
+  defaultOutside?: boolean;
   defaultClient?: ClientOption | null;
   label?: string;
   variant?: "default" | "outline";
@@ -421,7 +505,10 @@ export function NewProjectSheet({
         <Plus className="size-4" /> {label ?? terms.newProject}
       </Button>
       <SheetContent side="right" className={projectSheetClassName}>
-        <NewProjectPanel defaultClient={defaultClient} />
+        <NewProjectPanel
+          defaultClient={defaultClient}
+          defaultOutside={defaultOutside}
+        />
       </SheetContent>
     </SheetTrigger>
   );
@@ -433,7 +520,9 @@ export function NewProjectSheetControlled({
   onOpenChange,
   defaultClient = null,
   defaultManual = false,
+  defaultOutside = false,
 }: {
+  defaultOutside?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultClient?: ClientOption | null;
@@ -449,6 +538,7 @@ export function NewProjectSheetControlled({
       <NewProjectPanel
         defaultClient={defaultClient}
         defaultManual={defaultManual}
+        defaultOutside={defaultOutside}
       />
     </SheetContent>
   );
