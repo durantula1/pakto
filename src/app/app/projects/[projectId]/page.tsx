@@ -86,6 +86,7 @@ import { orForbidden } from "@/lib/authz/page-access";
 import { currencySymbol } from "@/lib/money";
 import { isUuid } from "@/lib/uuid";
 import { getCaseParties } from "@/modules/cases/party-queries";
+import { CaseStatusBadge } from "@/components/cases/case-status-badge";
 import { CaseOpened } from "@/components/cases/case-opened";
 import { listLegalRates } from "@/modules/interest/rates";
 import { documentTemplates } from "@/modules/documents/templates";
@@ -745,16 +746,29 @@ export default async function ProjectPage({
         backLabel={terms.projects}
         title={project.name}
         status={
-          <Badge
-            variant={
-              projectStatusBadgeVariants[
-                project.status as keyof typeof projectStatusBadgeVariants
-              ] ?? "secondary"
-            }
-            className="h-6 px-2.5"
-          >
-            {projectStatusLabel(project.status, legal)}
-          </Badge>
+          legal ? (
+            <CaseStatusBadge
+              status={project.status}
+              suspended={caseFile?.proceedings.some(
+                (item) => item.status === "suspended",
+              )}
+              reserved={caseFile?.proceedings.some(
+                (item) => item.status === "pending" && item.reservedOn,
+              )}
+              className="h-6 px-2.5"
+            />
+          ) : (
+            <Badge
+              variant={
+                projectStatusBadgeVariants[
+                  project.status as keyof typeof projectStatusBadgeVariants
+                ] ?? "secondary"
+              }
+              className="h-6 px-2.5"
+            >
+              {projectStatusLabel(project.status)}
+            </Badge>
+          )
         }
         metadata={
           <>

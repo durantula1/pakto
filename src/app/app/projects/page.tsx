@@ -36,9 +36,13 @@ export default async function ProjectsPage({
     typeof params.client === "string" && /^[0-9a-f-]{36}$/i.test(params.client)
       ? params.client
       : undefined;
+  const legal = context.features.vertical === "legal";
+  const sortable = legal && context.features.calendar;
+  const sort = sortable && params.sort === "next" ? "next" : undefined;
   const searchState = {
     q: query,
     status,
+    ...(sort ? { sort } : {}),
     ...(clientId ? { client: clientId } : {}),
   };
   return (
@@ -48,7 +52,7 @@ export default async function ProjectsPage({
         actions={
           can(context, "projects.create") ? (
             <>
-              {context.features.vertical === "legal" ? (
+              {legal ? (
                 <Link
                   href="/app/projects/import"
                   className="inline-flex h-10 items-center border border-ink bg-card px-4 text-sm font-medium hover:bg-muted"
@@ -74,19 +78,26 @@ export default async function ProjectsPage({
           { value: "archived", label: "Архив" },
           { value: "all", label: "Всички" },
         ]}
+        sort={
+          sortable
+            ? {
+                value: sort ?? "updated",
+                options: [
+                  { value: "updated", label: "Последно променени" },
+                  { value: "next", label: "Най-близък срок" },
+                ],
+              }
+            : undefined
+        }
         placeholder={
-          context.features.vertical === "legal"
+          legal
             ? "Дело, номер, съд, страна, ЕИК или клиент"
             : "Проект, адрес или клиент"
         }
       />
       <Suspense
         key={JSON.stringify({ ...searchState, page })}
-        fallback={
-          <ProjectsTableSkeleton
-            legal={context.features.vertical === "legal"}
-          />
-        }
+        fallback={<ProjectsTableSkeleton legal={legal} />}
       >
         <ProjectsTable
           context={context}
@@ -94,6 +105,7 @@ export default async function ProjectsPage({
             query,
             status: status === "all" ? undefined : status,
             clientId,
+            sort,
           }}
           page={page}
           searchState={searchState}

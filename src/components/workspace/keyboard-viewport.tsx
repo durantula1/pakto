@@ -70,17 +70,22 @@ export function KeyboardViewport() {
     let timer = 0;
 
     function isOpen() {
+      // Zoomed in, less of the page is visible without any keyboard: compare the sizes as if at 100%.
       return (
-        viewport!.scale < 1.05 &&
-        root.clientHeight - viewport!.height > MIN_KEYBOARD &&
+        root.clientHeight - viewport!.height * viewport!.scale > MIN_KEYBOARD &&
         focusedField() !== null
       );
+    }
+    function isZoomed() {
+      return Math.abs(viewport!.scale - 1) >= 0.05;
     }
     function measure() {
       if (!isOpen()) {
         delete root.dataset.keyboard;
         return false;
       }
+      // While the page is zoomed the last sizes stay: following every step of the zoom makes the page jump.
+      if (isZoomed()) return false;
       root.style.setProperty(
         "--keyboard-size",
         `${root.clientHeight - viewport!.height}px`,

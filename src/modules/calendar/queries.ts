@@ -30,6 +30,8 @@ import {
 } from "@/db/schema";
 import { seesAllProjects } from "@/lib/authz/project-access";
 import type { TenantContext } from "@/lib/authz/tenant-context";
+import { sofiaToUtc } from "@/lib/sofia-time";
+import { sofiaTodayIso } from "@/lib/sofia-today";
 
 export type CalendarEvent = {
   id: string;
@@ -318,13 +320,40 @@ export async function suspendedCases(
   return new Set(rows.map((row) => row.projectId));
 }
 
-/** The next scheduled hearing, deadline or meeting of each case, for the cases list. */
+/**
+ * What a case waits for: everything scheduled from today on, and in an active case also a missed deadline
+ * until someone marks it, so it cannot slip off the list.
+ */
+function awaitsCase() {
+  const today = sofiaToUtc(sofiaTodayIso());
+  return and(
+    eq(calendarEvents.status, "scheduled"),
+    or(
+      gte(calendarEvents.startsAt, today),
+      and(eq(calendarEvents.kind, "deadline"), eq(projects.status, "active")),
+    ),
+  );
+}
+
+/** The moment `nextCaseEvents` shows for a row of `projects`, to order the cases list by. */
+export function nextCaseEventAt() {
+  return sql`(${getDatabase()
+    .select({ at: sql`min(${calendarEvents.startsAt})` })
+    .from(calendarEvents)
+    .where(and(eq(calendarEvents.projectId, projects.id), awaitsCase()))})`;
+}
+
+/** The next hearing, deadline or meeting of each case, for the cases list; a missed deadline comes first. */
 export async function nextCaseEvents(
   context: TenantContext,
   projectIds: string[],
 ) {
-  const result = new Map<string, { startsAt: Date; title: string }>();
+  const result = new Map<
+    string,
+    { startsAt: Date; title: string; overdue: boolean }
+  >();
   if (!projectIds.length) return result;
+  const today = sofiaToUtc(sofiaTodayIso());
   const rows = await getDatabase()
     .selectDistinctOn([calendarEvents.projectId], {
       projectId: calendarEvents.projectId,
@@ -332,17 +361,21 @@ export async function nextCaseEvents(
       title: calendarEvents.title,
     })
     .from(calendarEvents)
+    .innerJoin(projects, eq(projects.id, calendarEvents.projectId))
     .where(
       and(
         eq(calendarEvents.organizationId, context.organizationId),
         inArray(calendarEvents.projectId, projectIds),
-        eq(calendarEvents.status, "scheduled"),
-        gte(calendarEvents.startsAt, sql`now() - interval '12 hours'`),
+        awaitsCase(),
       ),
     )
     .orderBy(calendarEvents.projectId, asc(calendarEvents.startsAt));
   for (const row of rows)
     if (row.projectId)
-      result.set(row.projectId, { startsAt: row.startsAt, title: row.title });
+      result.set(row.projectId, {
+        startsAt: row.startsAt,
+        title: row.title,
+        overdue: row.startsAt < today,
+      });
   return result;
 }

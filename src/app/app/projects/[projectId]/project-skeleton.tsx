@@ -29,14 +29,9 @@ const projectStatusLabels: Record<string, string> = {
   completed: "Приключен",
   archived: "В архива",
 };
-const caseStatusLabels: Record<string, string> = {
-  active: "Активно",
-  completed: "Приключено",
-  archived: "В архива",
-};
-/** "Активен" for a project, "Активно" for a law firm's case. */
-export const projectStatusLabel = (status: string, legal: boolean) =>
-  (legal ? caseStatusLabels : projectStatusLabels)[status] ?? status;
+/** A law firm's case has its own `CaseStatusBadge`. */
+export const projectStatusLabel = (status: string) =>
+  projectStatusLabels[status] ?? status;
 // Pastel brand tones for the status badge in project lists.
 export const projectStatusBadgeVariants = {
   active: "ok-tint",

@@ -97,6 +97,7 @@ export function ListFilters({
   query,
   status,
   statusOptions,
+  sort,
   projectFilter,
   project,
   placeholder,
@@ -111,6 +112,8 @@ export function ListFilters({
   query: string;
   status: string;
   statusOptions: { value: string; label: string }[];
+  /** Show the order of the list; on phones it gets a row of its own. */
+  sort?: { value: string; options: { value: string; label: string }[] };
   /** Show the searchable project filter; `project` is the currently selected one. */
   projectFilter?: boolean;
   project?: ProjectOption | null;
@@ -150,6 +153,18 @@ export function ListFilters({
           className="max-sm:h-11 max-sm:bg-card"
         />
       </Field>
+      {sort ? (
+        <Field className="w-full min-w-0 max-sm:gap-0 sm:w-52">
+          <FieldLabel className={filterLabelClassName}>Подреди по</FieldLabel>
+          <FilterSelect
+            name="sort"
+            label="Подреди по"
+            value={sort.value}
+            options={sort.options}
+            className="max-sm:h-11 max-sm:bg-card"
+          />
+        </Field>
+      ) : null}
     </FilterBar>
   );
 }

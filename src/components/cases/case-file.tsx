@@ -77,9 +77,9 @@ const eventRowClassName =
 const instances = Object.keys(instanceLabels) as ProceedingInstance[];
 
 const proceedingBadge: Record<ProceedingStatus, BadgeVariant> = {
-  pending: "info-soft",
-  suspended: "warning-soft",
-  decided: "success-soft",
+  pending: "success-soft",
+  suspended: "info-soft",
+  decided: "stone-soft",
   closed: "stone-soft",
 };
 
@@ -746,7 +746,13 @@ function ProceedingRow({
         ) : null}
       </div>
       <div className="flex items-center gap-2 max-sm:col-start-2">
-        <Badge variant={proceedingBadge[item.status]}>
+        <Badge
+          variant={
+            item.status === "pending" && item.reservedOn
+              ? "warning-soft"
+              : proceedingBadge[item.status]
+          }
+        >
           {proceedingStateLabel(item)}
         </Badge>
         {canManage ? (

@@ -115,3 +115,18 @@ export const caseLinkRoleLabels: Record<CaseLinkRole, string> = {
   private_appeal: "Частна жалба",
   other: "Свързано дело",
 };
+
+export type CaseState =
+  "active" | "reserved" | "suspended" | "completed" | "archived";
+
+/** One word for a whole case. A suspended proceeding weighs more than one that waits for its decision. */
+export function caseState(item: {
+  status: string;
+  suspended?: boolean;
+  reserved?: boolean;
+}): CaseState {
+  if (item.status === "archived") return "archived";
+  if (item.status !== "active") return "completed";
+  if (item.suspended) return "suspended";
+  return item.reserved ? "reserved" : "active";
+}

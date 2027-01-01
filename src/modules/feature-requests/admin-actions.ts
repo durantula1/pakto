@@ -142,12 +142,15 @@ export async function updateFeatureRequestAction(
         });
       }
     });
-    revalidatePath("/app/admin/requests");
+    revalidatePath("/app/admin/requests", "layout");
     revalidatePath("/app/requests", "layout");
   }, "Промените не бяха запазени.");
 }
 
-const mergeSchema = z.object({ requestId: z.uuid(), targetId: z.uuid() });
+const mergeSchema = z.object({
+  requestId: z.uuid(),
+  targetId: z.uuid("Избери основната заявка."),
+});
 
 /**
  * Ties a request to another company's request about the same thing. The merged one takes the primary's
@@ -219,7 +222,7 @@ export async function mergeFeatureRequestAction(
         releaseWhere: target.releaseWhere,
       });
     });
-    revalidatePath("/app/admin/requests");
+    revalidatePath("/app/admin/requests", "layout");
     revalidatePath("/app/requests", "layout");
   }, "Заявките не бяха свързани.");
 }
@@ -235,6 +238,6 @@ export async function unmergeFeatureRequestAction(
       .update(featureRequests)
       .set({ mergedIntoId: null })
       .where(eq(featureRequests.id, requestId));
-    revalidatePath("/app/admin/requests");
+    revalidatePath("/app/admin/requests", "layout");
   }, "Заявката не беше разделена.");
 }

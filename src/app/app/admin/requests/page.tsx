@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { AdminTabs } from "@/components/admin/admin-tabs";
-import { AdminRequestPanel } from "@/components/feature-requests/admin-request-panel";
 import { RequestStatusTag } from "@/components/feature-requests/status-tag";
+import { FilterBar, SearchField } from "@/components/workspace/list-filters";
+import { FilterSelect } from "@/components/workspace/filter-select";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
 import { cn } from "@/lib/utils";
@@ -18,7 +21,6 @@ import {
   type FeatureRequestStatus,
 } from "@/modules/feature-requests/labels";
 import {
-  adminGetRequest,
   adminListRequests,
   adminStatusCounts,
   type AdminRequestFilters,
@@ -35,6 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
       : "Страницата не е намерена",
   };
 }
+
+const listPath = "/app/admin/requests";
 
 function shortDate(iso: string) {
   const [year, month, day] = iso.slice(0, 10).split("-");
@@ -67,29 +71,29 @@ export default async function AdminRequestsPage({
       : "all",
     q: text("q").trim().slice(0, 100),
   };
-  const selectedId = z.uuid().safeParse(text("id")).success ? text("id") : null;
-  const [rows, stats, selected] = await Promise.all([
-    adminListRequests(filters),
-    adminStatusCounts(),
-    selectedId ? adminGetRequest(selectedId) : null,
-  ]);
-
   const query = (
-    change: Partial<Record<"status" | "module" | "q" | "id", string | null>>,
+    path: string,
+    change: Partial<Record<"status" | "module" | "q", string | null>> = {},
   ) => {
     const next = new URLSearchParams();
     const merged = {
       status: filters.status === "all" ? null : filters.status,
       module: filters.module === "all" ? null : filters.module,
       q: filters.q || null,
-      id: selectedId,
       ...change,
     };
     for (const [key, value] of Object.entries(merged))
       if (value) next.set(key, value);
     const string = next.toString();
-    return string ? `/app/admin/requests?${string}` : "/app/admin/requests";
+    return string ? `${path}?${string}` : path;
   };
+  // Emails sent before every request had its own page link to ?id=.
+  const requestId = z.uuid().safeParse(text("id"));
+  if (requestId.success) redirect(query(`${listPath}/${requestId.data}`));
+  const [rows, stats] = await Promise.all([
+    adminListRequests(filters),
+    adminStatusCounts(),
+  ]);
 
   const kpis: { label: string; value: number; className?: string }[] = [
     {
@@ -139,9 +143,8 @@ export default async function AdminRequestsPage({
           {(["all", ...featureRequestStatuses] as const).map((status) => (
             <Link
               key={status}
-              href={query({
+              href={query(listPath, {
                 status: status === "all" ? null : status,
-                id: null,
               })}
               aria-current={filters.status === status ? "page" : undefined}
               scroll={false}
@@ -154,116 +157,93 @@ export default async function AdminRequestsPage({
             </Link>
           ))}
         </nav>
-        <form action="/app/admin/requests" className="flex flex-wrap gap-2">
+        <FilterBar key={filters.status}>
           {filters.status !== "all" ? (
             <input type="hidden" name="status" value={filters.status} />
           ) : null}
-          <input
-            name="q"
-            defaultValue={filters.q}
+          <SearchField
+            query={filters.q}
             placeholder="Търси по текст или фирма"
-            className="h-9 min-w-0 flex-1 border border-ink bg-card px-3 text-sm"
           />
-          <select
-            name="module"
-            defaultValue={filters.module}
-            className="h-9 border border-ink bg-card px-2 text-sm"
-          >
-            <option value="all">Модул: всички</option>
-            {featureRequestModules.map((module) => (
-              <option key={module} value={module}>
-                {moduleLabels[module]}
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="h-9 border border-ink px-3 text-sm font-medium hover:bg-ink hover:text-paper"
-          >
-            Търси
-          </button>
-        </form>
+          <Field className="w-36 min-w-0 shrink-0 max-sm:gap-0 sm:w-48">
+            <FieldLabel className="max-sm:sr-only">Модул</FieldLabel>
+            <FilterSelect
+              name="module"
+              label="Модул"
+              value={filters.module}
+              options={[
+                { value: "all", label: "Всички модули" },
+                ...featureRequestModules.map((module) => ({
+                  value: module,
+                  label: moduleLabels[module],
+                })),
+              ]}
+              className="max-sm:h-11"
+            />
+          </Field>
+        </FilterBar>
       </div>
 
-      <div
-        className={cn(
-          "grid gap-6",
-          selected && "xl:grid-cols-[minmax(0,1fr)_26rem]",
+      <div className="@container min-w-0">
+        {rows.length === 0 ? (
+          <p className="border border-dashed border-ink py-10 text-center text-sm text-muted-foreground">
+            Няма заявки с тези филтри.
+          </p>
+        ) : (
+          <ul className="border-t border-ink">
+            {rows.map((row) => {
+              const left =
+                row.dueOn &&
+                (row.status === "planned" || row.status === "in_progress")
+                  ? daysUntil(row.dueOn)
+                  : null;
+              return (
+                <li key={row.id} className="border-b border-hairline">
+                  <Link
+                    href={query(`${listPath}/${row.id}`)}
+                    className="grid gap-1.5 px-3 py-3 hover:bg-muted/50 @3xl:grid-cols-[minmax(0,1fr)_9rem_8rem_3.5rem_9rem_7rem] @3xl:items-start @3xl:gap-3"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{row.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {requestCode(row.number)} · {shortDate(row.createdAt)}
+                        {row.mergedIntoId ? " · свързана" : ""}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 @3xl:contents">
+                      <span className="text-sm">{row.organizationName}</span>
+                      <span className="text-sm text-muted-foreground @3xl:text-foreground">
+                        {moduleLabels[row.module]}
+                      </span>
+                      <span
+                        className="font-mono text-sm max-@3xl:hidden"
+                        title="Фирми, които искат това"
+                      >
+                        {row.mergedIntoId ? "—" : row.companies}
+                      </span>
+                      <span>
+                        <RequestStatusTag status={row.status} />
+                      </span>
+                      <span
+                        className={cn(
+                          "font-mono text-xs",
+                          left !== null && left <= 7 && "text-warn",
+                          left !== null && left < 0 && "text-late",
+                        )}
+                      >
+                        {row.status === "released"
+                          ? "пусната"
+                          : row.dueOn && left !== null
+                            ? `${shortDate(row.dueOn)} · ${left < 0 ? `${-left} дни закъснение` : `${left} дни`}`
+                            : "—"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
-      >
-        <div className="@container min-w-0">
-          {rows.length === 0 ? (
-            <p className="border border-dashed border-ink py-10 text-center text-sm text-muted-foreground">
-              Няма заявки с тези филтри.
-            </p>
-          ) : (
-            <ul className="border-t border-ink">
-              {rows.map((row) => {
-                const left =
-                  row.dueOn &&
-                  (row.status === "planned" || row.status === "in_progress")
-                    ? daysUntil(row.dueOn)
-                    : null;
-                return (
-                  <li key={row.id} className="border-b border-hairline">
-                    <Link
-                      href={query({ id: row.id })}
-                      scroll={false}
-                      className={cn(
-                        "grid gap-1.5 px-3 py-3 hover:bg-muted/50 @3xl:grid-cols-[minmax(0,1fr)_9rem_8rem_3.5rem_9rem_7rem] @3xl:items-start @3xl:gap-3",
-                        row.id === selectedId &&
-                          "bg-blue-tint hover:bg-blue-tint",
-                      )}
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-semibold">{row.title}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {requestCode(row.number)} · {shortDate(row.createdAt)}
-                          {row.mergedIntoId ? " · свързана" : ""}
-                        </span>
-                      </span>
-                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 @3xl:contents">
-                        <span className="text-sm">{row.organizationName}</span>
-                        <span className="text-sm text-muted-foreground @3xl:text-foreground">
-                          {moduleLabels[row.module]}
-                        </span>
-                        <span
-                          className="font-mono text-sm max-@3xl:hidden"
-                          title="Фирми, които искат това"
-                        >
-                          {row.mergedIntoId ? "—" : row.companies}
-                        </span>
-                        <span>
-                          <RequestStatusTag status={row.status} />
-                        </span>
-                        <span
-                          className={cn(
-                            "font-mono text-xs",
-                            left !== null && left <= 7 && "text-warn",
-                            left !== null && left < 0 && "text-late",
-                          )}
-                        >
-                          {row.status === "released"
-                            ? "пусната"
-                            : row.dueOn && left !== null
-                              ? `${shortDate(row.dueOn)} · ${left < 0 ? `${-left} дни закъснение` : `${left} дни`}`
-                              : "—"}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-        {selected ? (
-          <AdminRequestPanel
-            key={`${selected.id}-${selected.status}`}
-            request={selected}
-            closeHref={query({ id: null })}
-          />
-        ) : null}
       </div>
     </PageShell>
   );

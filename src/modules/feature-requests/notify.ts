@@ -180,7 +180,7 @@ export function emailAdminsAboutRequest(input: {
   const admins = platformAdminEmails();
   if (!admins.length) return;
   after(async () => {
-    const url = `${getPublicEnvironment().NEXT_PUBLIC_APP_URL}/app/admin/requests?id=${input.requestId}`;
+    const url = `${getPublicEnvironment().NEXT_PUBLIC_APP_URL}/app/admin/requests/${input.requestId}`;
     const code = requestCode(input.number);
     for (const to of admins) {
       await sendEmail({
