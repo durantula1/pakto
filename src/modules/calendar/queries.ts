@@ -299,6 +299,25 @@ export async function reservedCases(
   return new Map(rows.map((row) => [row.projectId, row.reservedOn]));
 }
 
+/** The cases with a suspended proceeding, for the cases list. */
+export async function suspendedCases(
+  organizationId: string,
+  projectIds: string[],
+) {
+  if (!projectIds.length) return new Set<string>();
+  const rows = await getDatabase()
+    .selectDistinct({ projectId: caseProceedings.projectId })
+    .from(caseProceedings)
+    .where(
+      and(
+        eq(caseProceedings.organizationId, organizationId),
+        inArray(caseProceedings.projectId, projectIds),
+        eq(caseProceedings.status, "suspended"),
+      ),
+    );
+  return new Set(rows.map((row) => row.projectId));
+}
+
 /** The next scheduled hearing, deadline or meeting of each case, for the cases list. */
 export async function nextCaseEvents(
   context: TenantContext,
