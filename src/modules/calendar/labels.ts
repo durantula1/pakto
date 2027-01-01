@@ -24,6 +24,21 @@ export function eventKindLabel(kind: CalendarEventKind, legal: boolean) {
   return labels[kind];
 }
 
+/** Finished with a box in "Днес". A hearing or a meeting takes a note of what happened, so it has none. */
+export const checkableKinds: CalendarEventKind[] = ["deadline", "task"];
+
+/** What a lawyer may keep for themselves ("Лично"). */
+export const personalKinds: CalendarEventKind[] = ["meeting", "task", "other"];
+
+/** The calendar's colours without the outline, for the quiet rows of a law firm's "Днес". */
+export const eventKindSoftTone: Record<CalendarEventKind, string> = {
+  hearing: "bg-ink text-paper",
+  deadline: "bg-late-tint text-late-ink",
+  meeting: "bg-blue-tint text-blue",
+  task: "bg-muted text-ink",
+  other: "bg-muted text-muted-foreground",
+};
+
 /** Tag classes in the "Ясно" palette: a deadline is the one thing in red. */
 export const eventKindTone: Record<CalendarEventKind, string> = {
   hearing: "bg-ink text-paper border-ink",

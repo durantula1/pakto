@@ -21,6 +21,8 @@ export type FeeRow = {
   receivedMinor: number;
   dueOn: string;
   requested: boolean;
+  /** When the client was last asked to confirm it. */
+  requestedAt: Date | null;
   confirmedAt: Date | null;
   remindedAt: Date | null;
 };
@@ -74,6 +76,7 @@ export async function listFees(context: TenantContext): Promise<FeeRow[]> {
     receivedMinor: Math.round(Number(row.received) * 100),
     dueOn: row.dueOn,
     requested: Boolean(row.requestedAt),
+    requestedAt: row.requestedAt,
     confirmedAt: row.confirmedAt,
     remindedAt: row.remindedAt,
   }));

@@ -53,6 +53,7 @@ export type EventView = {
   status: CalendarEventStatus;
   outcomeNote: string | null;
   clientVisible: boolean;
+  personal: boolean;
   assigneeUserId: string | null;
   assigneeName: string | null;
   projectId: string | null;
@@ -252,7 +253,7 @@ export function EventItem({
               {[
                 event.proceedingLabel ?? (inCase ? null : event.projectName),
                 event.location,
-                event.assigneeName,
+                event.personal ? "Лично" : event.assigneeName,
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -299,6 +300,7 @@ function EventDetails({
     proceedingId: event.proceedingId,
     assigneeUserId: event.assigneeUserId,
     clientVisible: event.clientVisible,
+    personal: event.personal,
     reminders: [
       ...new Set(
         event.reminders
@@ -451,7 +453,11 @@ function EventDetails({
                 </>
               ) : null}
               <dt className="text-muted-foreground">За кого</dt>
-              <dd>{event.assigneeName ?? "Целия екип"}</dd>
+              <dd>
+                {event.personal
+                  ? "Лично, виждаш го само ти"
+                  : (event.assigneeName ?? "Целия екип")}
+              </dd>
               <dt className="text-muted-foreground">Напомняния</dt>
               <dd>
                 {event.reminders.length

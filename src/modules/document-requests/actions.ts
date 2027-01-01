@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import "@/lib/zod-messages";
 
@@ -10,6 +10,8 @@ import { documentRequests, projects, timelineEvents } from "@/db/schema";
 import { attempt, type ActionResult } from "@/lib/action-result";
 import { requireProjectCapability } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
+import { sofiaToUtc } from "@/lib/sofia-time";
+import { sofiaTodayIso } from "@/lib/sofia-today";
 import { sendClientEmail } from "@/modules/notifications/client";
 
 const dayFormat = new Intl.DateTimeFormat("bg-BG", {
@@ -147,6 +149,101 @@ export async function createDocumentRequestAction(
     }
     revalidate(data.projectId, project.publicId);
   }, "Заявката не беше изпратена.");
+}
+
+/**
+ * "Напомни" in "Днес": one letter with every document of the case the client still owes, at most once a day.
+ */
+export async function remindDocumentsAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const projectId = z.uuid().parse(formData.get("projectId"));
+    const context = await requireTenantContext();
+    await requireProjectCapability(context, projectId, "manage");
+    const db = getDatabase();
+    const open = await db
+      .select({
+        id: documentRequests.id,
+        title: documentRequests.title,
+        dueOn: documentRequests.dueOn,
+        remindedAt: documentRequests.remindedAt,
+      })
+      .from(documentRequests)
+      .where(
+        and(
+          eq(documentRequests.projectId, projectId),
+          eq(documentRequests.organizationId, context.organizationId),
+          eq(documentRequests.status, "open"),
+        ),
+      )
+      .orderBy(asc(documentRequests.createdAt));
+    if (!open.length) throw new Error("Клиентът вече изпрати всичко.");
+    // Claimed before sending, so two taps never send two letters.
+    const claimed = await db
+      .update(documentRequests)
+      .set({ remindedAt: new Date() })
+      .where(
+        and(
+          inArray(
+            documentRequests.id,
+            open.map((item) => item.id),
+          ),
+          or(
+            isNull(documentRequests.remindedAt),
+            lt(documentRequests.remindedAt, sofiaToUtc(sofiaTodayIso())),
+          ),
+        ),
+      )
+      .returning({ id: documentRequests.id });
+    const ids = new Set(claimed.map((item) => item.id));
+    const waiting = open.filter((item) => ids.has(item.id));
+    if (!waiting.length)
+      throw new Error("Клиентът вече получи напомняне днес.");
+    const intro = (matter: string) =>
+      `${context.organizationName} Ви напомня, че очаква от Вас ${waiting.length === 1 ? "следния документ" : "следните документи"} по ${matter}. Можете да ги качите или снимате директно от портала.`;
+    const sent = await sendClientEmail(projectId, {
+      subject:
+        waiting.length === 1
+          ? `Напомняне за документ: ${waiting[0]!.title}`
+          : `Напомняне за ${waiting.length} документа`,
+      intro: intro("делото"),
+      outsideCourt: { intro: intro("казуса") },
+      facts: waiting.map(
+        (item) =>
+          [
+            "Документ",
+            `${item.title}${item.dueOn ? `, до ${showDay(item.dueOn)}` : ""}`,
+          ] as [string, string],
+      ),
+      cta: "Изпратете документите",
+      outro: "Ако вече сте ги изпратили, не е нужно да правите нищо повече.",
+    }).catch((cause) => {
+      console.error("[document-reminder]", cause);
+      return false;
+    });
+    if (!sent) {
+      // Nothing went out, so the next try must not be told to wait a day.
+      for (const item of waiting)
+        await db
+          .update(documentRequests)
+          .set({ remindedAt: item.remindedAt })
+          .where(eq(documentRequests.id, item.id));
+      throw new Error(
+        "Писмото не тръгна: клиентът няма имейл или активен линк.",
+      );
+    }
+    await db.insert(timelineEvents).values({
+      organizationId: context.organizationId,
+      projectId,
+      actorType: "staff",
+      actorId: context.userId,
+      eventType: "client_reminded",
+      visibility: "internal",
+      metadata: { title: waiting.map((item) => item.title).join(", ") },
+    });
+    revalidate(projectId);
+  }, "Напомнянето не беше изпратено.");
 }
 
 /** The document is what was asked for. */

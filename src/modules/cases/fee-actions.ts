@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import "@/lib/zod-messages";
@@ -17,6 +17,7 @@ import { requireProjectCapability } from "@/lib/authz/project-access";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { formatAmount } from "@/lib/money";
 import { getPortalSession } from "@/modules/change-portal/session";
+import { sofiaToUtc } from "@/lib/sofia-time";
 import { sofiaToday } from "@/modules/finance/queries";
 import { sendClientEmail } from "@/modules/notifications/client";
 import { notifyProjectStaff } from "@/modules/notifications/staff";
@@ -229,6 +230,99 @@ export async function requestFeeConfirmationAction(
     });
     refresh(projectId);
   }, "Хонорарът не беше изпратен.");
+}
+
+/**
+ * "Напомни" in "Днес": a second letter about the fees of the case the client was asked to confirm and has
+ * not, at most once a day. Fees not sent yet stay out of it.
+ */
+export async function remindFeeConfirmationAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const { projectId } = z
+      .object({ projectId: uuid })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    await requireProjectCapability(context, projectId, "payment");
+    const db = getDatabase();
+    const now = new Date();
+    const open = await db
+      .select({
+        id: paymentInstallments.id,
+        title: paymentInstallments.title,
+        amount: paymentInstallments.amount,
+        requestedAt: paymentInstallments.confirmationRequestedAt,
+      })
+      .from(paymentInstallments)
+      .where(
+        and(
+          eq(paymentInstallments.projectId, projectId),
+          eq(paymentInstallments.organizationId, context.organizationId),
+          isNull(paymentInstallments.offerId),
+          isNull(paymentInstallments.clientConfirmedAt),
+          sql`${paymentInstallments.confirmationRequestedAt} is not null`,
+        ),
+      );
+    if (!open.length) throw new Error("Клиентът вече е потвърдил.");
+    // Claimed before sending, so two taps never send two letters.
+    const claimed = await db
+      .update(paymentInstallments)
+      .set({ confirmationRequestedAt: now })
+      .where(
+        and(
+          inArray(
+            paymentInstallments.id,
+            open.map((item) => item.id),
+          ),
+          lt(
+            paymentInstallments.confirmationRequestedAt,
+            sofiaToUtc(sofiaToday()),
+          ),
+        ),
+      )
+      .returning({ id: paymentInstallments.id });
+    const ids = new Set(claimed.map((item) => item.id));
+    const fees = open.filter((item) => ids.has(item.id));
+    if (!fees.length) throw new Error("Клиентът вече получи писмо днес.");
+    const intro = (matter: string) =>
+      `${context.organizationName} Ви напомня, че очаква да потвърдите ${fees.length === 1 ? "хонорара" : "хонорарите"} по ${matter}.`;
+    const sent = await sendClientEmail(projectId, {
+      subject: "Напомняне: хонорар за потвърждение",
+      intro: intro("делото"),
+      facts: fees.map(
+        (item) =>
+          [item.title, `${formatAmount(item.amount)} €`] as [string, string],
+      ),
+      cta: "Прегледайте и потвърдете",
+      outsideCourt: { intro: intro("казуса") },
+    }).catch((cause) => {
+      console.error("[fee-reminder]", cause);
+      return false;
+    });
+    if (!sent) {
+      // Nothing went out, so the next try must not be told to wait a day.
+      for (const fee of fees)
+        await db
+          .update(paymentInstallments)
+          .set({ confirmationRequestedAt: fee.requestedAt })
+          .where(eq(paymentInstallments.id, fee.id));
+      throw new Error(
+        "Писмото не тръгна: клиентът няма имейл или активен линк.",
+      );
+    }
+    await db.insert(timelineEvents).values({
+      organizationId: context.organizationId,
+      projectId,
+      actorType: "staff",
+      actorId: context.userId,
+      eventType: "client_reminded",
+      visibility: "internal",
+      metadata: { title: fees.map((fee) => fee.title).join(", ") },
+    });
+    refresh(projectId);
+    revalidatePath("/app");
+  }, "Напомнянето не беше изпратено.");
 }
 
 /** The client confirms every fee the firm asked about. */

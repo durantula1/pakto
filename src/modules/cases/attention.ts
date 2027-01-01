@@ -30,6 +30,7 @@ import {
 import type { NewAct } from "@/components/cases/new-acts";
 import { seesAllProjects } from "@/lib/authz/project-access";
 import type { TenantContext } from "@/lib/authz/tenant-context";
+import { notOthersPersonal } from "@/modules/calendar/queries";
 import { suggestDeadline } from "@/modules/epep/acts";
 
 const MAX_EPEP_FAILURES = 6;
@@ -49,11 +50,20 @@ export type CaseAttention = {
   /** The client sent a requested document; the lawyer has not looked at it yet. */
   toReview: AttentionItem[];
   /** Requested documents the client has not sent; overdue ones first. */
-  waitingClient: (AttentionItem & { late: boolean })[];
+  waitingClient: (AttentionItem & {
+    projectId: string;
+    dueOn: string | null;
+    late: boolean;
+    remindedAt: Date | null;
+  })[];
   /** Filed claims whose case is not formed yet. */
   filings: AttentionItem[];
   /** Cases the court left for decision, the longest waiting first. */
-  awaitingDecision: (AttentionItem & { days: number })[];
+  awaitingDecision: (AttentionItem & {
+    days: number;
+    /** The last successful reading of ЕПЕП; null = not followed there. */
+    checkedAt: Date | null;
+  })[];
   /** Reminders of the last 7 days that could not be sent. */
   failedReminders: AttentionItem[];
 };
@@ -118,6 +128,7 @@ export async function getCaseAttention(
           title: documentRequests.title,
           status: documentRequests.status,
           dueOn: documentRequests.dueOn,
+          remindedAt: documentRequests.remindedAt,
         })
         .from(documentRequests)
         .innerJoin(projects, eq(projects.id, documentRequests.projectId))
@@ -169,6 +180,7 @@ export async function getCaseAttention(
             eq(calendarReminders.outcome, "failed"),
             gte(calendarReminders.sendAt, sql`now() - interval '7 days'`),
             or(isNull(calendarEvents.projectId), visible(projects.id)),
+            notOthersPersonal(context.userId),
           ),
         )
         .limit(10),
@@ -222,6 +234,8 @@ export async function getCaseAttention(
           projectName: projects.name,
           label: proceedingLabel,
           reservedOn: sql<string>`${caseProceedings.reservedOn}::text`,
+          courtId: caseProceedings.epepCourtId,
+          syncedAt: caseProceedings.epepSyncedAt,
         })
         .from(caseProceedings)
         .innerJoin(projects, eq(projects.id, caseProceedings.projectId))
@@ -262,8 +276,11 @@ export async function getCaseAttention(
       .map((row) => ({
         id: row.id,
         title: row.title,
-        detail: `${row.projectName}${row.dueOn ? ` · до ${row.dueOn.split("-").reverse().join(".")}` : ""}`,
+        detail: row.projectName,
         href: caseHref(row.projectId, "files"),
+        projectId: row.projectId,
+        dueOn: row.dueOn,
+        remindedAt: row.remindedAt,
         late: Boolean(row.dueOn && row.dueOn < today),
       }))
       .sort((a, b) => Number(b.late) - Number(a.late)),
@@ -281,6 +298,7 @@ export async function getCaseAttention(
       days: Math.round(
         (Date.parse(today) - Date.parse(row.reservedOn)) / 86_400_000,
       ),
+      checkedAt: row.courtId == null ? null : row.syncedAt,
     })),
     failedReminders: reminders.map((row) => ({
       id: row.id,

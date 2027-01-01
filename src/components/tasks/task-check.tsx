@@ -44,17 +44,42 @@ export function TaskCheck({
   }
 
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={done}
-      aria-label={done ? `Върни „${task.title}“` : `Готово: ${task.title}`}
+    <CheckBoxButton
+      done={done}
+      title={task.title}
       disabled={!task.canEdit || pending}
       onClick={() =>
         done
           ? move("todo")
           : move("done", task.status === "done" ? "todo" : task.status)
       }
+      className={className}
+    />
+  );
+}
+
+/** The box itself, for anything finished with one tap. */
+export function CheckBoxButton({
+  done,
+  title,
+  disabled,
+  onClick,
+  className,
+}: {
+  done: boolean;
+  title: string;
+  disabled: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={done}
+      aria-label={done ? `Върни „${title}“` : `Готово: ${title}`}
+      disabled={disabled}
+      onClick={onClick}
       className={cn(
         "group/check grid size-12 shrink-0 place-items-center focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
         className,
