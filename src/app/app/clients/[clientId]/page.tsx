@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Building2, Mail, Phone } from "lucide-react";
+import { Building2, Mail, Phone, User } from "lucide-react";
 import { registryStatusLabels } from "@/modules/registry/labels";
 import { companyStates } from "@/modules/registry/watch";
 
@@ -16,6 +16,8 @@ import { EmptyState, PageShell } from "@/components/workspace/page/page-shell";
 import { can } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { managesClients, seesClients } from "@/modules/clients/access";
+import { ClientStatusBadge } from "@/components/clients/client-status-badge";
+import { clientKind, clientKindLabels } from "@/modules/clients/kind";
 import { ClientActions } from "@/components/clients/client-actions";
 import { CaseStatusBadge } from "@/components/cases/case-status-badge";
 import { reservedCases, suspendedCases } from "@/modules/calendar/queries";
@@ -178,13 +180,27 @@ export default async function ClientPage({
         backLabel="Клиенти"
         title={client.name}
         status={
-          client.archivedAt ? <Badge variant="secondary">В архива</Badge> : null
+          legal ? (
+            <ClientStatusBadge archived={Boolean(client.archivedAt)} />
+          ) : client.archivedAt ? (
+            <Badge variant="secondary">В архива</Badge>
+          ) : null
         }
         metadata={
           <>
+            {legal ? (
+              <span className="inline-flex items-center gap-1.5">
+                {clientKind(client) === "company" ? (
+                  <Building2 className="size-3.5" />
+                ) : (
+                  <User className="size-3.5" />
+                )}
+                {clientKindLabels[clientKind(client)]}
+              </span>
+            ) : null}
             {legal && client.eik ? (
               <span className="inline-flex items-center gap-1.5">
-                <Building2 className="size-3.5" /> ЕИК {client.eik}
+                ЕИК {client.eik}
                 {company && company.status !== "active" ? (
                   <span className="border border-late px-1.5 font-mono text-3xs text-late uppercase">
                     {registryStatusLabels[company.status]}

@@ -17,6 +17,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ConflictNotice } from "@/components/cases/conflict-notice";
+import { ClientKindField } from "@/components/clients/client-kind-field";
 import { EikField } from "@/components/registry/eik-field";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import { useVertical } from "@/components/workspace/terms-provider";
@@ -85,6 +86,9 @@ export function NewClientDialog({
               eikField="eik"
               className="empty:hidden sm:col-span-2"
             />
+          ) : null}
+          {legal ? (
+            <ClientKindField id="new-client-kind" className="sm:col-span-2" />
           ) : null}
           <Field>
             <FieldLabel htmlFor="new-client-phone">Телефон</FieldLabel>

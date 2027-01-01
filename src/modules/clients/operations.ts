@@ -30,6 +30,7 @@ export async function createClient(
     address?: string | null;
     notes?: string | null;
     eik?: string | null;
+    kind?: "person" | "company" | null;
   },
 ) {
   const [client] = await tx
@@ -44,6 +45,7 @@ export async function createClient(
       address: input.address ?? null,
       notes: input.notes ?? null,
       eik: input.eik ?? null,
+      kind: input.kind ?? null,
     })
     .returning({ id: clients.id });
   if (!client) throw new Error("Клиентът не беше създаден.");
