@@ -1450,6 +1450,7 @@ html:not([data-auth="in"]) .ys .nav .menu nav a {
 .ys .pr .sh { padding-bottom: 2rem; }
 .ys .pr-beta { display: grid; grid-template-columns: 5rem 1fr; gap: 1rem; align-items: baseline; background: var(--blue); color: #fff; padding: 1.1rem 1.4rem; margin-bottom: 2rem; }
 .ys .pr-beta p { font-size: 1.05rem; }
+.ys .pr-rule { max-width: 44rem; margin-bottom: 1.5rem; font-size: 1.05rem; }
 .ys .pr-toggle { display: inline-flex; border: 1px solid var(--ink); margin-bottom: 2rem; }
 .ys .pr-toggle button { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.8rem 1.1rem; display: flex; gap: 0.6rem; align-items: center; }
 .ys .pr-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
