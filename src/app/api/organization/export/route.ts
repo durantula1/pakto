@@ -87,6 +87,7 @@ export async function GET() {
         phone: clients.phone,
         address: clients.address,
         notes: clients.notes,
+        kind: clients.kind,
         mergedIntoId: clients.mergedIntoId,
         archivedAt: clients.archivedAt,
         createdAt: clients.createdAt,

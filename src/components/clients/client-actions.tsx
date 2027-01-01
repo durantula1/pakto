@@ -35,6 +35,7 @@ import {
   updateClientAction,
 } from "@/modules/clients/actions";
 import { useVertical } from "@/components/workspace/terms-provider";
+import { ClientKindField } from "@/components/clients/client-kind-field";
 import { EikField } from "@/components/registry/eik-field";
 
 type Client = {
@@ -45,6 +46,7 @@ type Client = {
   address: string | null;
   notes: string | null;
   eik?: string | null;
+  kind?: string | null;
   archivedAt: Date | null;
 };
 
@@ -247,6 +249,15 @@ export function ClientActions({
                 className="h-11"
               />
             </Field>
+            {legal ? (
+              <ClientKindField
+                id="client-kind"
+                name={client.name}
+                eik={client.eik}
+                kind={client.kind}
+                className="sm:col-span-2"
+              />
+            ) : null}
             <Field>
               <FieldLabel htmlFor="client-phone">Телефон</FieldLabel>
               <Input

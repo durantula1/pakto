@@ -11,6 +11,8 @@ import Link from "next/link";
 import { NewClientDialog } from "@/components/clients/new-client-dialog";
 import { managesClients, seesClients } from "@/modules/clients/access";
 import { listDuplicateClients } from "@/modules/clients/queries";
+import { ClientRegister, ClientRegisterSkeleton } from "./client-register";
+import { seesClientFees } from "@/modules/clients/register";
 import { ClientsTable, ClientsTableSkeleton } from "./clients-table";
 
 export const metadata: Metadata = { title: "Клиенти" };
@@ -25,9 +27,18 @@ export default async function ClientsPage({
   if (!seesClients(context)) notFound();
   const query =
     typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
-  const status = params.status === "archived" ? "archived" : "active";
+  const legal = context.features.vertical === "legal";
+  const status =
+    params.status === "archived" || (legal && params.status === "all")
+      ? params.status
+      : "active";
+  const sort = legal && params.sort === "name" ? "name" : "activity";
   const page = parsePage(params.page);
-  const searchState = { q: query, status };
+  const searchState = {
+    q: query,
+    status,
+    ...(sort === "name" ? { sort } : {}),
+  };
   const duplicates =
     context.role === "owner" ? (await listDuplicateClients(context)).length : 0;
   return (
@@ -59,21 +70,48 @@ export default async function ClientsPage({
         statusOptions={[
           { value: "active", label: "Активни" },
           { value: "archived", label: "В архива" },
+          ...(legal ? [{ value: "all", label: "Всички" }] : []),
         ]}
+        sort={
+          legal
+            ? {
+                value: sort,
+                options: [
+                  { value: "activity", label: "Последна активност" },
+                  { value: "name", label: "Име (А–Я)" },
+                ],
+              }
+            : undefined
+        }
         placeholder="Име, имейл или телефон"
       />
       <Suspense
         key={JSON.stringify({ ...searchState, page })}
         fallback={
-          <ClientsTableSkeleton legal={context.features.vertical === "legal"} />
+          legal ? (
+            <ClientRegisterSkeleton fees={seesClientFees(context)} />
+          ) : (
+            <ClientsTableSkeleton />
+          )
         }
       >
-        <ClientsTable
-          context={context}
-          filters={{ query, archived: status === "archived" }}
-          page={page}
-          searchState={searchState}
-        />
+        {legal ? (
+          <ClientRegister
+            context={context}
+            query={query}
+            status={status}
+            sort={sort}
+            page={page}
+            searchState={searchState}
+          />
+        ) : (
+          <ClientsTable
+            context={context}
+            filters={{ query, archived: status === "archived" }}
+            page={page}
+            searchState={searchState}
+          />
+        )}
       </Suspense>
     </PageShell>
   );
