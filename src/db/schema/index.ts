@@ -2373,6 +2373,8 @@ export const calendarEvents = appSchema.table(
     createdBy: uuid("created_by").notNull(),
     /** Shown in the client portal and allowed in client reminders. */
     clientVisible: boolean("client_visible").notNull().default(false),
+    /** Private matter of the assignee: nobody else in the firm sees it, and it has no case. */
+    personal: boolean("personal").notNull().default(false),
     status: text("status")
       .$type<CalendarEventStatus>()
       .notNull()

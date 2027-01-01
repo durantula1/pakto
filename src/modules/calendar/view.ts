@@ -45,6 +45,7 @@ export function toEventView(event: CalendarEvent): EventView {
     status: event.status,
     outcomeNote: event.outcomeNote,
     clientVisible: event.clientVisible,
+    personal: event.personal,
     assigneeUserId: event.assigneeUserId,
     assigneeName: event.assigneeName,
     projectId: event.projectId,

@@ -50,9 +50,13 @@ export async function PageHeader({
         <div className="min-w-0">
           <h1
             className={cn(
-              "text-3xl leading-[0.95] font-black tracking-[-0.05em]",
-              // Lawyers asked for a quieter page: the title keeps its phone size on a computer.
-              context?.features.vertical !== "legal" && "sm:text-5xl",
+              "leading-[0.95] font-black tracking-[-0.05em]",
+              // Lawyers asked for a quieter page: the title keeps its phone size on a computer, and "Днес" a smaller one.
+              context?.features.vertical !== "legal"
+                ? "text-3xl sm:text-5xl"
+                : page === "dashboard"
+                  ? "text-2xl"
+                  : "text-3xl",
             )}
           >
             {copy.title}

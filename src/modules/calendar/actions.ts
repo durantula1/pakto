@@ -24,7 +24,11 @@ import {
 import { createPortalToken } from "@/lib/crypto/portal-token";
 import { appUrl } from "@/lib/env/public";
 import { addDays, sofiaParts, sofiaToUtc } from "@/lib/sofia-time";
-import { reminderChoices } from "@/modules/calendar/labels";
+import {
+  checkableKinds,
+  personalKinds,
+  reminderChoices,
+} from "@/modules/calendar/labels";
 import {
   maxOccurrences,
   occurrenceDates,
@@ -73,6 +77,7 @@ const eventSchema = z.object({
   assignee: z.union([z.literal(""), z.uuid()]).optional(),
   clientVisible: z.literal("on").optional(),
   remindClient: z.literal("on").optional(),
+  personal: z.literal("on").optional(),
   // A repeating meeting: how often and the last day; `scope` is for editing a series.
   repeat: z.enum(["none", "days", "weeks", "months"]).optional(),
   interval: z.coerce.number().int().min(1).max(30).optional(),
@@ -200,6 +205,12 @@ export async function saveEventAction(
     await checkProject(context, projectId, proceedingId);
     const { startsAt } = eventTimes(data);
     const clientVisible = Boolean(projectId && data.clientVisible);
+    const personal = Boolean(
+      data.personal &&
+      !projectId &&
+      context.features.vertical === "legal" &&
+      personalKinds.includes(data.kind),
+    );
     const values = {
       title: data.title,
       kind: data.kind,
@@ -207,8 +218,9 @@ export async function saveEventAction(
       notes: data.notes,
       projectId,
       proceedingId,
-      assigneeUserId: data.assignee || null,
+      assigneeUserId: personal ? context.userId : data.assignee || null,
       clientVisible,
+      personal,
       updatedAt: new Date(),
     };
     const db = getDatabase();
@@ -431,6 +443,35 @@ export async function completeEventAction(
   }, "Не беше запазено.");
 }
 
+/** The box in "Днес": a task or a deadline is finished with one tap, and "Върни" brings it back. */
+export async function checkEventAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const { eventId, done } = z
+      .object({ eventId: z.uuid(), done: z.enum(["true", "false"]) })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    requireModule(context, "calendar");
+    const event = await getEvent(context, eventId);
+    if (!event || !checkableKinds.includes(event.kind))
+      throw new Error("Събитието не е намерено.");
+    const finish = done === "true";
+    await getDatabase()
+      .update(calendarEvents)
+      .set({ status: finish ? "done" : "scheduled", updatedAt: new Date() })
+      .where(
+        and(
+          eq(calendarEvents.id, event.id),
+          eq(calendarEvents.organizationId, context.organizationId),
+          // A cancelled or postponed event is never touched from here.
+          eq(calendarEvents.status, finish ? "scheduled" : "done"),
+        ),
+      );
+    revalidateCalendar(event.projectId);
+  }, "Не беше запазено.");
+}
+
 /**
  * "Отложено за …": closes this hearing as postponed and creates the next one with the same case,
  * place, people and reminders. A client who sees the case gets one email about the new date.
@@ -484,6 +525,7 @@ export async function postponeEventAction(
           assigneeUserId: event.assigneeUserId,
           createdBy: context.userId,
           clientVisible: event.clientVisible,
+          personal: event.personal,
         })
         .returning({ id: calendarEvents.id });
       await heardAgain(tx, context.organizationId, {

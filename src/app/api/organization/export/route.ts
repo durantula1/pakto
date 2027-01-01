@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { getDatabase } from "@/db";
@@ -32,6 +32,7 @@ import {
   projectDocuments,
 } from "@/db/schema";
 import { getOptionalTenantContext } from "@/lib/authz/tenant-context";
+import { notOthersPersonal } from "@/modules/calendar/queries";
 
 export const runtime = "nodejs";
 
@@ -226,7 +227,12 @@ export async function GET() {
         clientVisible: calendarEvents.clientVisible,
       })
       .from(calendarEvents)
-      .where(eq(calendarEvents.organizationId, organizationId))
+      .where(
+        and(
+          eq(calendarEvents.organizationId, organizationId),
+          notOthersPersonal(context.userId),
+        ),
+      )
       .orderBy(asc(calendarEvents.startsAt)),
     db
       .select({

@@ -45,6 +45,7 @@ export type CalendarEvent = {
   status: CalendarEventStatus;
   outcomeNote: string | null;
   clientVisible: boolean;
+  personal: boolean;
   assigneeUserId: string | null;
   assigneeName: string | null;
   projectId: string | null;
@@ -61,14 +62,26 @@ export type CalendarEvent = {
   }[];
 };
 
-/** Events without a case are the team's; events of a case follow the case's access. */
+/** A personal event is seen only by the person it is for. */
+export function notOthersPersonal(userId: string) {
+  return or(
+    eq(calendarEvents.personal, false),
+    eq(calendarEvents.assigneeUserId, userId),
+  );
+}
+
+/** Events without a case are the team's, unless personal; events of a case follow the case's access. */
 export function visibleEventsCondition(
   context: TenantContext,
 ): SQL | undefined {
-  if (seesAllProjects(context)) return undefined;
-  return or(
-    isNull(calendarEvents.projectId),
-    sql`exists (select 1 from ${projectMembers} pm where pm.project_id = ${calendarEvents.projectId} and pm.user_id = ${context.userId})`,
+  return and(
+    notOthersPersonal(context.userId),
+    seesAllProjects(context)
+      ? undefined
+      : or(
+          isNull(calendarEvents.projectId),
+          sql`exists (select 1 from ${projectMembers} pm where pm.project_id = ${calendarEvents.projectId} and pm.user_id = ${context.userId})`,
+        ),
   );
 }
 
@@ -84,6 +97,7 @@ const eventColumns = {
   status: calendarEvents.status,
   outcomeNote: calendarEvents.outcomeNote,
   clientVisible: calendarEvents.clientVisible,
+  personal: calendarEvents.personal,
   assigneeUserId: calendarEvents.assigneeUserId,
   assigneeName: profiles.displayName,
   projectId: calendarEvents.projectId,
@@ -151,7 +165,8 @@ export async function listEvents(
   range: { from: Date; to: Date },
   filters: {
     mine?: boolean;
-    kind?: CalendarEventKind;
+    kind?: CalendarEventKind | CalendarEventKind[];
+    status?: CalendarEventStatus;
     projectId?: string;
   } = {},
 ) {
@@ -168,7 +183,10 @@ export async function listEvents(
               isNull(calendarEvents.assigneeUserId),
             )
           : undefined,
-        filters.kind ? eq(calendarEvents.kind, filters.kind) : undefined,
+        filters.kind
+          ? inArray(calendarEvents.kind, [filters.kind].flat())
+          : undefined,
+        filters.status ? eq(calendarEvents.status, filters.status) : undefined,
         filters.projectId
           ? eq(calendarEvents.projectId, filters.projectId)
           : undefined,

@@ -38,7 +38,7 @@
 ## Приложение /app (персонал)
 
 - Оформление/навигация: `src/app/app/layout.tsx`, `src/components/workspace/` (shell, data-table, филтри, команден панел, `user-menu.tsx`, `mobile-more-menu.tsx` „Още“ на телефон, `src/components/workspace/keyboard-viewport.tsx` клавиатурата на телефон: панели, диалози и полето на фокус, `detail-tabs.tsx` раздели на проект/дело, `src/components/workspace/row-summary.tsx` ред в списък на телефон)
-- Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` за адвокати), `src/components/dashboard/today-list.tsx`, `src/modules/dashboard/queries.ts`, `src/modules/dashboard/today.ts` (какво чака екипа)
+- Начален екран: `src/app/app/(overview)/` (`dashboard-content.tsx`; `legal-dashboard.tsx` за адвокати), `src/components/dashboard/today-list.tsx`, `src/modules/dashboard/queries.ts`, `src/modules/dashboard/today.ts` (какво чака екипа); „Напомни“ до клиента в „Днес“ на адвокатите `src/components/dashboard/remind-client.tsx`
 - Проекти: `src/app/app/projects/` (списък, `new`, `import`, `[projectId]`), `src/modules/projects/`, `src/components/projects/`
 - Оферти и промени: `src/app/app/offers/` (`new`, `changes/new`, `[changeOrderId]`, `edit`), `src/modules/change-orders/` (pricing, revision-diff, reminders), `src/components/change-orders/`; PDF в `src/modules/pdf/` и `src/app/api/changes/[changeOrderId]/pdf`
 - Снимки от работата (фирми): `src/components/documents/work-photos.tsx`, `photo-grid.tsx`; файлове в папка `PHOTO_FOLDER` (`src/modules/documents/config.ts`), в портала и в дневното писмо
@@ -82,7 +82,7 @@
 - Документи и шаблони: `src/modules/documents/` (`templates.ts`, `zip.ts`), `src/components/documents/`, `src/components/cases/case-file.tsx`
 - Заявки за документи от клиента: `src/modules/document-requests/`, `src/components/cases/document-requests.tsx`
 - Хонорари: `src/app/app/fees/page.tsx`, `src/modules/cases/fee-actions.ts`, `fee-queries.ts`, `src/components/cases/case-fees.tsx`; потвърждение от клиента `src/components/portal/fee-confirmation.tsx`
-- Календар: `src/app/app/calendar/`, `src/modules/calendar/` (`ics.ts`, `reminders.ts`, `recurrence.ts` — повтарящи се срещи: всяко повторение е отделен ред с общ `series_id`), `src/components/calendar/`, фийд `src/app/api/calendar/[token]/route.ts`
+- Календар: `src/app/app/calendar/`, `src/modules/calendar/` (`ics.ts`, `reminders.ts`, `recurrence.ts` — повтарящи се срещи: всяко повторение е отделен ред с общ `series_id`; `personal` = лично, вижда го само човекът, `notOthersPersonal` в `queries.ts`; отмятане от „Днес“ `checkEventAction`), `src/components/calendar/`, фийд `src/app/api/calendar/[token]/route.ts`
 - Общи правила и етикети: `src/lib/legal.ts`
 
 ## Админ на платформата

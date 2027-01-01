@@ -20,6 +20,7 @@ import {
 import {
   eventKindLabel,
   eventKinds,
+  personalKinds,
   reminderChoices,
 } from "@/modules/calendar/labels";
 
@@ -44,6 +45,7 @@ export type EventFormValues = {
   proceedingId?: string | null;
   assigneeUserId?: string | null;
   clientVisible?: boolean;
+  personal?: boolean;
   reminders?: number[];
   remindClient?: boolean;
   seriesId?: string | null;
@@ -67,7 +69,10 @@ export function EventForm({
   const [clientVisible, setClientVisible] = useState(
     values.clientVisible ?? false,
   );
+  const [personal, setPersonal] = useState(values.personal ?? false);
   const [repeat, setRepeat] = useState("none");
+  // Only for the lawyer: no case, so nothing of a client's can be hidden from the team.
+  const canBePersonal = legal && !projectId && personalKinds.includes(kind);
   const proceedings = options.proceedings.filter(
     (item) => item.projectId === projectId,
   );
@@ -307,25 +312,45 @@ export function EventForm({
           />
         </Field>
       ) : null}
-      <Field>
-        <FieldLabel htmlFor="event-assignee">За кого</FieldLabel>
-        <OptionalSelect
-          id="event-assignee"
-          name="assignee"
-          label="За кого"
-          defaultValue={
-            values.id ? (values.assigneeUserId ?? "") : options.currentUserId
-          }
-          empty="Целия екип"
-          options={options.team.map((person) => ({
-            value: person.userId,
-            label:
-              person.userId === options.currentUserId
-                ? `${person.name} (ти)`
-                : person.name,
-          }))}
-        />
-      </Field>
+      {canBePersonal ? (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="personal"
+            checked={personal}
+            onChange={(event) => setPersonal(event.target.checked)}
+            className="mt-0.5 size-4 accent-primary"
+          />
+          <span>
+            <b className="font-medium">Лично</b>
+            <br />
+            <span className="text-muted-foreground">
+              Виждаш го само ти. Колегите ти не го виждат.
+            </span>
+          </span>
+        </label>
+      ) : null}
+      {canBePersonal && personal ? null : (
+        <Field>
+          <FieldLabel htmlFor="event-assignee">За кого</FieldLabel>
+          <OptionalSelect
+            id="event-assignee"
+            name="assignee"
+            label="За кого"
+            defaultValue={
+              values.id ? (values.assigneeUserId ?? "") : options.currentUserId
+            }
+            empty="Целия екип"
+            options={options.team.map((person) => ({
+              value: person.userId,
+              label:
+                person.userId === options.currentUserId
+                  ? `${person.name} (ти)`
+                  : person.name,
+            }))}
+          />
+        </Field>
+      )}
       <fieldset className="grid gap-2">
         <legend className="mb-1.5 text-sm font-medium">
           Напомняне по имейл

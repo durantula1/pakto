@@ -36,6 +36,7 @@ import { formatCents } from "@/modules/projects/state";
 import { isForToday, isOverdue } from "@/modules/tasks/labels";
 import { listTasks } from "@/modules/tasks/queries";
 import { listStages } from "@/modules/work/queries";
+import { cn } from "@/lib/utils";
 
 const listLimit = 50;
 const days = (count: number) => `${count} ${count === 1 ? "ден" : "дни"}`;
@@ -357,12 +358,23 @@ function FirstSteps({ context }: { context: TenantContext }) {
 }
 
 /** The same sections with grey rows; `titles` differ for a law firm. */
-export function TodaySkeleton({ titles }: { titles: string[] }) {
+export function TodaySkeleton({
+  titles,
+  quiet = false,
+}: {
+  titles: string[];
+  quiet?: boolean;
+}) {
   return (
     <div className={columnsClassName}>
       {titles.map((title) => (
         <section key={title} className="min-w-0">
-          <h2 className="border-b border-ink pb-2 text-lg font-bold tracking-tight">
+          <h2
+            className={cn(
+              "border-b pb-2 font-bold tracking-tight",
+              quiet ? "text-base" : "border-ink text-lg",
+            )}
+          >
             {title}
           </h2>
           {[0, 1, 2].map((row) => (
