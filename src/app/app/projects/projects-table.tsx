@@ -15,8 +15,13 @@ import { EmptyState } from "@/components/workspace/page/page-shell";
 import { can } from "@/lib/authz/permissions";
 import type { TenantContext } from "@/lib/authz/tenant-context";
 import { lastPage, PAGE_SIZE, pageHref, pageOffset } from "@/lib/pagination";
+import { proceedingStatusLabels } from "@/modules/cases/labels";
 import { seesClients } from "@/modules/clients/access";
-import { nextCaseEvents, reservedCases } from "@/modules/calendar/queries";
+import {
+  nextCaseEvents,
+  reservedCases,
+  suspendedCases,
+} from "@/modules/calendar/queries";
 import { countProjects, listProjects } from "@/modules/projects/queries";
 import {
   projectStatusBadgeVariants,
@@ -53,7 +58,14 @@ const columns: DataTableColumn[] = [
 
 type Project = Awaited<ReturnType<typeof listProjects>>[number];
 
-function statusBadge(status: string, legal: boolean) {
+/** A suspended case says so instead of "active". */
+function statusBadge(status: string, legal: boolean, suspended = false) {
+  if (suspended && status === "active")
+    return (
+      <Badge key="status" variant="warning-soft">
+        {proceedingStatusLabels.suspended}
+      </Badge>
+    );
   return (
     <Badge
       key="status"
@@ -96,10 +108,12 @@ function CaseSummary({
   project,
   next,
   reservedOn,
+  suspended,
 }: {
   project: Project;
   next?: { startsAt: Date; title: string };
   reservedOn?: string;
+  suspended: boolean;
 }) {
   return (
     <RowSummary
@@ -109,13 +123,13 @@ function CaseSummary({
         next?.title ?? project.clientName ?? project.contactName ?? "Без клиент"
       }
       state={
-        project.status === "active"
+        project.status === "active" && !suspended
           ? next
             ? null
             : reservedOn
               ? `чака решение от ${reservedOn.split("-").reverse().join(".")}`
               : "нищо насрочено"
-          : statusBadge(project.status, true)
+          : statusBadge(project.status, true, suspended)
       }
     />
   );
@@ -214,6 +228,12 @@ export async function ProjectsTable({
         projects.map((project) => project.id),
       )
     : new Map<string, string>();
+  const suspended = legal
+    ? await suspendedCases(
+        context.organizationId,
+        projects.map((project) => project.id),
+      )
+    : new Set<string>();
   return (
     <>
       <DataTable
@@ -227,6 +247,7 @@ export async function ProjectsTable({
               project={project}
               next={next.get(project.id)}
               reservedOn={reserved.get(project.id)}
+              suspended={suspended.has(project.id)}
             />
           ) : (
             <RowSummary
@@ -261,7 +282,7 @@ export async function ProjectsTable({
             ) : (
               (project.contactName ?? "Без клиент")
             ),
-            statusBadge(project.status, legal),
+            statusBadge(project.status, legal, suspended.has(project.id)),
             legal
               ? (() => {
                   const event = next.get(project.id);
