@@ -20,6 +20,11 @@ export async function attempt(run: () => Promise<unknown>, fallback: string): Pr
     unstable_rethrow(cause);
     // A form-validation failure shows the first rule's own message, not zod's JSON dump.
     if (cause instanceof z.ZodError) return { error: cause.issues[0]?.message ?? fallback };
+    // A failed database query carries the SQL and its values: log it and show the plain sentence.
+    if (cause instanceof Error && cause.message.startsWith("Failed query")) {
+      console.error("[action]", cause);
+      return { error: fallback };
+    }
     return { error: cause instanceof Error ? cause.message : fallback };
   }
 }

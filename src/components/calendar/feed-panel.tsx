@@ -12,6 +12,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { createFeedAction, revokeFeedAction } from "@/modules/calendar/actions";
 
 type Target = "google" | "apple" | "outlook";
@@ -154,12 +155,19 @@ export function FeedPanel({ active }: { active: boolean }) {
           ) : null}
 
           {active && !state.url ? (
-            <ActionForm
+            <ConfirmDialog
+              trigger={
+                <Button type="button" variant="outline">
+                  Изключи календара
+                </Button>
+              }
+              title="Да изключа ли календара?"
+              description="Телефонът ти спира да получава събитията от Pakto."
+              confirmLabel="Изключи"
               action={revokeFeedAction}
+              fields={{}}
               success="Календарът е изключен"
-            >
-              <ActionSubmit variant="outline">Изключи календара</ActionSubmit>
-            </ActionForm>
+            />
           ) : null}
         </div>
       </SheetContent>

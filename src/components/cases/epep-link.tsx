@@ -13,6 +13,7 @@ import {
   type EpepFound,
 } from "@/components/cases/epep-finder";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import {
@@ -232,15 +233,23 @@ export function EpepLink({
             >
               Има номер на дело
             </Button>
-            <ActionForm
+            <ConfirmDialog
+              trigger={
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-8 px-2 text-sm"
+                >
+                  Спри следенето
+                </Button>
+              }
+              title="Да спра ли следенето?"
+              description={`Повече няма да проверяваме в ЕПЕП за вх. № ${epep.filing.number}.`}
+              confirmLabel="Спри следенето"
               action={cancelEpepFilingAction}
+              fields={{ proceedingId }}
               success="Следенето е спряно"
-            >
-              <input type="hidden" name="proceedingId" value={proceedingId} />
-              <ActionSubmit variant="outline" className="h-8 px-2 text-sm">
-                Спри следенето
-              </ActionSubmit>
-            </ActionForm>
+            />
           </div>
         ) : null}
       </div>

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { ConflictNotice } from "@/components/cases/conflict-notice";
 import { EikField } from "@/components/registry/eik-field";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import type { CasePartyRole, RegistryStatus } from "@/db/schema";
 import {
   deleteCasePartyAction,
@@ -299,17 +300,24 @@ function PartyForm({
         </div>
       </ActionForm>
       {party ? (
-        <ActionForm
+        <ConfirmDialog
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-self-start text-late"
+            >
+              Махни страната
+            </Button>
+          }
+          title="Да махна ли страната?"
+          description={`„${party.name}“ ще изчезне от страните по делото.`}
+          confirmLabel="Махни"
           action={deleteCasePartyAction}
+          fields={{ partyId: party.id, projectId }}
           success="Страната е махната"
           onSuccess={onDone}
-        >
-          <input type="hidden" name="partyId" value={party.id} />
-          <input type="hidden" name="projectId" value={projectId} />
-          <ActionSubmit variant="outline" className="text-late">
-            Махни страната
-          </ActionSubmit>
-        </ActionForm>
+        />
       ) : null}
     </div>
   );

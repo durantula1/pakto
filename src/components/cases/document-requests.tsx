@@ -7,6 +7,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import type { DocumentRequestStatus } from "@/db/schema";
 import {
   acceptDocumentRequestAction,
@@ -286,18 +287,23 @@ function RequestRow({
                 </Button>
               </>
             ) : null}
-            <ActionForm
+            <ConfirmDialog
+              trigger={
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-8 border-transparent px-2 text-sm text-muted-foreground"
+                >
+                  Не е нужен
+                </Button>
+              }
+              title="Да отменя ли заявката?"
+              description={`Клиентът спира да вижда, че чакаш „${item.title}“.`}
+              confirmLabel="Отмени заявката"
               action={cancelDocumentRequestAction}
+              fields={{ requestId: item.id }}
               success="Заявката е отменена"
-            >
-              <input type="hidden" name="requestId" value={item.id} />
-              <ActionSubmit
-                variant="outline"
-                className="h-8 border-transparent px-2 text-sm text-muted-foreground"
-              >
-                Не е нужен
-              </ActionSubmit>
-            </ActionForm>
+            />
           </div>
         )
       ) : null}

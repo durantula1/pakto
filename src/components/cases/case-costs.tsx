@@ -17,6 +17,7 @@ import {
 import { FormSelect } from "@/components/ui/form-select";
 import { Input } from "@/components/ui/input";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import type { CaseCostKind } from "@/db/schema";
 import { formatAmount } from "@/lib/money";
 import { uploadWithTicket } from "@/lib/storage/upload-client";
@@ -163,21 +164,24 @@ export function CaseCosts({
                       documents={documents}
                       cost={cost}
                     />
-                    <ActionForm
+                    <ConfirmDialog
+                      trigger={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          aria-label={`Изтрий „${cost.title}“`}
+                          className="size-9 text-muted-foreground"
+                        >
+                          <X className="size-4" />
+                        </Button>
+                      }
+                      title="Да изтрия ли разноската?"
+                      description={`„${cost.title}“ за ${money(cost.amountCents)} ще изчезне от разноските по делото.`}
+                      confirmLabel="Изтрий"
                       action={deleteCostAction}
+                      fields={{ projectId, costId: cost.id }}
                       success="Разноската е изтрита"
-                    >
-                      <input type="hidden" name="projectId" value={projectId} />
-                      <input type="hidden" name="costId" value={cost.id} />
-                      <button
-                        type="submit"
-                        aria-label={`Изтрий „${cost.title}“`}
-                        title="Изтрий"
-                        className="inline-flex size-9 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
-                      >
-                        <X className="size-4" />
-                      </button>
-                    </ActionForm>
+                    />
                   </>
                 ) : null}
               </div>

@@ -10,6 +10,7 @@ import { CaseKindField } from "@/components/cases/case-kind-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { type EventFormOptions } from "@/components/calendar/event-form";
 import {
   EventItem,
@@ -700,27 +701,33 @@ function ProceedingRow({
             </Button>
           </div>
         </ActionForm>
-        <ActionForm
+        <ConfirmDialog
+          trigger={
+            <Button type="button" variant="outline" className="mt-2 text-late">
+              Изтрий производството
+            </Button>
+          }
+          title="Да изтрия ли производството?"
+          description={`${instanceLabels[item.instance]}${item.caseNumber ? `, № ${item.caseNumber}` : ""} ще изчезне от делото. Това не може да се върне.`}
+          confirmLabel="Изтрий"
           action={deleteProceedingAction}
+          fields={{ proceedingId: item.id }}
           success="Производството е изтрито"
-          className="mt-2"
-        >
-          <input type="hidden" name="proceedingId" value={item.id} />
-          <ActionSubmit variant="outline" className="text-late">
-            Изтрий производството
-          </ActionSubmit>
-        </ActionForm>
+        />
         {item.epep.linked ? (
-          <ActionForm
+          <ConfirmDialog
+            trigger={
+              <Button type="button" variant="outline" className="mt-2">
+                Премахни връзката с ЕПЕП
+              </Button>
+            }
+            title="Да премахна ли връзката с ЕПЕП?"
+            description="Заседанията и актовете спират да се обновяват от ЕПЕП."
+            confirmLabel="Премахни"
             action={unlinkEpepCaseAction}
+            fields={{ proceedingId: item.id }}
             success="Връзката с ЕПЕП е премахната"
-            className="mt-2"
-          >
-            <input type="hidden" name="proceedingId" value={item.id} />
-            <ActionSubmit variant="outline">
-              Премахни връзката с ЕПЕП
-            </ActionSubmit>
-          </ActionForm>
+          />
         ) : null}
       </li>
     );
