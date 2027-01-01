@@ -3,7 +3,11 @@ import { CalendarDays, FileText } from "lucide-react";
 import { ClientUpload } from "@/components/portal/client-upload";
 import { dateWithTime } from "@/lib/dates";
 import { eventKindLabel } from "@/modules/calendar/labels";
-import { instanceLabels, proceedingStatusLabel } from "@/modules/cases/labels";
+import {
+  instanceLabels,
+  proceedingStateLabel,
+  reservedLabel,
+} from "@/modules/cases/labels";
 import { formatBytes } from "@/modules/documents/config";
 import type { CaseFile } from "@/modules/cases/queries";
 import type { CalendarEvent } from "@/modules/calendar/queries";
@@ -191,9 +195,14 @@ export function CasePanel({
                         : item.caseNumber}
                     </span>
                   ) : null}
+                  {item.status === "pending" && item.reservedOn ? (
+                    <span className="block text-muted-foreground">
+                      {reservedLabel(item.reservedOn)}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="font-mono text-3xs uppercase text-muted-foreground">
-                  {proceedingStatusLabel(item.status, item.instance)}
+                  {proceedingStateLabel(item)}
                 </span>
               </li>
             ))}

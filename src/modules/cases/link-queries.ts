@@ -42,6 +42,7 @@ async function latestProceedings(organizationId: string, projectIds: string[]) {
         court: string | null;
         caseNumber: string | null;
         status: ProceedingStatus;
+        reservedOn: string | null;
       }
     >();
   const rows = await getDatabase()
@@ -51,6 +52,7 @@ async function latestProceedings(organizationId: string, projectIds: string[]) {
       court: caseProceedings.court,
       caseNumber: caseProceedings.caseNumber,
       status: caseProceedings.status,
+      reservedOn: caseProceedings.reservedOn,
     })
     .from(caseProceedings)
     .where(

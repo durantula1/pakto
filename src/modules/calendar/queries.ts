@@ -6,6 +6,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   or,
@@ -272,6 +273,30 @@ export async function hasActiveFeed(context: TenantContext) {
     )
     .limit(1);
   return row ?? null;
+}
+
+/** The cases left for decision and since when (the latest one), for the cases list. */
+export async function reservedCases(
+  organizationId: string,
+  projectIds: string[],
+) {
+  if (!projectIds.length) return new Map<string, string>();
+  const rows = await getDatabase()
+    .select({
+      projectId: caseProceedings.projectId,
+      reservedOn: sql<string>`max(${caseProceedings.reservedOn})::text`,
+    })
+    .from(caseProceedings)
+    .where(
+      and(
+        eq(caseProceedings.organizationId, organizationId),
+        inArray(caseProceedings.projectId, projectIds),
+        eq(caseProceedings.status, "pending"),
+        isNotNull(caseProceedings.reservedOn),
+      ),
+    )
+    .groupBy(caseProceedings.projectId);
+  return new Map(rows.map((row) => [row.projectId, row.reservedOn]));
 }
 
 /** The next scheduled hearing, deadline or meeting of each case, for the cases list. */

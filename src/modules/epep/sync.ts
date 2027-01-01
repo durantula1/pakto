@@ -26,7 +26,9 @@ import {
 } from "@/db/schema";
 import { nonWorkingReason } from "@/lib/legal-deadlines";
 import { addDays, sofiaParts, sofiaToUtc } from "@/lib/sofia-time";
+import { canBeReserved } from "@/modules/cases/labels";
 import { canCarryDeadline } from "@/modules/epep/acts";
+import { nextReserved } from "@/modules/epep/reserved";
 import { sendClientEmail } from "@/modules/notifications/client";
 import { notifyProjectStaff } from "@/modules/notifications/staff";
 import {
@@ -303,7 +305,12 @@ export async function syncProceeding(proceedingId: string) {
     await db.transaction(async (tx) => {
       // The row is locked: "Обнови" pressed during the scheduled reading waits, then sees what it wrote.
       const [locked] = await tx
-        .select({ syncedAt: caseProceedings.epepSyncedAt })
+        .select({
+          syncedAt: caseProceedings.epepSyncedAt,
+          status: caseProceedings.status,
+          instance: caseProceedings.instance,
+          reservedOn: caseProceedings.reservedOn,
+        })
         .from(caseProceedings)
         .where(eq(caseProceedings.id, proceeding.id))
         .for("update");
@@ -517,14 +524,45 @@ export async function syncProceeding(proceedingId: string) {
       }
 
       const recentFrom = addDays(sofiaParts(new Date()).date, -RECENT_ACT_DAYS);
-      const knownActs = new Set(
-        (
-          await tx
-            .select({ gid: epepActs.epepGid })
-            .from(epepActs)
-            .where(eq(epepActs.proceedingId, proceeding.id))
-        ).map((row) => row.gid),
-      );
+      const savedActs = await tx
+        .select({
+          gid: epepActs.epepGid,
+          kind: epepActs.kind,
+          signedOn: epepActs.signedOn,
+        })
+        .from(epepActs)
+        .where(eq(epepActs.proceedingId, proceeding.id));
+      const knownActs = new Set(savedActs.map((row) => row.gid));
+      const reservedOn =
+        locked?.status === "pending" && canBeReserved(locked.instance)
+          ? nextReserved(
+              locked.reservedOn,
+              {
+                hearings: [...knownHearings.values()].map((row) => ({
+                  gid: row.epepGid,
+                  date: sofiaParts(row.startsAt).date,
+                  type: row.hearingType,
+                  result: row.result,
+                  canceled: row.isCanceled,
+                })),
+                acts: savedActs,
+              },
+              {
+                hearings: hearings.map((item) => ({
+                  gid: item.gid,
+                  date: sofiaParts(hearingTime(item).startsAt).date,
+                  type: item.hearingType ?? null,
+                  result: item.hearingResult ?? null,
+                  canceled: Boolean(item.isCanceled),
+                })),
+                acts: acts.map((act) => ({
+                  gid: act.gid,
+                  kind: act.actKindName ?? null,
+                  signedOn: dateOnly(act.dateSigned),
+                })),
+              },
+            )
+          : (locked?.reservedOn ?? null);
       for (const act of acts) {
         const inPowerOn = dateOnly(act.dateInPower);
         if (knownActs.has(act.gid)) {
@@ -587,6 +625,7 @@ export async function syncProceeding(proceedingId: string) {
         .update(caseProceedings)
         .set({
           epepGid: gid,
+          reservedOn,
           epepJudge: judge ?? null,
           ...(panel && !proceeding.panel ? { panel: panel.slice(0, 120) } : {}),
           epepSyncedAt: new Date(),
@@ -659,7 +698,11 @@ export async function attachEpepCase(input: {
     .limit(1);
   if (!court || !kind) throw new EpepError("Избери съд и вид дело от списъка.");
   const [proceeding] = await db
-    .select({ id: caseProceedings.id, projectId: caseProceedings.projectId })
+    .select({
+      id: caseProceedings.id,
+      projectId: caseProceedings.projectId,
+      epepCourtId: caseProceedings.epepCourtId,
+    })
     .from(caseProceedings)
     .where(
       and(
@@ -685,6 +728,8 @@ export async function attachEpepCase(input: {
         epepGid: null,
         epepJudge: null,
         epepLinkedBy: input.linkedBy,
+        // It belonged to the case that was linked before.
+        ...(proceeding.epepCourtId != null ? { reservedOn: null } : {}),
         epepSyncedAt: null,
         epepCheckedAt: null,
         epepSyncError: null,

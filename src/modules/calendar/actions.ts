@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import "@/lib/zod-messages";
 
@@ -33,6 +33,7 @@ import {
 import { reminderRows } from "@/modules/calendar/reminder-rows";
 import { notifyClientOfMove } from "@/modules/calendar/reminders";
 import { getEvent } from "@/modules/calendar/queries";
+import { canBeReserved } from "@/modules/cases/labels";
 
 const optional = (max: number) =>
   z
@@ -113,6 +114,64 @@ async function checkProject(
       .limit(1);
     if (!proceeding) throw new Error("Производството не е от това дело.");
   }
+}
+
+type Tx = Parameters<
+  Parameters<ReturnType<typeof getDatabase>["transaction"]>[0]
+>[0];
+
+/** A new hearing after the case was left for decision: the court is hearing it again. */
+async function heardAgain(
+  tx: Tx,
+  organizationId: string,
+  event: { kind: string; proceedingId: string | null; startsAt: Date },
+) {
+  if (event.kind !== "hearing" || !event.proceedingId) return;
+  await tx
+    .update(caseProceedings)
+    .set({ reservedOn: null, updatedAt: new Date() })
+    .where(
+      and(
+        eq(caseProceedings.id, event.proceedingId),
+        eq(caseProceedings.organizationId, organizationId),
+        lt(caseProceedings.reservedOn, sofiaParts(event.startsAt).date),
+      ),
+    );
+}
+
+/** "Обявено за решаване" on a hearing: the proceeding waits for the court's decision from that day. */
+async function reserveProceeding(
+  tx: Tx,
+  organizationId: string,
+  event: { projectId: string; proceedingId: string | null; startsAt: Date },
+) {
+  const day = sofiaParts(event.startsAt).date;
+  if (day > sofiaParts(new Date()).date)
+    throw new Error("Заседанието още не е минало.");
+  const pending = await tx
+    .select({ id: caseProceedings.id, instance: caseProceedings.instance })
+    .from(caseProceedings)
+    .where(
+      and(
+        eq(caseProceedings.organizationId, organizationId),
+        eq(caseProceedings.projectId, event.projectId),
+        inArray(caseProceedings.status, ["pending", "suspended"]),
+        event.proceedingId
+          ? eq(caseProceedings.id, event.proceedingId)
+          : undefined,
+      ),
+    );
+  const inCourt = pending.filter((item) => canBeReserved(item.instance));
+  if (inCourt.length !== 1)
+    throw new Error(
+      inCourt.length
+        ? "Делото има няколко висящи производства. Избери производство с „Редактирай“ и опитай пак."
+        : "Няма висящо производство в съда по това заседание.",
+    );
+  await tx
+    .update(caseProceedings)
+    .set({ status: "pending", reservedOn: day, updatedAt: new Date() })
+    .where(eq(caseProceedings.id, inCourt[0]!.id));
 }
 
 function eventTimes(data: EventInput, date = data.date) {
@@ -266,6 +325,11 @@ export async function saveEventAction(
             createdBy: context.userId,
           })
           .returning({ id: calendarEvents.id });
+        await heardAgain(tx, context.organizationId, {
+          kind: data.kind,
+          proceedingId,
+          startsAt: times.startsAt,
+        });
         const rows = reminderRows({
           ...reminderInput,
           eventId: row!.id,
@@ -331,21 +395,38 @@ export async function completeEventAction(
 ): Promise<ActionResult> {
   return attempt(async () => {
     const parsed = z
-      .object({ eventId: z.uuid(), note: optional(2000) })
+      .object({
+        eventId: z.uuid(),
+        note: optional(2000),
+        reserved: z.literal("on").optional(),
+      })
       .parse(Object.fromEntries(formData));
     const context = await requireTenantContext();
     requireModule(context, "calendar");
     const event = await getEvent(context, parsed.eventId);
     if (!event) throw new Error("Събитието не е намерено.");
-    await getDatabase()
-      .update(calendarEvents)
-      .set({ status: "done", outcomeNote: parsed.note, updatedAt: new Date() })
-      .where(
-        and(
-          eq(calendarEvents.id, event.id),
-          eq(calendarEvents.organizationId, context.organizationId),
-        ),
-      );
+    const reserve =
+      parsed.reserved && event.kind === "hearing" && event.projectId
+        ? { ...event, projectId: event.projectId }
+        : null;
+    if (reserve)
+      await requireProjectCapability(context, reserve.projectId, "manage");
+    await getDatabase().transaction(async (tx) => {
+      await tx
+        .update(calendarEvents)
+        .set({
+          status: "done",
+          outcomeNote: parsed.note,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(calendarEvents.id, event.id),
+            eq(calendarEvents.organizationId, context.organizationId),
+          ),
+        );
+      if (reserve) await reserveProceeding(tx, context.organizationId, reserve);
+    });
     revalidateCalendar(event.projectId);
   }, "Не беше запазено.");
 }
@@ -405,6 +486,11 @@ export async function postponeEventAction(
           clientVisible: event.clientVisible,
         })
         .returning({ id: calendarEvents.id });
+      await heardAgain(tx, context.organizationId, {
+        kind: event.kind,
+        proceedingId: event.proceedingId,
+        startsAt,
+      });
       await tx
         .update(calendarEvents)
         .set({

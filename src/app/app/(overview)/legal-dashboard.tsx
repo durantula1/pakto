@@ -260,9 +260,28 @@ export async function LegalDashboard({ context }: { context: TenantContext }) {
             className="max-lg:order-5"
           />
           <TodaySection
+            title="Чакат решение"
+            rows={attention.awaitingDecision.map((item) => (
+              <TodayRow
+                key={item.id}
+                href={item.href}
+                title={item.title}
+                detail={item.detail}
+                aside={
+                  item.days === 0
+                    ? "от днес"
+                    : item.days === 1
+                      ? "1 ден"
+                      : `${item.days} дни`
+                }
+              />
+            ))}
+            className="max-lg:order-6"
+          />
+          <TodaySection
             title="Очакват образуване в съда"
             rows={attention.filings.map(attentionRow(""))}
-            className="max-lg:order-6"
+            className="max-lg:order-7"
           />
         </div>
       </div>

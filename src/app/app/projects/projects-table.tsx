@@ -16,7 +16,7 @@ import { can } from "@/lib/authz/permissions";
 import type { TenantContext } from "@/lib/authz/tenant-context";
 import { lastPage, PAGE_SIZE, pageHref, pageOffset } from "@/lib/pagination";
 import { seesClients } from "@/modules/clients/access";
-import { nextCaseEvents } from "@/modules/calendar/queries";
+import { nextCaseEvents, reservedCases } from "@/modules/calendar/queries";
 import { countProjects, listProjects } from "@/modules/projects/queries";
 import {
   projectStatusBadgeVariants,
@@ -95,9 +95,11 @@ function projectState(project: Project) {
 function CaseSummary({
   project,
   next,
+  reservedOn,
 }: {
   project: Project;
   next?: { startsAt: Date; title: string };
+  reservedOn?: string;
 }) {
   return (
     <RowSummary
@@ -110,7 +112,9 @@ function CaseSummary({
         project.status === "active"
           ? next
             ? null
-            : "нищо насрочено"
+            : reservedOn
+              ? `чака решение от ${reservedOn.split("-").reverse().join(".")}`
+              : "нищо насрочено"
           : statusBadge(project.status, true)
       }
     />
@@ -204,6 +208,12 @@ export async function ProjectsTable({
           projects.map((project) => project.id),
         )
       : new Map<string, { startsAt: Date; title: string }>();
+  const reserved = legal
+    ? await reservedCases(
+        context.organizationId,
+        projects.map((project) => project.id),
+      )
+    : new Map<string, string>();
   return (
     <>
       <DataTable
@@ -213,7 +223,11 @@ export async function ProjectsTable({
           id: project.id,
           href: `/app/projects/${project.id}`,
           summary: legal ? (
-            <CaseSummary project={project} next={next.get(project.id)} />
+            <CaseSummary
+              project={project}
+              next={next.get(project.id)}
+              reservedOn={reserved.get(project.id)}
+            />
           ) : (
             <RowSummary
               title={project.name}
@@ -251,6 +265,16 @@ export async function ProjectsTable({
             legal
               ? (() => {
                   const event = next.get(project.id);
+                  const reservedOn = reserved.get(project.id);
+                  if (!event && reservedOn)
+                    return (
+                      <div key="next">
+                        <p className="text-sm">Чака решение</p>
+                        <p className="text-sm text-muted-foreground">
+                          от {reservedOn.split("-").reverse().join(".")}
+                        </p>
+                      </div>
+                    );
                   return event ? (
                     <div key="next">
                       <p className="font-mono text-sm tabular-nums">

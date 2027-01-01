@@ -67,6 +67,7 @@ export async function getCaseFile(organizationId: string, projectId: string) {
         caseNumber: caseProceedings.caseNumber,
         panel: caseProceedings.panel,
         status: caseProceedings.status,
+        reservedOn: caseProceedings.reservedOn,
         createdAt: caseProceedings.createdAt,
         epepLinked: caseProceedings.epepCourtId,
         epepJudge: caseProceedings.epepJudge,
