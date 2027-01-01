@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { DatePicker, TimePicker } from "@/components/ui/date-picker";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ActionForm, PanelSubmit } from "@/components/workspace/action-form";
@@ -21,7 +22,9 @@ import {
   eventKindLabel,
   eventKinds,
   personalKinds,
+  maxReminderMinutes,
   reminderChoices,
+  reminderLabel,
 } from "@/modules/calendar/labels";
 
 export type EventFormOptions = {
@@ -353,7 +356,9 @@ export function EventForm({
       )}
       <fieldset className="grid gap-2">
         <legend className="mb-1.5 text-sm font-medium">
-          Напомняне по имейл
+          {legal && ["hearing", "deadline", "meeting"].includes(kind)
+            ? "Напомняне по имейл и на телефона"
+            : "Напомняне по имейл"}
         </legend>
         <div className="grid grid-cols-2 gap-2">
           {reminderChoices.map((choice) => (
@@ -371,6 +376,14 @@ export function EventForm({
               {choice.label}
             </label>
           ))}
+          {legal ? (
+            <OwnReminders
+              initial={(values.reminders ?? []).filter(
+                (minutes) =>
+                  !reminderChoices.some((choice) => choice.minutes === minutes),
+              )}
+            />
+          ) : null}
         </div>
       </fieldset>
       {projectId && options.portal ? (
@@ -425,6 +438,84 @@ export function EventForm({
       </Field>
       <PanelSubmit>{values.id ? "Запази" : "Добави в календара"}</PanelSubmit>
     </ActionForm>
+  );
+}
+
+const reminderUnits = [
+  { value: "1", label: "минути преди" },
+  { value: "60", label: "часа преди" },
+  { value: "1440", label: "дни преди" },
+];
+
+/** Reminders at a time of the lawyer's own, next to the ready ones: "45 минути преди". */
+function OwnReminders({ initial }: { initial: number[] }) {
+  const [own, setOwn] = useState(initial);
+  const [count, setCount] = useState("");
+  const [unit, setUnit] = useState("1");
+  const minutes = Number(count) * Number(unit);
+  const valid =
+    Number.isInteger(minutes) && minutes >= 1 && minutes <= maxReminderMinutes;
+  function add() {
+    if (!valid) return;
+    setOwn((current) => [...new Set([...current, minutes])]);
+    setCount("");
+  }
+  return (
+    <>
+      {own.map((value) => (
+        <label
+          key={value}
+          className="flex min-h-10 items-center gap-2 border px-3 text-sm has-checked:border-ink"
+        >
+          <input
+            type="checkbox"
+            name="reminder"
+            value={value}
+            defaultChecked
+            className="size-4 accent-primary"
+          />
+          {reminderLabel(value)}
+        </label>
+      ))}
+      {/* A number typed but not added still counts when the form is saved. */}
+      {valid && !own.includes(minutes) ? (
+        <input type="hidden" name="reminder" value={minutes} />
+      ) : null}
+      <div className="col-span-2 grid grid-cols-[5rem_minmax(0,1fr)_auto] gap-2">
+        <Input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={Math.floor(maxReminderMinutes / Number(unit))}
+          value={count}
+          onChange={(event) => setCount(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            add();
+          }}
+          aria-label="Свое напомняне"
+          placeholder="45"
+          className="h-10"
+        />
+        <FormSelect
+          aria-label="Мярка"
+          value={unit}
+          onChange={setUnit}
+          className="h-10"
+          options={reminderUnits}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="h-10"
+          isDisabled={!valid}
+          onPress={add}
+        >
+          Добави
+        </Button>
+      </div>
+    </>
   );
 }
 

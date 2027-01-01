@@ -30,13 +30,28 @@ export const checkableKinds: CalendarEventKind[] = ["deadline", "task"];
 /** What a lawyer may keep for themselves ("Лично"). */
 export const personalKinds: CalendarEventKind[] = ["meeting", "task", "other"];
 
-/** The calendar's colours without the outline, for the quiet rows of a law firm's "Днес". */
+/** A law firm's colours by kind, the same in "Календар", "Днес" and the case. */
 export const eventKindSoftTone: Record<CalendarEventKind, string> = {
-  hearing: "bg-ink text-paper",
+  hearing: "bg-blue-tint text-blue",
   deadline: "bg-late-tint text-late-ink",
-  meeting: "bg-blue-tint text-blue",
-  task: "bg-muted text-ink",
+  meeting: "bg-ok-tint text-ok-ink",
+  task: "bg-warn-tint text-warn-ink",
   other: "bg-muted text-muted-foreground",
+};
+
+/** A law firm's event in the week and the month: the soft fill with a strip of the full colour. */
+export const eventKindBlockTone: Record<CalendarEventKind, string> = {
+  hearing: "border-l-blue bg-blue-tint",
+  deadline: "border-l-late bg-late-tint",
+  meeting: "border-l-ok bg-ok-tint",
+  task: "border-l-warn bg-warn-tint",
+  other: "border-l-muted-foreground bg-muted",
+};
+
+/** A deadline or task that passed unmarked is filled, so it is not taken for one still ahead. */
+export const overdueBlockTone: Partial<Record<CalendarEventKind, string>> = {
+  deadline: "border-l-late-ink bg-late text-white",
+  task: "border-l-warn-ink bg-warn text-white",
 };
 
 /** Tag classes in the "Ясно" palette: a deadline is the one thing in red. */
@@ -55,6 +70,16 @@ export const eventStatusLabels: Record<CalendarEventStatus, string> = {
   cancelled: "Отменено",
 };
 
+/** A law firm marks a deadline or a task "Изпълнено"; a hearing or a meeting is "Проведено". */
+export function eventStatusLabel(
+  event: { status: CalendarEventStatus; kind: CalendarEventKind },
+  legal: boolean,
+) {
+  return legal && event.status === "done" && checkableKinds.includes(event.kind)
+    ? "Изпълнено"
+    : eventStatusLabels[event.status];
+}
+
 /** Minutes before the start, with the words shown in the form. */
 export const reminderChoices = [
   { minutes: 15, label: "15 минути преди" },
@@ -71,9 +96,21 @@ export const reminderRecipientLabels: Record<ReminderRecipient, string> = {
   client: "До клиента",
 };
 
+/** The longest reminder, 30 days before; the database has the same limit. */
+export const maxReminderMinutes = 43_200;
+
+const reminderUnits = [
+  [1440, "ден", "дни"],
+  [60, "час", "часа"],
+  [1, "минута", "минути"],
+] as const;
+
 export function reminderLabel(minutes: number) {
-  return (
-    reminderChoices.find((choice) => choice.minutes === minutes)?.label ??
-    `${minutes} минути преди`
-  );
+  const ready = reminderChoices.find((choice) => choice.minutes === minutes);
+  if (ready) return ready.label;
+  const [size, one, many] =
+    reminderUnits.find(([unit]) => minutes >= unit && minutes % unit === 0) ??
+    reminderUnits[2];
+  const count = minutes / size;
+  return `${count} ${count === 1 ? one : many} преди`;
 }

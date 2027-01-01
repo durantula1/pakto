@@ -54,6 +54,7 @@ export function toEventView(event: CalendarEvent): EventView {
     proceedingLabel: event.proceedingLabel,
     postponedToId: event.postponedToId,
     seriesId: event.seriesId,
+    fromCourt: event.fromCourt,
     reminders: event.reminders.map((item) => ({
       minutes: item.minutes,
       recipient: item.recipient,

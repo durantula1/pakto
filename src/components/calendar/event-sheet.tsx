@@ -26,9 +26,11 @@ import {
   postponeEventAction,
 } from "@/modules/calendar/actions";
 import {
+  checkableKinds,
   eventKindLabel,
+  eventKindSoftTone,
   eventKindTone,
-  eventStatusLabels,
+  eventStatusLabel,
   reminderLabel,
   reminderRecipientLabels,
 } from "@/modules/calendar/labels";
@@ -62,6 +64,7 @@ export type EventView = {
   proceedingLabel: string | null;
   postponedToId: string | null;
   seriesId: string | null;
+  fromCourt: boolean;
   reminders: {
     minutes: number;
     recipient: ReminderRecipient;
@@ -83,8 +86,10 @@ export function KindTag({
   return (
     <span
       className={cn(
-        "inline-flex h-6 shrink-0 items-center border px-2 font-mono text-[0.72rem] tracking-[0.04em] uppercase",
-        eventKindTone[kind],
+        "inline-flex h-6 shrink-0 items-center px-2",
+        legal
+          ? `text-[0.8125rem] font-medium ${eventKindSoftTone[kind]}`
+          : `border font-mono text-[0.72rem] tracking-[0.04em] uppercase ${eventKindTone[kind]}`,
         className,
       )}
     >
@@ -204,7 +209,10 @@ export function EventItem({
       router.replace(`?${next}`, { scroll: false });
     }
   }
+  const legal = useVertical() === "legal";
   const muted = event.status !== "scheduled";
+  // Put off is not done: a law firm asked for no line through it.
+  const struck = muted && !(legal && event.status === "postponed");
   return (
     <SheetTrigger isOpen={open} onOpenChange={onOpenChange}>
       {compact ? (
@@ -215,7 +223,8 @@ export function EventItem({
             "h-auto w-full justify-start gap-1 rounded-none px-1 py-0.5 text-left text-xs font-normal",
             event.kind === "deadline" && "text-late",
             event.kind === "hearing" && "font-semibold",
-            muted && "line-through opacity-60",
+            muted && "opacity-60",
+            struck && "line-through",
           )}
         >
           <span className="font-mono">{event.time ?? "•"}</span>{" "}
@@ -244,7 +253,8 @@ export function EventItem({
             <span
               className={cn(
                 "block font-semibold",
-                muted && "line-through opacity-60",
+                muted && "opacity-60",
+                struck && "line-through",
               )}
             >
               {event.title}
@@ -257,7 +267,7 @@ export function EventItem({
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              {muted ? ` · ${eventStatusLabels[event.status]}` : ""}
+              {muted ? ` · ${eventStatusLabel(event, legal)}` : ""}
             </span>
           </span>
           <KindTag kind={event.kind} />
@@ -274,6 +284,35 @@ export function EventItem({
   );
 }
 
+/** One event's sheet opened from a calendar view, which keeps track of the open event itself. */
+export function EventSheet({
+  event,
+  options,
+  open,
+  onOpenChange,
+}: {
+  event: EventView;
+  options: EventFormOptions;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <SheetContent
+      isOpen={open}
+      onOpenChange={onOpenChange}
+      side="right"
+      className={sheetClassName}
+    >
+      <EventDetails
+        key={event.id}
+        event={event}
+        options={options}
+        onClose={() => onOpenChange(false)}
+      />
+    </SheetContent>
+  );
+}
+
 function EventDetails({
   event,
   options,
@@ -287,6 +326,10 @@ function EventDetails({
     "view",
   );
   const legal = useVertical() === "legal";
+  const finished =
+    event.kind === "deadline" || (legal && checkableKinds.includes(event.kind))
+      ? "Изпълнено"
+      : "Проведено";
   const values: EventFormValues = {
     id: event.id,
     title: event.title,
@@ -317,7 +360,7 @@ function EventDetails({
         <div className="flex items-center gap-2">
           <KindTag kind={event.kind} />
           <span className="font-mono text-2xs text-muted-foreground uppercase">
-            {eventStatusLabels[event.status]}
+            {eventStatusLabel(event, legal)}
           </span>
         </div>
         <SheetTitle className="text-xl font-bold tracking-tight">
@@ -388,7 +431,7 @@ function EventDetails({
         ) : mode === "done" ? (
           <ActionForm
             action={completeEventAction}
-            success="Отбелязано като проведено"
+            success={`Отбелязано като ${finished.toLowerCase()}`}
             onSuccess={onClose}
             className="grid gap-4"
           >
@@ -416,15 +459,20 @@ function EventDetails({
                 Делото е обявено за решаване
               </label>
             ) : null}
-            <ActionSubmit className="h-11">
-              {event.kind === "deadline" ? "Изпълнено" : "Проведено"}
-            </ActionSubmit>
+            <ActionSubmit className="h-11">{finished}</ActionSubmit>
           </ActionForm>
         ) : (
           <>
             <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2 border-y py-4 text-sm">
               <dt className="text-muted-foreground">Кога</dt>
-              <dd className="font-medium">{event.whenLabel}</dd>
+              <dd className="font-medium">
+                {event.whenLabel}
+                {legal && event.fromCourt && event.status === "scheduled" ? (
+                  <span className="block font-normal text-muted-foreground">
+                    Датата е от ЕПЕП и се обновява сама.
+                  </span>
+                ) : null}
+              </dd>
               {event.location ? (
                 <>
                   <dt className="text-muted-foreground">Място</dt>
@@ -497,7 +545,7 @@ function EventDetails({
             ) : null}
             {event.outcomeNote ? (
               <p className="border-l-2 border-ink pl-3 text-sm">
-                <b>{eventStatusLabels[event.status]}:</b> {event.outcomeNote}
+                <b>{eventStatusLabel(event, legal)}:</b> {event.outcomeNote}
               </p>
             ) : null}
             {event.status === "scheduled" ? (
@@ -507,7 +555,7 @@ function EventDetails({
                   onPress={() => setMode("done")}
                   className="h-11"
                 >
-                  {event.kind === "deadline" ? "Изпълнено" : "Проведено"}
+                  {finished}
                 </Button>
                 <Button
                   type="button"

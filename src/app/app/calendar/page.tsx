@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { EventItem, NewEventButton } from "@/components/calendar/event-sheet";
+import { LegalCalendar } from "@/components/calendar/legal-calendar";
 import { FeedPanel } from "@/components/calendar/feed-panel";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { sofiaTodayIso } from "@/lib/sofia-today";
-import { addDays, sofiaToUtc, weekday } from "@/lib/sofia-time";
+import { addDays, sofiaParts, sofiaToUtc, weekday } from "@/lib/sofia-time";
 import { cn } from "@/lib/utils";
+import { HIDE_DONE_COOKIE } from "@/modules/calendar/config";
+import { emptyDayRuns } from "@/modules/calendar/layout";
 import {
   getEvent,
   hasActiveFeed,
@@ -51,6 +55,9 @@ export default async function CalendarPage({
     requireTenantContext(),
     searchParams,
   ]);
+  const legal = context.features.vertical === "legal";
+  const hideDone =
+    legal && (await cookies()).get(HIDE_DONE_COOKIE)?.value === "1";
   const today = sofiaTodayIso();
   const view = query.view === "month" ? "month" : "week";
   const mine = query.mine === "1";
@@ -134,13 +141,11 @@ export default async function CalendarPage({
     (_, index) => addDays(from, index),
   );
   // On phones neighbouring days with nothing in them share one line; keyed by the first day of each run.
-  const emptyRuns = new Map<string, string[]>();
-  let run: string[] | null = null;
-  for (const day of view === "week" ? days : []) {
-    if (byDay.has(day) || day === today) run = null;
-    else if (run) run.push(day);
-    else emptyRuns.set(day, (run = [day]));
-  }
+  const emptyRuns = emptyDayRuns(
+    view === "week" ? days : [],
+    (day) => byDay.has(day),
+    today,
+  );
   const upcomingDeadlines = events.filter(
     (event) =>
       event.kind === "deadline" &&
@@ -169,7 +174,12 @@ export default async function CalendarPage({
           </>
         }
       />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-ink py-3">
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3 border-y py-3",
+          !legal && "border-ink",
+        )}
+      >
         <div className="flex items-center gap-1">
           <Link
             href={link({ date: step(-1) })}
@@ -191,13 +201,20 @@ export default async function CalendarPage({
           >
             <ChevronRight className="size-4" />
           </Link>
-          <h2 className="ml-2 text-lg font-bold first-letter:uppercase">
+          <h2
+            className={cn(
+              "ml-2 text-lg font-bold first-letter:uppercase",
+              legal && "tracking-tight sm:text-2xl",
+            )}
+          >
             {title}
           </h2>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {upcomingDeadlines ? (
-            <span className="font-mono text-xs text-late">
+            <span
+              className={cn("text-late", legal ? "mr-1" : "font-mono text-xs")}
+            >
               {upcomingDeadlines} {upcomingDeadlines === 1 ? "срок" : "срока"}{" "}
               напред
             </span>
@@ -239,7 +256,21 @@ export default async function CalendarPage({
         </div>
       </div>
 
-      {view === "week" ? (
+      {legal ? (
+        <LegalCalendar
+          view={view}
+          days={days}
+          month={monthFirst.slice(0, 7)}
+          today={today}
+          now={sofiaParts(new Date()).time}
+          events={events}
+          extra={extra}
+          options={options}
+          openId={openId}
+          hideDoneInitially={hideDone}
+          mine={mine}
+        />
+      ) : view === "week" ? (
         <div className="grid gap-6">
           {days.map((day) => {
             const items = byDay.get(day) ?? [];
@@ -355,7 +386,7 @@ export default async function CalendarPage({
           </div>
         </div>
       )}
-      {extra ? (
+      {extra && !legal ? (
         <div className="sr-only">
           <EventItem event={extra} options={options} initiallyOpen />
         </div>
