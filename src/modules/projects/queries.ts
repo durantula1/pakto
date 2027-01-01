@@ -1,6 +1,16 @@
 import "server-only";
 
-import { and, desc, eq, exists, ilike, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  ilike,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
@@ -15,6 +25,7 @@ import {
 import { can } from "@/lib/authz/permissions";
 import { seesAllProjects } from "@/lib/authz/project-access";
 import type { TenantContext } from "@/lib/authz/tenant-context";
+import { nextCaseEventAt } from "@/modules/calendar/queries";
 import { caseSearch } from "@/modules/cases/search";
 import { portalLinkFor } from "@/modules/change-portal/links";
 
@@ -39,6 +50,8 @@ export async function listProjects(
     query?: string;
     status?: "active" | "completed" | "archived";
     clientId?: string;
+    /** By the nearest hearing or deadline, missed ones first; otherwise the last changed first. */
+    sort?: "next";
     limit: number;
     offset?: number;
   },
@@ -106,7 +119,13 @@ export async function listProjects(
       ),
     )
     .groupBy(projects.id, projectContacts.id, clients.id)
-    .orderBy(desc(projects.updatedAt))
+    .orderBy(
+      ...(filters.sort === "next"
+        ? [sql`${nextCaseEventAt()} asc nulls last`]
+        : []),
+      desc(projects.updatedAt),
+      asc(projects.id),
+    )
     .limit(filters.limit)
     .offset(filters.offset ?? 0);
 }

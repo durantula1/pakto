@@ -48,7 +48,13 @@ export async function PageHeader({
       {/* One row on phones too: the title and its "Нов" button; a long title pushes the button below. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-4 sm:items-end">
         <div className="min-w-0">
-          <h1 className="text-3xl leading-[0.95] font-black tracking-[-0.05em] sm:text-5xl">
+          <h1
+            className={cn(
+              "text-3xl leading-[0.95] font-black tracking-[-0.05em]",
+              // Lawyers asked for a quieter page: the title keeps its phone size on a computer.
+              context?.features.vertical !== "legal" && "sm:text-5xl",
+            )}
+          >
             {copy.title}
           </h1>
           {subtitle ? (

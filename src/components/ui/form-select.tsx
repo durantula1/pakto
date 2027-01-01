@@ -29,6 +29,7 @@ export function FormSelect({
   placeholder,
   className,
   isDisabled,
+  wrapOptions,
   "aria-label": ariaLabel,
 }: {
   id?: string;
@@ -41,6 +42,8 @@ export function FormSelect({
   placeholder?: string;
   className?: string;
   isDisabled?: boolean;
+  /** Long options take as many lines as they need instead of being cut at the width of the field. */
+  wrapOptions?: boolean;
   "aria-label"?: string;
 }) {
   const [own, setOwn] = useState(defaultValue ?? "");
@@ -92,7 +95,14 @@ export function FormSelect({
         <SelectContent>
           <SelectGroup>
             {options.map((option) => (
-              <SelectItem key={option.value} id={option.value}>
+              <SelectItem
+                key={option.value}
+                id={option.value}
+                className={cn(
+                  wrapOptions &&
+                    "py-2 [&>span:first-child]:min-w-0 [&>span:first-child]:shrink [&>span:first-child]:whitespace-normal",
+                )}
+              >
                 {option.label}
               </SelectItem>
             ))}

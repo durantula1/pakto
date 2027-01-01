@@ -54,7 +54,7 @@
 - Настройки: `src/app/app/settings/` (organization, notifications, security, privacy), `src/components/settings/` (`src/components/settings/settings-panes.tsx` списък на телефон), `src/modules/organizations/` (лого: `/api/logos`)
 - „Как работи“: `src/app/app/guide/page.tsx`, `legal-guide.tsx` (за кантори), `src/components/guide/scenario-player.tsx`
 - „Какво ново“: `src/lib/whats-new.ts` (версия и слайдове), `src/components/workspace/whats-new-dialog.tsx`
-- „Заяви функция“: `src/modules/feature-requests/`, `src/components/feature-requests/`, `src/app/api/feature-requests/`; админ изглед `src/app/app/admin/requests/`
+- „Заяви функция“: `src/modules/feature-requests/`, `src/components/feature-requests/`, `src/app/api/feature-requests/`; админ изглед `src/app/app/admin/requests/` (списък) и `src/app/app/admin/requests/[requestId]/page.tsx` (една заявка; старите линкове `?id=` пренасочват)
 - Поддръжка/обратна връзка: `src/modules/support/`, `src/components/support/`
 - Качване на файлове: `src/app/api/uploads/route.ts`, `src/lib/storage/`, `api/attachments`, `api/documents`
 
@@ -69,6 +69,7 @@
 
 - Дело = проект; страница `src/app/app/projects/[projectId]/page.tsx` с табове (Преглед, Срокове, Производства, Страни, Документи, Хонорари, Бележки), компоненти в `src/components/cases/` и `components/projects/`
 - `src/modules/cases/` — заявки (`queries.ts`), действия, `search.ts` (търсене), `attention.ts` („Днес“), `import-actions.ts` (много дела: списък или Excel; UI `src/components/cases/case-import.tsx`), `labels.ts`
+- Статус на цяло дело (Активно, Чака решение, Спряно, Приключено): `caseState` в `src/modules/cases/labels.ts`, `src/components/cases/case-status-badge.tsx`; меките етикети за кантори са в `globals.css` (`data-vertical`); подреждане по най-близък срок: `nextCaseEventAt` в `src/modules/calendar/queries.ts`
 - Свързани дела: `src/modules/cases/link-actions.ts`, `link-queries.ts`, `links.ts`; `src/components/cases/case-links.tsx`
 - Страни и ЕИК мониторинг: `src/modules/cases/party-*.ts`, `src/modules/registry/` (`monitor.ts`, `portal.ts` Търговски регистър, `watch.ts`), `src/lib/eik.ts`, `src/components/cases/case-parties.tsx`
 - Конфликт на интереси: `src/modules/cases/conflicts.ts`, `src/components/cases/conflict-notice.tsx` (в „Ново дело“, „Нов клиент“ и „Страни“)

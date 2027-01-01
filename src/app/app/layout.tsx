@@ -530,6 +530,7 @@ export default async function WorkspaceLayout({
         id={WORKSPACE_SHELL_ID}
         // PostHog session recordings mask every text inside (client names, amounts, addresses).
         data-ph-mask=""
+        data-vertical={context.features.vertical}
         data-ink={sidebarCollapsed ? "collapsed" : "expanded"}
         className="group/shell min-h-dvh bg-background transition-[padding] duration-200 motion-reduce:transition-none lg:pl-[16.875rem] lg:data-[sidebar=collapsed]:pl-[5.125rem]"
       >

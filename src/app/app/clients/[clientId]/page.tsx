@@ -17,6 +17,8 @@ import { can } from "@/lib/authz/permissions";
 import { requireTenantContext } from "@/lib/authz/tenant-context";
 import { managesClients, seesClients } from "@/modules/clients/access";
 import { ClientActions } from "@/components/clients/client-actions";
+import { CaseStatusBadge } from "@/components/cases/case-status-badge";
+import { reservedCases, suspendedCases } from "@/modules/calendar/queries";
 import { getClient, getClientHistory } from "@/modules/clients/queries";
 import { timelineLabel } from "@/components/change-orders/document-timeline";
 import { listFees } from "@/modules/cases/fee-queries";
@@ -126,6 +128,11 @@ export default async function ClientPage({
     (sum, fee) => sum + Math.min(fee.receivedMinor, fee.amountMinor),
     0,
   );
+  const caseIds = legal ? client.projects.map((project) => project.id) : [];
+  const [reserved, suspended] = await Promise.all([
+    reservedCases(context.organizationId, caseIds),
+    suspendedCases(context.organizationId, caseIds),
+  ]);
   const history = await getClientHistory(
     context,
     client.id,
@@ -322,26 +329,31 @@ export default async function ClientPage({
                     {project.siteAddress}
                   </p>
                 </div>,
-                <Badge
-                  key="status"
-                  variant={
-                    project.archivedAt
-                      ? projectStatusBadgeVariants.archived
+                legal ? (
+                  <CaseStatusBadge
+                    key="status"
+                    status={project.archivedAt ? "archived" : project.status}
+                    suspended={suspended.has(project.id)}
+                    reserved={reserved.has(project.id)}
+                  />
+                ) : (
+                  <Badge
+                    key="status"
+                    variant={
+                      project.archivedAt
+                        ? projectStatusBadgeVariants.archived
+                        : project.status === "active"
+                          ? projectStatusBadgeVariants.active
+                          : projectStatusBadgeVariants.completed
+                    }
+                  >
+                    {project.archivedAt
+                      ? "В архива"
                       : project.status === "active"
-                        ? projectStatusBadgeVariants.active
-                        : projectStatusBadgeVariants.completed
-                  }
-                >
-                  {project.archivedAt
-                    ? "В архива"
-                    : project.status === "active"
-                      ? legal
-                        ? "Активно"
-                        : "Активен"
-                      : legal
-                        ? "Приключено"
+                        ? "Активен"
                         : "Приключен"}
-                </Badge>,
+                  </Badge>
+                ),
                 ...(legal
                   ? fees.length
                     ? (() => {

@@ -10,12 +10,13 @@ import {
 import { ListPagination } from "@/components/workspace/list-filters";
 import { AllStatusesHint } from "@/components/workspace/all-statuses-hint";
 import { RowSummary } from "@/components/workspace/row-summary";
+import { CaseStatusBadge } from "@/components/cases/case-status-badge";
 import { FirstCase } from "@/components/cases/first-case";
 import { EmptyState } from "@/components/workspace/page/page-shell";
 import { can } from "@/lib/authz/permissions";
 import type { TenantContext } from "@/lib/authz/tenant-context";
 import { lastPage, PAGE_SIZE, pageHref, pageOffset } from "@/lib/pagination";
-import { proceedingStatusLabels } from "@/modules/cases/labels";
+import { cn } from "@/lib/utils";
 import { seesClients } from "@/modules/clients/access";
 import {
   nextCaseEvents,
@@ -34,7 +35,7 @@ const legalColumns: DataTableColumn[] = [
   { id: "name", header: "Дело", skeleton: "stack" },
   { id: "client", header: "Клиент" },
   { id: "status", header: "Статус", skeleton: "badge" },
-  { id: "next", header: "Следващо" },
+  { id: "next", header: "Следващо действие" },
 ];
 const nextFormat = new Intl.DateTimeFormat("bg-BG", {
   day: "2-digit",
@@ -58,14 +59,12 @@ const columns: DataTableColumn[] = [
 
 type Project = Awaited<ReturnType<typeof listProjects>>[number];
 
-/** A suspended case says so instead of "active". */
-function statusBadge(status: string, legal: boolean, suspended = false) {
-  if (suspended && status === "active")
-    return (
-      <Badge key="status" variant="warning-soft">
-        {proceedingStatusLabels.suspended}
-      </Badge>
-    );
+const dayMonthYear = (iso: string) => iso.split("-").reverse().join(".");
+
+/** Quieter lines between the cases than in the other lists. */
+const legalTableClassName = "[&_tr]:border-hairline";
+
+function statusBadge(status: string) {
   return (
     <Badge
       key="status"
@@ -75,7 +74,7 @@ function statusBadge(status: string, legal: boolean, suspended = false) {
         ] ?? "secondary"
       }
     >
-      {projectStatusLabel(status, legal)}
+      {projectStatusLabel(status)}
     </Badge>
   );
 }
@@ -103,6 +102,8 @@ function projectState(project: Project) {
   return null;
 }
 
+type NextEvent = { startsAt: Date; title: string; overdue: boolean };
+
 /** A case on a phone: its name and client, then the next hearing, deadline or meeting. */
 function CaseSummary({
   project,
@@ -111,27 +112,78 @@ function CaseSummary({
   suspended,
 }: {
   project: Project;
-  next?: { startsAt: Date; title: string };
+  next?: NextEvent;
   reservedOn?: string;
   suspended: boolean;
 }) {
+  const plain = project.status === "active" && !suspended && !reservedOn;
   return (
     <RowSummary
       title={project.name}
-      aside={next ? shortFormat.format(next.startsAt) : undefined}
+      aside={
+        next ? (
+          <span className={cn(next.overdue && "text-late-ink")}>
+            {shortFormat.format(next.startsAt)}
+          </span>
+        ) : undefined
+      }
       detail={
-        next?.title ?? project.clientName ?? project.contactName ?? "Без клиент"
+        next ? (
+          <span className={cn(next.overdue && "text-late-ink")}>
+            {next.overdue ? `Просрочен: ${next.title}` : next.title}
+          </span>
+        ) : reservedOn && project.status === "active" ? (
+          `обявено на ${dayMonthYear(reservedOn)}`
+        ) : (
+          (project.clientName ?? project.contactName ?? "Без клиент")
+        )
       }
       state={
-        project.status === "active" && !suspended
-          ? next
-            ? null
-            : reservedOn
-              ? `чака решение от ${reservedOn.split("-").reverse().join(".")}`
-              : "нищо насрочено"
-          : statusBadge(project.status, true, suspended)
+        plain ? (
+          next ? null : (
+            "нищо насрочено"
+          )
+        ) : (
+          <CaseStatusBadge
+            status={project.status}
+            suspended={suspended}
+            reserved={Boolean(reservedOn)}
+          />
+        )
       }
     />
+  );
+}
+
+/** What the case waits for: the next event (a missed deadline in red), or since when the court decides. */
+function nextCell(
+  project: Project,
+  event: NextEvent | undefined,
+  reservedOn: string | undefined,
+) {
+  if (event)
+    return (
+      <div key="next" className={cn(event.overdue && "text-late-ink")}>
+        <p
+          className={cn(
+            "font-mono text-sm tabular-nums",
+            event.overdue && "font-semibold",
+          )}
+        >
+          {nextFormat.format(event.startsAt)}
+          {event.overdue ? " · просрочен" : ""}
+        </p>
+        <p className={cn("text-sm", !event.overdue && "text-muted-foreground")}>
+          {event.title}
+        </p>
+      </div>
+    );
+  return (
+    <span key="next" className="text-sm text-muted-foreground">
+      {reservedOn && project.status === "active"
+        ? `обявено на ${dayMonthYear(reservedOn)}`
+        : "—"}
+    </span>
   );
 }
 
@@ -146,6 +198,7 @@ export async function ProjectsTable({
     query: string;
     status?: "active" | "completed" | "archived";
     clientId?: string;
+    sort?: "next";
   };
   page: number;
   searchState: Record<string, string>;
@@ -221,7 +274,7 @@ export async function ProjectsTable({
           context,
           projects.map((project) => project.id),
         )
-      : new Map<string, { startsAt: Date; title: string }>();
+      : new Map<string, NextEvent>();
   const reserved = legal
     ? await reservedCases(
         context.organizationId,
@@ -239,6 +292,7 @@ export async function ProjectsTable({
       <DataTable
         label={legal ? "Дела" : label}
         columns={legal ? legalColumns : columns}
+        className={legal ? legalTableClassName : undefined}
         rows={projects.map((project) => ({
           id: project.id,
           href: `/app/projects/${project.id}`,
@@ -256,7 +310,7 @@ export async function ProjectsTable({
               state={
                 project.status === "active"
                   ? projectState(project)
-                  : statusBadge(project.status, false)
+                  : statusBadge(project.status)
               }
             />
           ),
@@ -282,35 +336,22 @@ export async function ProjectsTable({
             ) : (
               (project.contactName ?? "Без клиент")
             ),
-            statusBadge(project.status, legal, suspended.has(project.id)),
+            legal ? (
+              <CaseStatusBadge
+                key="status"
+                status={project.status}
+                suspended={suspended.has(project.id)}
+                reserved={reserved.has(project.id)}
+              />
+            ) : (
+              statusBadge(project.status)
+            ),
             legal
-              ? (() => {
-                  const event = next.get(project.id);
-                  const reservedOn = reserved.get(project.id);
-                  if (!event && reservedOn)
-                    return (
-                      <div key="next">
-                        <p className="text-sm">Чака решение</p>
-                        <p className="text-sm text-muted-foreground">
-                          от {reservedOn.split("-").reverse().join(".")}
-                        </p>
-                      </div>
-                    );
-                  return event ? (
-                    <div key="next">
-                      <p className="font-mono text-sm tabular-nums">
-                        {nextFormat.format(event.startsAt)}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {event.title}
-                      </p>
-                    </div>
-                  ) : (
-                    <span key="next" className="text-muted-foreground">
-                      —
-                    </span>
-                  );
-                })()
+              ? nextCell(
+                  project,
+                  next.get(project.id),
+                  reserved.get(project.id),
+                )
               : (projectState(project) ?? (
                   <span key="state" className="text-muted-foreground">
                     —
@@ -337,6 +378,7 @@ export function ProjectsTableSkeleton({ legal = false }: { legal?: boolean }) {
     <DataTableSkeleton
       label={legal ? "Дела" : label}
       columns={legal ? legalColumns : columns}
+      className={legal ? legalTableClassName : undefined}
     />
   );
 }

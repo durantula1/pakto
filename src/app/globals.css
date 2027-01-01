@@ -359,14 +359,45 @@ html[data-auth="in"] .mf-when-out {
 }
 
 /*
- * iOS zooms the page when a field with text under 16px gets focus. Unlayered, so it wins over `text-sm`
+ * iOS zooms the page when a field (a native select too) with text under 16px gets focus. Unlayered, so it wins over `text-sm`
  * (the px is Safari's threshold; rem still applies when the person reads with larger text).
  */
 @media (max-width: 47.9375rem) {
-  :is(input, textarea).text-sm,
-  :is(input, textarea).text-xs {
+  :is(input, textarea, select).text-sm,
+  :is(input, textarea, select).text-xs {
     font-size: max(16px, 1rem);
   }
+}
+
+/*
+ * A law firm's status tags: soft fill, plain words, no outline (asked for by lawyers; other firms keep the
+ * outlined mono tags). Square like everything else. On <body>, because panels and dialogs render outside the shell.
+ */
+body:has([data-vertical="legal"]) [data-slot="badge"] {
+  border-color: transparent;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+body:has([data-vertical="legal"]) [data-slot="badge"]::before {
+  content: none;
+}
+body:has([data-vertical="legal"])
+  [data-slot="badge"]:is([data-variant="sent"]) {
+  background: var(--blue-tint);
+}
+body:has([data-vertical="legal"])
+  [data-slot="badge"]:is([data-variant="draft"], [data-variant="outline"]) {
+  background: var(--muted);
+}
+body:has([data-vertical="legal"])
+  [data-slot="badge"]:is(
+    [data-variant="draft"],
+    [data-variant="stone-soft"],
+    [data-variant="stone-struck"]
+  ) {
+  color: color-mix(in srgb, var(--ink) 70%, var(--muted));
 }
 
 /* A list of results shrinks with its popover (the keyboard leaves little room) instead of being cut off. */
