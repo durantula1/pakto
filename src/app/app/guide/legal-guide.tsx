@@ -3,6 +3,7 @@ import {
   BellRing,
   Calculator,
   CalendarCheck2,
+  CalendarDays,
   Euro,
   EyeOff,
   Eye,
@@ -173,6 +174,11 @@ export function LegalGuide({ features }: { features: OrganizationFeatures }) {
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {[
               {
+                icon: CalendarDays,
+                title: "Седмицата по часове",
+                text: "На компютър хващаш събитие с мишката и го пускаш в друг ден или час. Заседанията от ЕПЕП стоят на датата от съда.",
+              },
+              {
                 icon: CalendarCheck2,
                 title: "В телефона ти",
                 text: "„Календар“ → „Свържи с календар“ → Google, Apple или Outlook. Заседанията се появяват там и се обновяват на около час.",
@@ -180,7 +186,7 @@ export function LegalGuide({ features }: { features: OrganizationFeatures }) {
               {
                 icon: BellRing,
                 title: "Напомняне по имейл",
-                text: "Всяко събитие има напомняне: до отговорника, до целия екип или до клиента. Избираш го в самото събитие.",
+                text: "Всяко събитие има напомняне: до отговорника, до целия екип или до клиента. Избираш го в самото събитие, също и в свое време, например 45 минути преди.",
               },
               ...(features.morningDigest
                 ? [

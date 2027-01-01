@@ -82,7 +82,7 @@
 - Документи и шаблони: `src/modules/documents/` (`templates.ts`, `zip.ts`), `src/components/documents/`, `src/components/cases/case-file.tsx`
 - Заявки за документи от клиента: `src/modules/document-requests/`, `src/components/cases/document-requests.tsx`
 - Хонорари: `src/app/app/fees/page.tsx`, `src/modules/cases/fee-actions.ts`, `fee-queries.ts`, `src/components/cases/case-fees.tsx`; потвърждение от клиента `src/components/portal/fee-confirmation.tsx`
-- Календар: `src/app/app/calendar/`, `src/modules/calendar/` (`ics.ts`, `reminders.ts`, `recurrence.ts` — повтарящи се срещи: всяко повторение е отделен ред с общ `series_id`; `personal` = лично, вижда го само човекът, `notOthersPersonal` в `queries.ts`; отмятане от „Днес“ `checkEventAction`), `src/components/calendar/`, фийд `src/app/api/calendar/[token]/route.ts`
+- Календар: `src/app/app/calendar/`; при кантори седмицата по часове, месецът и местенето с плъзгане са в `src/components/calendar/legal-calendar.tsx` (места и часове: `src/modules/calendar/layout.ts`, цветове по вид: `labels.ts`, запис: `moveEventAction`); `src/modules/calendar/` (`ics.ts`, `reminders.ts`, `recurrence.ts` — повтарящи се срещи: всяко повторение е отделен ред с общ `series_id`; `personal` = лично, вижда го само човекът, `notOthersPersonal` в `queries.ts`; отмятане от „Днес“ `checkEventAction`), `src/components/calendar/`, фийд `src/app/api/calendar/[token]/route.ts`
 - Общи правила и етикети: `src/lib/legal.ts`
 
 ## Админ на платформата
