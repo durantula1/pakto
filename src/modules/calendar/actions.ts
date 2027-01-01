@@ -26,6 +26,7 @@ import { appUrl } from "@/lib/env/public";
 import { addDays, sofiaParts, sofiaToUtc } from "@/lib/sofia-time";
 import {
   checkableKinds,
+  maxReminderMinutes,
   personalKinds,
   reminderChoices,
 } from "@/modules/calendar/labels";
@@ -194,11 +195,18 @@ export async function saveEventAction(
 ): Promise<ActionResult> {
   return attempt(async () => {
     const data = eventSchema.parse(Object.fromEntries(formData));
-    const minutes = formData
-      .getAll("reminder")
-      .map(Number)
-      .filter((value) => allowedMinutes.has(value));
     const context = await requireTenantContext();
+    // A law firm may also write its own time ("45 минути преди").
+    const minutes = [
+      ...new Set(formData.getAll("reminder").map(Number)),
+    ].filter(
+      (value) =>
+        allowedMinutes.has(value) ||
+        (context.features.vertical === "legal" &&
+          Number.isInteger(value) &&
+          value >= 1 &&
+          value <= maxReminderMinutes),
+    );
     requireModule(context, "calendar");
     const projectId = data.projectId || null;
     const proceedingId = data.proceedingId || null;
@@ -368,6 +376,131 @@ export async function saveEventAction(
     });
     revalidateCalendar(projectId);
   }, "Събитието не беше запазено. Опитай отново.");
+}
+
+/**
+ * An event dragged to another day or time. It keeps its length, its people and its reminders, which move with
+ * it. A hearing read from ЕПЕП stays where the court put it. With `following` the rest of a series moves too.
+ */
+export async function moveEventAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const { eventId, date, time, scope } = z
+      .object({
+        eventId: z.uuid(),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        time: z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}$/)]),
+        scope: z.enum(["one", "following"]),
+      })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    requireModule(context, "calendar");
+    const event = await getEvent(context, eventId);
+    if (!event) throw new Error("Събитието не е намерено.");
+    if (event.status !== "scheduled")
+      throw new Error("Събитието вече е приключено.");
+    if (event.fromCourt)
+      throw new Error("Датата на това заседание идва от ЕПЕП.");
+    const shift = Math.round(
+      (Date.parse(date) - Date.parse(sofiaParts(event.startsAt).date)) /
+        86_400_000,
+    );
+    await getDatabase().transaction(async (tx) => {
+      const targets = await tx
+        .select({
+          id: calendarEvents.id,
+          startsAt: calendarEvents.startsAt,
+          endsAt: calendarEvents.endsAt,
+        })
+        .from(calendarEvents)
+        .where(
+          and(
+            eq(calendarEvents.organizationId, context.organizationId),
+            eq(calendarEvents.status, "scheduled"),
+            scope === "following" && event.seriesId
+              ? and(
+                  eq(calendarEvents.seriesId, event.seriesId),
+                  gte(calendarEvents.startsAt, event.startsAt),
+                )
+              : eq(calendarEvents.id, event.id),
+          ),
+        );
+      for (const target of targets) {
+        const startsAt = sofiaToUtc(
+          addDays(sofiaParts(target.startsAt).date, shift),
+          event.allDay || !time ? sofiaParts(target.startsAt).time : time,
+        );
+        await tx
+          .update(calendarEvents)
+          .set({
+            startsAt,
+            endsAt: target.endsAt
+              ? new Date(
+                  startsAt.getTime() +
+                    target.endsAt.getTime() -
+                    target.startsAt.getTime(),
+                )
+              : null,
+            updatedAt: new Date(),
+          })
+          .where(eq(calendarEvents.id, target.id));
+        await moveReminders(tx, target.id, startsAt, event.kind);
+      }
+    });
+    revalidateCalendar(event.projectId);
+  }, "Не беше преместено. Опитай отново.");
+}
+
+/**
+ * The same reminders around the new time. One already sent goes out again only when its new moment is still
+ * ahead; one whose moment has passed is dropped, except for a deadline, where the closest goes out at once.
+ */
+async function moveReminders(
+  tx: Tx,
+  eventId: string,
+  startsAt: Date,
+  kind: string,
+) {
+  const rows = await tx
+    .select()
+    .from(calendarReminders)
+    .where(eq(calendarReminders.eventId, eventId));
+  const now = Date.now();
+  const at = (minutes: number) => startsAt.getTime() - minutes * 60_000;
+  const passed = rows.filter((row) => at(row.offsetMinutes) <= now);
+  const nearest = passed
+    .filter((row) => row.recipient !== "client")
+    .sort((a, b) => a.offsetMinutes - b.offsetMinutes)[0];
+  const sendNow =
+    kind === "deadline" && startsAt.getTime() > now && !nearest?.sentAt
+      ? nearest
+      : undefined;
+  for (const row of rows) {
+    const sendAt = at(row.offsetMinutes);
+    if (sendAt > now || row === sendNow)
+      await tx
+        .update(calendarReminders)
+        .set({
+          sendAt: new Date(Math.max(sendAt, now)),
+          sentAt: null,
+          outcome: null,
+          outcomeNote: null,
+          attempts: 0,
+        })
+        .where(eq(calendarReminders.id, row.id));
+    else if (!row.sentAt)
+      // Kept as skipped, so moving the event back or further away brings it to life again.
+      await tx
+        .update(calendarReminders)
+        .set({
+          sendAt: new Date(sendAt),
+          sentAt: new Date(),
+          outcome: "skipped",
+          outcomeNote: "moved",
+        })
+        .where(eq(calendarReminders.id, row.id));
+  }
 }
 
 export async function deleteEventAction(

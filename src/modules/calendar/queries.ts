@@ -20,6 +20,7 @@ import {
   calendarFeeds,
   calendarReminders,
   caseProceedings,
+  epepHearings,
   organizationMembers,
   profiles,
   projectMembers,
@@ -54,6 +55,8 @@ export type CalendarEvent = {
   proceedingLabel: string | null;
   postponedToId: string | null;
   seriesId: string | null;
+  /** The date is read from ЕПЕП and follows the court. */
+  fromCourt: boolean;
   reminders: {
     minutes: number;
     recipient: ReminderRecipient;
@@ -107,6 +110,7 @@ const eventColumns = {
   proceedingNumber: caseProceedings.caseNumber,
   postponedToId: calendarEvents.postponedToId,
   seriesId: calendarEvents.seriesId,
+  fromCourt: sql<boolean>`exists (select 1 from ${epepHearings} h where h.calendar_event_id = ${calendarEvents.id})`,
 };
 
 async function withReminders(
