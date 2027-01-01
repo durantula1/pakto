@@ -13,6 +13,7 @@ import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import {
   addFeeAction,
+  cancelFeePaymentAction,
   deleteFeeAction,
   markFeePaidAction,
   recordFeePartAction,
@@ -33,6 +34,7 @@ export type CaseFee = {
   requested: boolean;
   confirmedOn: string | null;
   remindedOn: string | null;
+  payments: { id: string; amountMinor: number; receivedOn: string }[];
 };
 
 const euro = new Intl.NumberFormat("bg-BG", {
@@ -177,6 +179,37 @@ export function CaseFees({
                       Платени {money(fee.receivedMinor)} · остават{" "}
                       {money(feeRest(fee))}
                     </p>
+                  ) : null}
+                  {canManage && fee.payments.length ? (
+                    <ul className="mt-1 text-xs text-muted-foreground tabular-nums">
+                      {fee.payments.map((payment) => (
+                        <li
+                          key={payment.id}
+                          className="flex items-center gap-1"
+                        >
+                          {day(payment.receivedOn)} ·{" "}
+                          {money(payment.amountMinor)}
+                          <ConfirmDialog
+                            trigger={
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                aria-label={`Отмени плащането от ${money(payment.amountMinor)}, ${day(payment.receivedOn)}`}
+                                className="h-7 px-1.5 text-xs font-normal underline underline-offset-2 max-sm:h-9"
+                              >
+                                Отмени
+                              </Button>
+                            }
+                            title="Да отменя ли плащането?"
+                            description={`${money(payment.amountMinor)} от ${day(payment.receivedOn)} по „${fee.title}“ вече няма да се брои. Клиентът получава имейл за това. После можеш да запишеш вярното плащане.`}
+                            confirmLabel="Отмени плащането"
+                            action={cancelFeePaymentAction}
+                            fields={{ projectId, receiptId: payment.id }}
+                            success="Плащането е отменено"
+                          />
+                        </li>
+                      ))}
+                    </ul>
                   ) : null}
                   {done ? null : (
                     <DueDate
