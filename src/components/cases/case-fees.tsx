@@ -3,7 +3,9 @@
 import { Check, Send, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import {
   addFeeAction,
   deleteFeeAction,
@@ -170,21 +172,24 @@ export function CaseFees({
                   </ActionForm>
                 ) : null}
                 {canManage && !fee.confirmedOn && fee.receivedMinor === 0 ? (
-                  <ActionForm
+                  <ConfirmDialog
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-label={`Изтрий „${fee.title}“`}
+                        className="size-9 text-muted-foreground"
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    }
+                    title="Да изтрия ли хонорара?"
+                    description={`„${fee.title}“ ще изчезне от хонорарите по делото.`}
+                    confirmLabel="Изтрий"
                     action={deleteFeeAction}
+                    fields={{ projectId, installmentId: fee.id }}
                     success="Хонорарът е изтрит"
-                  >
-                    <input type="hidden" name="projectId" value={projectId} />
-                    <input type="hidden" name="installmentId" value={fee.id} />
-                    <button
-                      type="submit"
-                      aria-label={`Изтрий „${fee.title}“`}
-                      title="Изтрий"
-                      className="inline-flex size-9 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
-                    >
-                      <X className="size-4" />
-                    </button>
-                  </ActionForm>
+                  />
                 ) : null}
               </li>
             );

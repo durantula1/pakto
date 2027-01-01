@@ -59,6 +59,7 @@ export function ActionForm({
         setError(result.error);
         return;
       }
+      unfinished.current = true;
       startTransition(() => setSucceeded((count) => count + 1));
     } catch (cause) {
       if (cause instanceof Error && cause.message.includes("NEXT_REDIRECT"))
@@ -71,14 +72,24 @@ export function ActionForm({
     }
   }
 
+  // Often the success removes this very form: a deleted row, or a page re-keyed on the new status.
+  // Its effect never runs then, so the unmount finishes the job instead. Without this the action went
+  // through with no message at all.
+  const unfinished = useRef(false);
+  const finish = useRef<() => void>(() => {});
   useEffect(() => {
-    if (!succeeded) return;
-    if (!redirects) toast.success(success);
-    onSuccess?.();
-    overlay?.close();
-    // Runs once per success; the callbacks are read fresh each time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    finish.current = () => {
+      if (!unfinished.current) return;
+      unfinished.current = false;
+      if (!redirects) toast.success(success);
+      onSuccess?.();
+      overlay?.close();
+    };
+  });
+  useEffect(() => {
+    if (succeeded) finish.current();
   }, [succeeded]);
+  useEffect(() => () => finish.current(), []);
 
   // The save button of a long form stays in sight while its end, where the reason is, may not be.
   useEffect(() => {

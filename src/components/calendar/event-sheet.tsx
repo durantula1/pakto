@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import { useVertical } from "@/components/workspace/terms-provider";
 import {
   EventForm,
@@ -575,28 +576,39 @@ function EventDetails({
               >
                 Редактирай
               </Button>
-              <ActionForm
+              <ConfirmDialog
+                trigger={
+                  <Button type="button" variant="outline" className="text-late">
+                    {event.seriesId ? "Изтрий само тази" : "Изтрий"}
+                  </Button>
+                }
+                title="Да изтрия ли събитието?"
+                description={`„${event.title}“ ще изчезне от календара. Това не може да се върне.`}
+                confirmLabel="Изтрий"
                 action={deleteEventAction}
+                fields={{ eventId: event.id }}
                 success="Събитието е изтрито"
                 onSuccess={onClose}
-              >
-                <input type="hidden" name="eventId" value={event.id} />
-                <ActionSubmit variant="outline" className="text-late">
-                  {event.seriesId ? "Изтрий само тази" : "Изтрий"}
-                </ActionSubmit>
-              </ActionForm>
+              />
               {event.seriesId ? (
-                <ActionForm
+                <ConfirmDialog
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="text-late"
+                    >
+                      Изтрий тази и следващите
+                    </Button>
+                  }
+                  title="Да изтрия ли тази и следващите?"
+                  description={`„${event.title}“ ще изчезне от календара на тази дата и всички след нея.`}
+                  confirmLabel="Изтрий"
                   action={deleteEventAction}
+                  fields={{ eventId: event.id, scope: "following" }}
                   success="Събитията са изтрити"
                   onSuccess={onClose}
-                >
-                  <input type="hidden" name="eventId" value={event.id} />
-                  <input type="hidden" name="scope" value="following" />
-                  <ActionSubmit variant="outline" className="text-late">
-                    Изтрий тази и следващите
-                  </ActionSubmit>
-                </ActionForm>
+                />
               ) : null}
             </div>
           </>

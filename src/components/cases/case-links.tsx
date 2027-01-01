@@ -11,6 +11,7 @@ import {
   type SearchSelectOption,
 } from "@/components/ui/search-select";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
+import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import type { ProceedingInstance, ProceedingStatus } from "@/db/schema";
 import {
   caseLinkRoleLabels,
@@ -122,19 +123,23 @@ export function CaseLinks({
                   ) : null}
                 </div>
                 {canManage ? (
-                  <ActionForm
+                  <ConfirmDialog
+                    trigger={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-8 px-2 text-sm"
+                      >
+                        Махни
+                      </Button>
+                    }
+                    title="Да махна ли връзката?"
+                    description={`Двете дела остават, само връзката с „${link.name}“ изчезва.`}
+                    confirmLabel="Махни"
                     action={unlinkCaseAction}
+                    fields={{ linkId: link.id, projectId }}
                     success="Връзката е махната"
-                  >
-                    <input type="hidden" name="linkId" value={link.id} />
-                    <input type="hidden" name="projectId" value={projectId} />
-                    <ActionSubmit
-                      variant="outline"
-                      className="h-8 px-2 text-sm"
-                    >
-                      Махни
-                    </ActionSubmit>
-                  </ActionForm>
+                  />
                 ) : null}
               </li>
             ))}
