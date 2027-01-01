@@ -15,6 +15,9 @@ type PortalFee = {
   id: string;
   title: string;
   amountMinor: number;
+  receivedMinor: number;
+  /** ISO date the fee is due on, when one is agreed. */
+  dueOn: string | null;
   paid: boolean;
   confirmed: boolean;
 };
@@ -55,6 +58,19 @@ export function FeeConfirmation({
               {fee.title}
               {fee.paid ? (
                 <span className="ml-2 text-xs font-medium text-ok">Платен</span>
+              ) : fee.dueOn || fee.receivedMinor > 0 ? (
+                <span className="block text-xs text-muted-foreground">
+                  {[
+                    fee.receivedMinor > 0
+                      ? `платени ${euro.format(fee.receivedMinor / 100)}`
+                      : null,
+                    fee.dueOn
+                      ? `срок ${fee.dueOn.split("-").reverse().join(".")}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               ) : null}
             </span>
             <span className="font-medium tabular-nums">

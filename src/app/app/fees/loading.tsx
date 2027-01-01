@@ -1,39 +1,38 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { DataTableSkeleton } from "@/components/workspace/data-table";
 import { FeesSwitch } from "@/components/workspace/fees-switch";
 import { PageHeader } from "@/components/workspace/page/page-header";
 import { PageShell } from "@/components/workspace/page/page-shell";
+import { FeeTotals, feeColumns, feesTableClassName } from "./fees-frame";
 
-/** The fees page's frame while it loads: the four totals, then the list of fees. */
+/** The fees page's frame while it loads: the four totals, the filters, then the table. */
 export default function FeesLoading() {
   return (
-    <PageShell loading className="gap-5">
+    <PageShell loading className="gap-4">
       <PageHeader page="fees" />
       <FeesSwitch current="fees" />
-      <div className="grid border border-ink bg-card sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className="flex flex-col gap-2 border-b border-ink p-4 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0"
-          >
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-7 w-28" />
-          </div>
+      <FeeTotals
+        items={[
+          "Остава за плащане",
+          "Просрочени",
+          "Получено този месец",
+          "Получено тази година",
+        ].map((label) => ({
+          label,
+          value: <Skeleton className="h-6 w-28" />,
+        }))}
+      />
+      <div className="flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2">
+        {["sm:w-52", "sm:w-52", "sm:w-24", "sm:w-36"].map((width, index) => (
+          <Skeleton key={index} className={`h-8 max-sm:h-11 ${width}`} />
         ))}
       </div>
-      <ul className="border-t border-ink">
-        {Array.from({ length: 5 }, (_, index) => (
-          <li
-            key={index}
-            className="flex items-center gap-4 border-b px-1 py-3"
-          >
-            <div className="flex flex-1 flex-col gap-1.5">
-              <Skeleton className="h-4 w-56 max-w-full" />
-              <Skeleton className="h-3 w-40 max-w-full" />
-            </div>
-            <Skeleton className="h-4 w-16" />
-          </li>
-        ))}
-      </ul>
+      <DataTableSkeleton
+        label="Хонорари"
+        columns={feeColumns(false)}
+        density="compact"
+        className={feesTableClassName}
+      />
     </PageShell>
   );
 }

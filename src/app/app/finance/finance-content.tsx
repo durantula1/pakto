@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Banknote,
@@ -35,6 +36,7 @@ import { cn } from "@/lib/utils";
 import {
   countReceipts,
   listReceipts,
+  sofiaToday,
   sumReceiptsByMonth,
   type ReceiptFilters,
 } from "@/modules/finance/queries";
@@ -158,6 +160,99 @@ function Delta({ current, previous }: { current: bigint; previous: bigint }) {
   );
 }
 
+/**
+ * A law firm's income: the total of every year and, for the year the period ends in, of each month. A tap
+ * shows the payments behind the number. Follows the other filters, never the period.
+ */
+function IncomeByMonth({
+  rows,
+  year,
+  today,
+  searchState,
+}: {
+  rows: { month: string; total: string }[];
+  year: string;
+  today: string;
+  searchState: Record<string, string>;
+}) {
+  const months = new Map(rows.map((row) => [row.month, cents(row.total)]));
+  const years = new Map<string, bigint>([
+    [today.slice(0, 4), 0n],
+    [year, 0n],
+  ]);
+  for (const [month, total] of months)
+    years.set(month.slice(0, 4), (years.get(month.slice(0, 4)) ?? 0n) + total);
+  const href = (from: string, to: string) =>
+    pageHref("/app/finance", { ...searchState, from, to }, "page", 1);
+  const lastDay = (month: string) =>
+    new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0))
+      .toISOString()
+      .slice(0, 10);
+  const chosen = (from: string, to: string) =>
+    searchState.from === from && searchState.to === to;
+  return (
+    <section className="border border-ink bg-card">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-ink px-4 py-3">
+        <h2 className="text-base font-semibold">Приходи по месеци</h2>
+        <nav aria-label="Година" className="flex flex-wrap gap-2">
+          {[...years]
+            .sort(([left], [right]) => right.localeCompare(left))
+            .map(([item, total]) => (
+              <Link
+                key={item}
+                scroll={false}
+                href={href(`${item}-01-01`, `${item}-12-31`)}
+                aria-current={item === year ? "true" : undefined}
+                className={cn(
+                  "border border-ink px-3 py-1.5 text-sm tabular-nums",
+                  item === year ? "bg-ink text-paper" : "hover:bg-muted",
+                )}
+              >
+                {item} ·{" "}
+                <span className="font-semibold">
+                  {formatCents(total, "EUR")}
+                </span>
+              </Link>
+            ))}
+        </nav>
+      </div>
+      <ul className="grid grid-cols-3 gap-px bg-hairline sm:grid-cols-4 xl:grid-cols-6">
+        {Array.from({ length: 12 }, (_, index) => {
+          const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+          const total = months.get(month) ?? 0n;
+          const from = `${month}-01`;
+          const to = lastDay(month);
+          return (
+            <li key={month} className="bg-card">
+              <Link
+                scroll={false}
+                href={href(from, to)}
+                aria-current={chosen(from, to) ? "true" : undefined}
+                className={cn(
+                  "block px-3 py-2.5 hover:bg-muted sm:px-4",
+                  chosen(from, to) && "bg-blue-tint",
+                )}
+              >
+                <span className="block text-xs text-muted-foreground">
+                  {monthName.format(new Date(`${from}T00:00:00Z`))}
+                </span>
+                <span
+                  className={cn(
+                    "block tabular-nums",
+                    total ? "font-semibold" : "text-muted-foreground",
+                  )}
+                >
+                  {total ? formatCents(total, "EUR") : "—"}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** No receipts at all reads as a first step; no match for the filters offers a way back. */
 function FinanceEmpty({
   filtered,
@@ -216,19 +311,27 @@ export async function FinanceContent({
   searchState: Record<string, string>;
 }) {
   const legal = context.features.vertical === "legal";
-  const [monthlyRows, previousRows, pageRows, total] = await Promise.all([
-    sumReceiptsByMonth(context, filters),
-    sumReceiptsByMonth(context, {
-      ...filters,
-      ...previousRange(filters.from, filters.to),
-    }),
-    listReceipts(context, {
-      ...filters,
-      limit: PAGE_SIZE,
-      offset: pageOffset(page),
-    }),
-    countReceipts(context, filters),
-  ]);
+  const [monthlyRows, previousRows, pageRows, total, everyMonth] =
+    await Promise.all([
+      sumReceiptsByMonth(context, filters),
+      sumReceiptsByMonth(context, {
+        ...filters,
+        ...previousRange(filters.from, filters.to),
+      }),
+      listReceipts(context, {
+        ...filters,
+        limit: PAGE_SIZE,
+        offset: pageOffset(page),
+      }),
+      countReceipts(context, filters),
+      legal
+        ? sumReceiptsByMonth(context, {
+            ...filters,
+            from: "1900-01-01",
+            to: "9999-12-31",
+          })
+        : [],
+    ]);
   if (!pageRows.length && page > lastPage(total))
     redirect(pageHref("/app/finance", searchState, "page", lastPage(total)));
   const monthly = new Map(
@@ -262,6 +365,14 @@ export async function FinanceContent({
         }
         chart={<FinanceChart data={chartData} compact className="h-32" />}
       />
+      {legal ? (
+        <IncomeByMonth
+          rows={everyMonth}
+          year={lastMonth.slice(0, 4)}
+          today={sofiaToday()}
+          searchState={searchState}
+        />
+      ) : null}
       {/* An empty result only replaces the table, so the page keeps the skeleton's shape. */}
       {total === 0 ? (
         <FinanceEmpty

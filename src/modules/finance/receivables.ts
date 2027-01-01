@@ -38,6 +38,8 @@ export type Receivable = {
   title: string;
   currency: string;
   dueOn: string;
+  /** False for a law firm's fee with no agreed date. */
+  hasDueDate: boolean;
   remainingMinor: bigint;
   /** The client says it is paid and the company has not confirmed yet. */
   claimed: boolean;
@@ -68,6 +70,7 @@ export async function loadReceivables(
       amount: paymentInstallments.amount,
       currency: paymentInstallments.currency,
       dueOn: paymentInstallments.dueOn,
+      hasDueDate: paymentInstallments.hasDueDate,
       remindedAt: paymentInstallments.clientRemindedAt,
       requestedAt: paymentInstallments.confirmationRequestedAt,
       confirmedAt: paymentInstallments.clientConfirmedAt,
@@ -163,6 +166,7 @@ export async function loadReceivables(
         title: row.title,
         currency: row.currency,
         dueOn: row.dueOn,
+        hasDueDate: row.hasDueDate,
         remainingMinor,
         claimed: claimed.has(row.id) || claimed.has(row.projectId),
         remindedAt: row.remindedAt,

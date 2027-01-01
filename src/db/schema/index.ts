@@ -1104,6 +1104,8 @@ export const paymentInstallments = appSchema.table(
     amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
     currency: char("currency", { length: 3 }).notNull(),
     dueOn: date("due_on").notNull(),
+    /** False only for a law firm's fee with no agreed date: `dueOn` is then the day it was added. */
+    hasDueDate: boolean("has_due_date").notNull().default(true),
     /** A law firm's fee: when the client was asked to confirm it, and when they did. */
     confirmationRequestedAt: timestamp("confirmation_requested_at", {
       withTimezone: true,

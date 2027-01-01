@@ -1,17 +1,25 @@
 "use client";
 
-import { Check, Send, X } from "lucide-react";
+import { useState } from "react";
+import { CalendarPlus, Check, Pencil, Send, X } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { FeeStatusBadge } from "@/components/cases/fee-status-badge";
 import { ActionForm, ActionSubmit } from "@/components/workspace/action-form";
 import { ConfirmDialog } from "@/components/workspace/confirm-dialog";
 import {
   addFeeAction,
   deleteFeeAction,
   markFeePaidAction,
+  recordFeePartAction,
   requestFeeConfirmationAction,
+  setFeeDueDateAction,
 } from "@/modules/cases/fee-actions";
+import { feeRest, feeStatus } from "@/modules/cases/fees";
 import { RemindPayment } from "@/components/finance/remind-payment";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +28,8 @@ export type CaseFee = {
   title: string;
   amountMinor: number;
   receivedMinor: number;
+  /** ISO date, or null when nobody agreed one. */
+  dueOn: string | null;
   requested: boolean;
   confirmedOn: string | null;
   remindedOn: string | null;
@@ -32,22 +42,26 @@ const euro = new Intl.NumberFormat("bg-BG", {
   useGrouping: "always",
 });
 const money = (minor: number) => euro.format(minor / 100);
+const day = (value: string) => value.split("-").reverse().join(".");
 
 /**
  * A law firm's fees in a case: type what it is for and how much, press "Добави". Each fee can be
- * marked paid in one click, and the open ones go to the client for confirmation in one more.
+ * marked paid in one click (or partly paid, with a sum), may have a due date, and the open ones go to the client for confirmation in one more.
  */
 export function CaseFees({
   projectId,
   fees,
+  today,
   canManage,
   portal,
 }: {
   projectId: string;
   fees: CaseFee[];
+  today: string;
   canManage: boolean;
   portal: boolean;
 }) {
+  const [added, setAdded] = useState(0);
   const total = fees.reduce((sum, fee) => sum + fee.amountMinor, 0);
   const paid = fees.reduce(
     (sum, fee) => sum + Math.min(fee.receivedMinor, fee.amountMinor),
@@ -85,6 +99,7 @@ export function CaseFees({
         <ActionForm
           action={addFeeAction}
           success="Хонорарът е добавен"
+          onSuccess={() => setAdded((count) => count + 1)}
           className="grid gap-2"
         >
           <input type="hidden" name="projectId" value={projectId} />
@@ -111,6 +126,18 @@ export function CaseFees({
                 €
               </span>
             </div>
+            <div className="flex items-center gap-2 sm:w-52">
+              <span className="shrink-0 text-sm text-muted-foreground">
+                Падеж
+              </span>
+              {/* A date field keeps its value when the form resets: a new one, or the next fee gets this date. */}
+              <DatePicker
+                key={added}
+                name="dueOn"
+                aria-label="Падеж, по желание"
+                className="h-11"
+              />
+            </div>
             <ActionSubmit className="h-11 px-5">Добави</ActionSubmit>
           </div>
         </ActionForm>
@@ -121,13 +148,19 @@ export function CaseFees({
           {fees.map((fee) => {
             const done = fee.receivedMinor >= fee.amountMinor;
             const partial = !done && fee.receivedMinor > 0;
+            const status = feeStatus(fee, today);
             return (
               <li
                 key={fee.id}
                 className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-3"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{fee.title}</p>
+                <div className="min-w-60 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                    {fee.title}
+                    {status === "late" || status === "partial" ? (
+                      <FeeStatusBadge status={status} />
+                    ) : null}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     {fee.confirmedOn ? (
                       <span className="text-ok">
@@ -138,8 +171,21 @@ export function CaseFees({
                     ) : (
                       "Не е изпратен на клиента"
                     )}
-                    {partial ? ` · платени ${money(fee.receivedMinor)}` : null}
                   </p>
+                  {partial ? (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      Платени {money(fee.receivedMinor)} · остават{" "}
+                      {money(feeRest(fee))}
+                    </p>
+                  ) : null}
+                  {done ? null : (
+                    <DueDate
+                      projectId={projectId}
+                      fee={fee}
+                      late={status === "late"}
+                      canManage={canManage}
+                    />
+                  )}
                 </div>
                 <span className="text-lg font-semibold tabular-nums">
                   {money(fee.amountMinor)}
@@ -160,6 +206,9 @@ export function CaseFees({
                     <Check className="size-4" /> Платен
                   </span>
                 ) : canManage ? (
+                  <PartPayment projectId={projectId} fee={fee} today={today} />
+                ) : null}
+                {!done && canManage ? (
                   <ActionForm
                     action={markFeePaidAction}
                     success="Записано като платено"
@@ -228,5 +277,139 @@ export function CaseFees({
         </ActionForm>
       ) : null}
     </section>
+  );
+}
+
+/** When the fee is due: a small line that opens the date. Optional, so it never stands in the way. */
+function DueDate({
+  projectId,
+  fee,
+  late,
+  canManage,
+}: {
+  projectId: string;
+  fee: CaseFee;
+  late: boolean;
+  canManage: boolean;
+}) {
+  const text = fee.dueOn ? `Падеж ${day(fee.dueOn)}` : null;
+  const tone = late ? "font-medium text-late-ink" : "text-muted-foreground";
+  if (!canManage)
+    return text ? (
+      <p className={cn("text-xs tabular-nums", tone)}>{text}</p>
+    ) : null;
+  return (
+    <PopoverTrigger>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={`${text ?? "Добави падеж"}: „${fee.title}“`}
+        className={cn(
+          "-ml-1 h-7 gap-1.5 px-1 text-xs font-normal tabular-nums max-sm:h-9",
+          tone,
+        )}
+      >
+        {text ? (
+          <>
+            {text} <Pencil className="size-3" />
+          </>
+        ) : (
+          <>
+            <CalendarPlus className="size-3.5" /> Добави падеж
+          </>
+        )}
+      </Button>
+      <Popover placement="bottom start" className="p-4">
+        <ActionForm
+          action={setFeeDueDateAction}
+          success="Падежът е записан"
+          className="grid gap-3"
+        >
+          <input type="hidden" name="projectId" value={projectId} />
+          <input type="hidden" name="installmentId" value={fee.id} />
+          <Field>
+            <FieldLabel htmlFor={`fee-due-${fee.id}`}>Падеж</FieldLabel>
+            <DatePicker
+              id={`fee-due-${fee.id}`}
+              name="dueOn"
+              required
+              aria-label="Падеж"
+              defaultValue={fee.dueOn ?? ""}
+              className="h-10"
+            />
+          </Field>
+          <ActionSubmit className="h-10">Запази</ActionSubmit>
+        </ActionForm>
+        {fee.dueOn ? (
+          <ActionForm
+            action={setFeeDueDateAction}
+            success="Падежът е махнат"
+            className="grid"
+          >
+            <input type="hidden" name="projectId" value={projectId} />
+            <input type="hidden" name="installmentId" value={fee.id} />
+            <input type="hidden" name="dueOn" value="" />
+            <ActionSubmit variant="outline" className="h-10">
+              Махни падежа
+            </ActionSubmit>
+          </ActionForm>
+        ) : null}
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
+function PartPayment({
+  projectId,
+  fee,
+  today,
+}: {
+  projectId: string;
+  fee: CaseFee;
+  today: string;
+}) {
+  return (
+    <PopoverTrigger>
+      <Button type="button" variant="outline" className="h-9">
+        Частично плащане
+      </Button>
+      <Popover placement="bottom end" className="p-4">
+        <ActionForm
+          action={recordFeePartAction}
+          success="Плащането е записано"
+          className="grid gap-3"
+        >
+          <input type="hidden" name="projectId" value={projectId} />
+          <input type="hidden" name="installmentId" value={fee.id} />
+          <Field>
+            <FieldLabel htmlFor={`fee-part-${fee.id}`}>
+              Колко е платено (€)
+            </FieldLabel>
+            <Input
+              id={`fee-part-${fee.id}`}
+              name="amount"
+              required
+              autoFocus
+              inputMode="decimal"
+              placeholder={`до ${money(feeRest(fee))}`}
+              className="h-10 tabular-nums"
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`fee-part-day-${fee.id}`}>Дата</FieldLabel>
+            <DatePicker
+              id={`fee-part-day-${fee.id}`}
+              name="receivedOn"
+              required
+              max="today"
+              aria-label="Дата на плащането"
+              defaultValue={today}
+              className="h-10"
+            />
+          </Field>
+          <ActionSubmit className="h-10">Запиши</ActionSubmit>
+        </ActionForm>
+      </Popover>
+    </PopoverTrigger>
   );
 }
