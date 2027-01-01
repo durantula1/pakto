@@ -32,7 +32,7 @@ import type { TenantContext } from "@/lib/authz/tenant-context";
 import { normalizePhone } from "@/modules/clients/operations";
 
 /** Projects the caller may see; a client exists for them only through these. */
-function visibleProject(context: TenantContext): SQL | undefined {
+export function visibleProject(context: TenantContext): SQL | undefined {
   if (seesAllProjects(context)) return undefined;
   const db = getDatabase();
   return exists(
@@ -71,16 +71,22 @@ function matches(query: string) {
   );
 }
 
-function clientFilters(
-  context: TenantContext,
-  filters: { query?: string; archived?: boolean },
-) {
+/** Active clients by default; `all` takes the archived too. */
+export type ClientFilters = {
+  query?: string;
+  archived?: boolean;
+  all?: boolean;
+};
+
+export function clientFilters(context: TenantContext, filters: ClientFilters) {
   return and(
     eq(clients.organizationId, context.organizationId),
     isNull(clients.mergedIntoId),
-    filters.archived
-      ? sql`${clients.archivedAt} is not null`
-      : isNull(clients.archivedAt),
+    filters.all
+      ? undefined
+      : filters.archived
+        ? sql`${clients.archivedAt} is not null`
+        : isNull(clients.archivedAt),
     filters.query ? matches(filters.query) : undefined,
   );
 }
@@ -125,7 +131,7 @@ export async function listClients(
 
 export async function countClients(
   context: TenantContext,
-  filters: { query?: string; archived?: boolean },
+  filters: ClientFilters,
 ) {
   const db = getDatabase();
   const [row] = await db
@@ -155,6 +161,7 @@ export async function getClient(context: TenantContext, clientId: string) {
       address: clients.address,
       notes: clients.notes,
       eik: clients.eik,
+      kind: clients.kind,
       archivedAt: clients.archivedAt,
       createdAt: clients.createdAt,
     })

@@ -355,6 +355,8 @@ export const clients = appSchema.table(
     notes: text("notes"),
     /** ЕИК of a company client; the Commercial Register is watched for it (law firms). */
     eik: text("eik"),
+    /** "person" or "company" when a law firm chose it; null is worked out, see modules/clients/kind.ts. */
+    kind: text("kind"),
     mergedIntoId: uuid("merged_into_id").references(
       (): AnyPgColumn => clients.id,
     ),

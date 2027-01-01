@@ -42,6 +42,11 @@ const clientSchema = z.object({
       (value) => value === null || isValidEik(value),
       "Този ЕИК не е валиден. Провери цифрите.",
     ),
+  // Empty until someone chooses: then it follows the name and the ЕИК.
+  kind: z
+    .enum(["", "person", "company"])
+    .optional()
+    .transform((value) => value || null),
 });
 
 /** „Нов клиент“: a client before any project, opened on their card so the first project can follow. */
@@ -77,6 +82,7 @@ export async function createClientAction(
       address: data.address || null,
       notes: data.notes || null,
       eik: data.eik,
+      kind: data.kind,
     }),
   );
   if (data.eik) await watchCompany(data.eik);
@@ -142,6 +148,7 @@ export async function updateClientAction(
           address: data.address || null,
           notes: data.notes || null,
           ...(formData.has("eik") ? { eik: data.eik } : {}),
+          ...(formData.has("kind") ? { kind: data.kind } : {}),
           updatedAt: new Date(),
         })
         .where(eq(clients.id, client.id));
@@ -332,6 +339,7 @@ export async function mergeClientsAction(
           phone: keep.phone ?? merge.phone,
           phoneNormalized: keep.phoneNormalized ?? merge.phoneNormalized,
           address: keep.address ?? merge.address,
+          kind: keep.kind ?? merge.kind,
           notes: [keep.notes, merge.notes].filter(Boolean).join("\n\n") || null,
           archivedAt: null,
           updatedAt: new Date(),

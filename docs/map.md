@@ -48,7 +48,7 @@
 - Задачи: `src/app/app/tasks/`, `src/modules/tasks/`, `src/components/tasks/` (`src/components/tasks/my-day.tsx` на телефон, `task-board.tsx` на компютър)
 - Каталог: `src/app/app/catalog/`, `src/modules/catalog/`, `src/components/catalog/`
 - Цена на покупка и „по-малка печалба“ при поскъпнал материал: `src/modules/catalog/costs.ts` (връзка ред→материал в `line_item_costs`, активни оферти, известие), „Нови цени от доставчика“ в `src/modules/catalog/actions.ts` + `catalog-manager.tsx`, блок в „Днес“ `src/components/catalog/cost-alerts-card.tsx`, лента в офертата `src/components/catalog/cost-alert.tsx`; пример на началната: `PriceRise` в `src/components/marketing/landing-islands.tsx`
-- Клиенти: `src/app/app/clients/` (вкл. `duplicates`), `src/modules/clients/`, `src/components/clients/`
+- Клиенти: `src/app/app/clients/` (вкл. `duplicates`), `src/modules/clients/`, `src/components/clients/`; за кантори регистърът е `src/app/app/clients/client-register.tsx` + `src/modules/clients/register.ts` (активни дела, неплатени хонорари, последна активност), физическо/юридическо лице `src/modules/clients/kind.ts`
 - Въпроси/заявки от клиенти: `src/app/app/requests/`, `src/modules/messages/`; бележки `src/modules/notes/`; избори на клиента `src/modules/client-choices/`
 - Известия: `src/app/app/notifications/`, `src/modules/notifications/` (events, staff, client, preferences), `src/components/notifications/`; живо обновяване `src/lib/live/hub.ts` + `src/app/api/live/route.ts`
 - Настройки: `src/app/app/settings/` (organization, notifications, security, privacy), `src/components/settings/` (`src/components/settings/settings-panes.tsx` списък на телефон), `src/modules/organizations/` (лого: `/api/logos`)

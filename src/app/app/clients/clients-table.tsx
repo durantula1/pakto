@@ -26,11 +26,6 @@ const columns: DataTableColumn[] = [
   },
 ];
 
-const legalColumns: DataTableColumn[] = [
-  { id: "name", header: "Клиент", skeleton: "stack" },
-  { id: "projects", header: "Дела", className: "text-right" },
-];
-
 export async function ClientsTable({
   context,
   filters,
@@ -61,19 +56,14 @@ export async function ClientsTable({
     ) : (
       <EmptyState
         title="Още няма клиенти"
-        description={
-          context.features.vertical === "legal"
-            ? "Добави клиент с „Нов клиент“ или направо с ново дело."
-            : "Добави клиент с „Нов клиент“ или направо с нов проект."
-        }
+        description="Добави клиент с „Нов клиент“ или направо с нов проект."
       />
     );
   }
-  const legal = context.features.vertical === "legal";
   return (
     <DataTable
       label={label}
-      columns={legal ? legalColumns : columns}
+      columns={columns}
       rows={clients.map((client) => ({
         id: client.id,
         href: `/app/clients/${client.id}`,
@@ -82,23 +72,13 @@ export async function ClientsTable({
             title={client.name}
             detail={
               client.projects === 0
-                ? legal
-                  ? "Няма дела"
-                  : "Няма проекти"
+                ? "Няма проекти"
                 : `${client.projects} ${
-                    legal
-                      ? client.projects === 1
-                        ? "дело"
-                        : "дела"
-                      : client.projects === 1
-                        ? "проект"
-                        : "проекта"
+                    client.projects === 1 ? "проект" : "проекта"
                   }${client.phone ? ` · ${client.phone}` : ""}`
             }
             state={
-              !legal && client.waiting ? (
-                <Badge variant="sent">Чака клиента</Badge>
-              ) : null
+              client.waiting ? <Badge variant="sent">Чака клиента</Badge> : null
             }
           />
         ),
@@ -113,19 +93,15 @@ export async function ClientsTable({
           client.activeProjects === client.projects
             ? client.projects
             : `${client.activeProjects} активни от ${client.projects}`,
-          ...(legal
-            ? []
-            : [
-                client.waiting ? (
-                  <Badge key="waiting" variant="warning-soft">
-                    {client.waiting}
-                  </Badge>
-                ) : (
-                  <span key="waiting" className="text-muted-foreground">
-                    —
-                  </span>
-                ),
-              ]),
+          client.waiting ? (
+            <Badge key="waiting" variant="warning-soft">
+              {client.waiting}
+            </Badge>
+          ) : (
+            <span key="waiting" className="text-muted-foreground">
+              —
+            </span>
+          ),
         ],
       }))}
       footer={
@@ -140,8 +116,6 @@ export async function ClientsTable({
   );
 }
 
-export function ClientsTableSkeleton({ legal = false }: { legal?: boolean }) {
-  return (
-    <DataTableSkeleton label={label} columns={legal ? legalColumns : columns} />
-  );
+export function ClientsTableSkeleton() {
+  return <DataTableSkeleton label={label} columns={columns} />;
 }
