@@ -409,6 +409,8 @@ export async function recordReceiptAction(formData: FormData): Promise<ActionRes
         eq(projectReceipts.receivedOn, data.receivedOn), eq(projectReceipts.method, data.method), isNull(projectReceipts.correctionOfId),
         data.installmentId ? eq(projectReceipts.installmentId, data.installmentId) : isNull(projectReceipts.installmentId),
         sql`${projectReceipts.createdAt} > now() - interval '1 minute'`,
+        // A payment cancelled as a mistake may be recorded again at once.
+        sql`not exists (select 1 from app.project_receipts c where c.correction_of_id = "project_receipts"."id")`,
       )).limit(1);
       if (twin) throw new Error("Това плащане вече е записано преди малко.");
       const [receipt] = await tx.insert(projectReceipts).values({ organizationId: context.organizationId, projectId: data.projectId, offerId, installmentId: data.installmentId, kind: data.kind, amount: data.amount, currency: "EUR", method: data.method, receivedOn: data.receivedOn, note: data.note || null, createdBy: context.userId }).returning({ id: projectReceipts.id });

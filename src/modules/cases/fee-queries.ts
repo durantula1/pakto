@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { getDatabase } from "@/db";
 import {
@@ -57,7 +57,7 @@ export async function listFees(context: TenantContext): Promise<FeeRow[]> {
       hasDueDate: paymentInstallments.hasDueDate,
       paidOn: sql<
         string | null
-      >`(select max(${projectReceipts.receivedOn}) from ${projectReceipts} where ${projectReceipts.installmentId} = ${paymentInstallments.id} and ${projectReceipts.amount} > 0)::text`,
+      >`(select max(${projectReceipts.receivedOn}) from ${projectReceipts} where ${projectReceipts.installmentId} = ${paymentInstallments.id} and ${projectReceipts.amount} > 0 and not exists (select 1 from app.project_receipts c where c.correction_of_id = ${projectReceipts.id}))::text`,
       requestedAt: paymentInstallments.confirmationRequestedAt,
       confirmedAt: paymentInstallments.clientConfirmedAt,
       remindedAt: paymentInstallments.clientRemindedAt,
@@ -109,5 +109,49 @@ export async function listFees(context: TenantContext): Promise<FeeRow[]> {
     (left, right) =>
       rank(left) - rank(right) ||
       (rank(left) < 2 ? left.day.localeCompare(right.day) : 0),
+  );
+}
+
+export type FeePayment = {
+  id: string;
+  installmentId: string;
+  amountMinor: number;
+  receivedOn: string;
+};
+
+/** The payments of a case's fees that still count and can be cancelled. The caller has checked the access. */
+export async function listFeePayments(
+  organizationId: string,
+  projectId: string,
+): Promise<FeePayment[]> {
+  const rows = await getDatabase()
+    .select({
+      id: projectReceipts.id,
+      installmentId: projectReceipts.installmentId,
+      amount: projectReceipts.amount,
+      receivedOn: projectReceipts.receivedOn,
+    })
+    .from(projectReceipts)
+    .where(
+      and(
+        eq(projectReceipts.organizationId, organizationId),
+        eq(projectReceipts.projectId, projectId),
+        isNotNull(projectReceipts.installmentId),
+        isNull(projectReceipts.correctionOfId),
+        gt(projectReceipts.amount, "0"),
+        sql`not exists (select 1 from app.project_receipts c where c.correction_of_id = "project_receipts"."id")`,
+      ),
+    )
+    .orderBy(asc(projectReceipts.receivedOn), asc(projectReceipts.createdAt));
+  return rows.flatMap(({ installmentId, amount, ...row }) =>
+    installmentId
+      ? [
+          {
+            ...row,
+            installmentId,
+            amountMinor: Math.round(Number(amount) * 100),
+          },
+        ]
+      : [],
   );
 }

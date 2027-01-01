@@ -110,6 +110,7 @@ import {
   listDocumentRequests,
 } from "@/modules/document-requests/queries";
 import { listCustomKinds } from "@/modules/cases/custom-kinds";
+import { listFeePayments } from "@/modules/cases/fee-queries";
 import { getCaseCosts } from "@/modules/cases/cost-queries";
 import { getCaseFile } from "@/modules/cases/queries";
 import { canCarryDeadline, suggestDeadline } from "@/modules/epep/acts";
@@ -236,6 +237,7 @@ export default async function ProjectPage({
     clientLinked,
     customKinds,
     caseCostData,
+    feePayments,
   ] = legal
     ? await Promise.all([
         getCaseFile(context.organizationId, projectId),
@@ -252,8 +254,9 @@ export default async function ProjectPage({
         hasClientLink(projectId),
         listCustomKinds(context.organizationId),
         getCaseCosts(context.organizationId, projectId),
+        listFeePayments(context.organizationId, projectId),
       ])
-    : [null, [], null, [], 0, [], null, [], [], false, [], null];
+    : [null, [], null, [], 0, [], null, [], [], false, [], null, []];
   const { disputes, claims } = inbox;
   const notesTotal = notes?.total ?? null;
   // Tab counts are known before the tabs render: React Aria also renders tab items into a hidden template on the
@@ -301,6 +304,9 @@ export default async function ProjectPage({
     remindedOn: item.clientRemindedAt
       ? dateOnly.format(item.clientRemindedAt)
       : null,
+    payments: feePayments.filter(
+      (payment) => payment.installmentId === item.id,
+    ),
   }));
   const isOwner = member.role === "owner";
   const today = sofiaTodayIso();

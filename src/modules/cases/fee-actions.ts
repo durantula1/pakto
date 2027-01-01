@@ -23,7 +23,10 @@ import { sendClientEmail } from "@/modules/notifications/client";
 import { notifyProjectStaff } from "@/modules/notifications/staff";
 import { createOrRotatePortalLinkAction } from "@/modules/change-portal/staff-actions";
 import { requireActiveProject } from "@/modules/projects/lifecycle";
-import { recordReceiptAction } from "@/modules/projects/operations";
+import {
+  correctReceiptAction,
+  recordReceiptAction,
+} from "@/modules/projects/operations";
 
 /**
  * A law firm's fees, as simple as a list: a fee is a case installment with a name and an amount.
@@ -208,6 +211,23 @@ async function receiveFee(
   return result;
 }
 
+/** "Отмени": a payment recorded by mistake stops counting; the right one is then recorded as usual. */
+export async function cancelFeePaymentAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  const { projectId, receiptId } = z
+    .object({ projectId: uuid, receiptId: uuid })
+    .parse(Object.fromEntries(formData));
+  const form = new FormData();
+  form.set("projectId", projectId);
+  form.set("receiptId", receiptId);
+  form.set("amount", "0");
+  form.set("reason", "Записано по грешка");
+  const result = await correctReceiptAction(form);
+  revalidatePath("/app/fees");
+  return result;
+}
+
 export async function deleteFeeAction(
   formData: FormData,
 ): Promise<ActionResult> {
@@ -224,7 +244,9 @@ export async function deleteFeeAction(
         .where(eq(projectReceipts.installmentId, installmentId))
         .limit(1);
       if (receipt)
-        throw new Error("По този хонорар има плащане и не може да се изтрие.");
+        throw new Error(
+          "По този хонорар е записвано плащане и не може да се изтрие.",
+        );
       const [removed] = await tx
         .delete(paymentInstallments)
         .where(
