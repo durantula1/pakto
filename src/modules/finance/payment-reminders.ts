@@ -28,7 +28,7 @@ async function sendPaymentReminder(rows: Receivable[], organization: string) {
   const amount = formatCents(total, first.currency);
   const facts = rows.map((row): [string, string] => [
     row.title,
-    `${formatCents(row.remainingMinor, row.currency)}, срок ${day(row.dueOn)}`,
+    `${formatCents(row.remainingMinor, row.currency)}${row.hasDueDate ? `, срок ${day(row.dueOn)}` : ""}`,
   ]);
   const what = rows.length === 1 ? "вноската" : "вноските";
   const fee = rows.length === 1 ? "хонорара" : "хонорарите";

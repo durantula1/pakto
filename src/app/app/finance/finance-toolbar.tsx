@@ -1,15 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { parseDate } from "@internationalized/date";
-import { CalendarIcon, CirclePlus, Loader2, X } from "lucide-react";
-import { I18nProvider } from "react-aria-components";
+import { CirclePlus, Loader2, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { RangeCalendar } from "@/components/ui/calendar";
-import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -18,6 +14,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { PeriodFilter } from "@/components/workspace/period-filter";
 import {
   ProjectCombobox,
   type ProjectOption,
@@ -29,7 +26,6 @@ import { cn } from "@/lib/utils";
 import { useVertical } from "@/components/workspace/terms-provider";
 import {
   financeToolbarWidths as widths,
-  formatIsoDate,
   kindOptions,
   methodOptions,
 } from "./finance-filters";
@@ -44,7 +40,7 @@ type Filters = {
 };
 
 /** First day of the month `offset` months from the month of `iso`. */
-function monthStart(iso: string, offset = 0) {
+export function monthStart(iso: string, offset = 0) {
   const [year, month] = iso.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1 + offset, 1))
     .toISOString()
@@ -79,7 +75,6 @@ export function FinanceToolbar({
   const legal = useVertical() === "legal";
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
-  const [periodOpen, setPeriodOpen] = useState(false);
 
   function apply(next: Partial<Filters>) {
     const merged = { ...filters, ...next };
@@ -109,64 +104,12 @@ export function FinanceToolbar({
       className="flex flex-wrap items-center gap-2"
       aria-busy={pending || undefined}
     >
-      <PopoverTrigger isOpen={periodOpen} onOpenChange={setPeriodOpen}>
-        <Button
-          variant="outline"
-          aria-label="Период"
-          className={cn(
-            "justify-start font-normal tabular-nums",
-            widths.period,
-          )}
-        >
-          <CalendarIcon
-            data-icon="inline-start"
-            className="text-muted-foreground"
-          />
-          {formatIsoDate(filters.from)} – {formatIsoDate(filters.to)}
-        </Button>
-        <Popover
-          placement="bottom start"
-          className="w-auto flex-row gap-0 p-0 max-sm:flex-col"
-        >
-          <div className="flex flex-col gap-0.5 border-r p-2 max-sm:flex-row max-sm:flex-wrap max-sm:border-r-0 max-sm:border-b">
-            {presets(defaults.to, defaults).map((preset) => (
-              <Button
-                key={preset.label}
-                variant={
-                  preset.from === filters.from && preset.to === filters.to
-                    ? "secondary"
-                    : "ghost"
-                }
-                size="sm"
-                className="justify-start"
-                onPress={() => {
-                  setPeriodOpen(false);
-                  apply({ from: preset.from, to: preset.to });
-                }}
-              >
-                {preset.label}
-              </Button>
-            ))}
-          </div>
-          <I18nProvider locale="bg-BG">
-            <RangeCalendar
-              aria-label="Период"
-              value={{
-                start: parseDate(filters.from),
-                end: parseDate(filters.to),
-              }}
-              onChange={(range) => {
-                if (!range) return;
-                setPeriodOpen(false);
-                apply({
-                  from: range.start.toString(),
-                  to: range.end.toString(),
-                });
-              }}
-            />
-          </I18nProvider>
-        </Popover>
-      </PopoverTrigger>
+      <PeriodFilter
+        value={{ from: filters.from, to: filters.to }}
+        presets={presets(defaults.to, defaults)}
+        className={widths.period}
+        onChange={(period) => period && apply(period)}
+      />
 
       <div className={widths.project}>
         <ProjectCombobox
@@ -232,7 +175,7 @@ export function FinanceToolbar({
 }
 
 /** Dashed button that names the filter and, once one is picked, shows the choice as a badge. */
-function FacetFilter({
+export function FacetFilter({
   label,
   value,
   options,

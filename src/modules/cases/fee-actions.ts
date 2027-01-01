@@ -48,6 +48,7 @@ const amount = z
 function refresh(projectId: string) {
   revalidatePath(`/app/projects/${projectId}`);
   revalidatePath("/app/finance");
+  revalidatePath("/app/fees");
 }
 
 export async function addFeeAction(formData: FormData): Promise<ActionResult> {
@@ -86,10 +87,52 @@ export async function addFeeAction(formData: FormData): Promise<ActionResult> {
         amount: data.amount,
         currency: organization?.currency ?? "EUR",
         dueOn: data.dueOn || sofiaToday(),
+        hasDueDate: Boolean(data.dueOn),
         createdBy: context.userId,
       });
     refresh(data.projectId);
   }, "Хонорарът не беше добавен.");
+}
+
+/** The agreed date of payment, added, moved or (empty) taken away while the fee is unpaid. */
+export async function setFeeDueDateAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  return attempt(async () => {
+    const data = z
+      .object({
+        projectId: uuid,
+        installmentId: uuid,
+        dueOn: z.union([z.literal(""), z.iso.date()]),
+      })
+      .parse(Object.fromEntries(formData));
+    const context = await requireTenantContext();
+    await requireProjectCapability(context, data.projectId, "payment");
+    await requireActiveProject(context.organizationId, data.projectId, {
+      allowCompleted: true,
+    });
+    const added = sql`(${paymentInstallments.createdAt} at time zone 'Europe/Sofia')::date`;
+    const [changed] = await getDatabase()
+      .update(paymentInstallments)
+      .set({
+        dueOn: data.dueOn || added,
+        hasDueDate: Boolean(data.dueOn),
+        // A new date gets its own automatic reminder; a letter from the last day still counts.
+        clientRemindedAt: sql`case when ${paymentInstallments.clientRemindedAt} > now() - interval '1 day' then ${paymentInstallments.clientRemindedAt} end`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(paymentInstallments.id, data.installmentId),
+          eq(paymentInstallments.projectId, data.projectId),
+          eq(paymentInstallments.organizationId, context.organizationId),
+          isNull(paymentInstallments.offerId),
+        ),
+      )
+      .returning({ id: paymentInstallments.id });
+    if (!changed) throw new Error("Хонорарът не е намерен.");
+    refresh(data.projectId);
+  }, "Падежът не беше записан.");
 }
 
 /** "Платен": the whole rest of the fee, received today by bank transfer. */
@@ -99,11 +142,42 @@ export async function markFeePaidAction(
   const { projectId, installmentId } = z
     .object({ projectId: uuid, installmentId: uuid })
     .parse(Object.fromEntries(formData));
+  return receiveFee(projectId, installmentId);
+}
+
+/** "Частично плащане": a sum up to what is left, on the day it came in. */
+export async function recordFeePartAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  const parsed = z
+    .object({
+      projectId: uuid,
+      installmentId: uuid,
+      amount,
+      receivedOn: z.iso.date("Избери дата."),
+    })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Провери сумата." };
+  const { projectId, installmentId, ...part } = parsed.data;
+  return receiveFee(projectId, installmentId, part);
+}
+
+async function receiveFee(
+  projectId: string,
+  installmentId: string,
+  part?: { amount: string; receivedOn: string },
+): Promise<ActionResult> {
   const context = await requireTenantContext();
+  const allowed = await attempt(async () => {
+    await requireProjectCapability(context, projectId, "payment");
+  }, "Плащането не беше записано.");
+  if (allowed?.error) return allowed;
   const [row] = await getDatabase()
     .select({
       amount: paymentInstallments.amount,
-      received: sql<string>`coalesce((select sum(${projectReceipts.amount}) from ${projectReceipts} where ${projectReceipts.installmentId} = ${paymentInstallments.id}), 0)::text`,
+      // Spelled out: in a query on one table drizzle writes a bare "id", which here would be the receipt's own.
+      received: sql<string>`coalesce((select sum(r.amount) from app.project_receipts r where r.installment_id = "payment_installments"."id"), 0)::text`,
     })
     .from(paymentInstallments)
     .where(
@@ -117,15 +191,21 @@ export async function markFeePaidAction(
   if (!row) return { error: "Хонорарът не е намерен." };
   const rest = Number(row.amount) - Number(row.received);
   if (rest <= 0) return { error: "Хонорарът вече е платен." };
+  if (part && Number(part.amount) > rest + 0.001)
+    return {
+      error: `По хонорара остават ${formatAmount(rest.toFixed(2))} €.`,
+    };
   const form = new FormData();
   form.set("projectId", projectId);
   form.set("installmentId", installmentId);
   form.set("kind", "other");
-  form.set("amount", rest.toFixed(2));
+  form.set("amount", part?.amount ?? rest.toFixed(2));
   form.set("method", "bank");
-  form.set("receivedOn", sofiaToday());
+  form.set("receivedOn", part?.receivedOn ?? sofiaToday());
   form.set("allowOverpay", "1");
-  return recordReceiptAction(form);
+  const result = await recordReceiptAction(form);
+  revalidatePath("/app/fees");
+  return result;
 }
 
 export async function deleteFeeAction(
@@ -186,6 +266,8 @@ export async function requestFeeConfirmationAction(
       .select({
         title: paymentInstallments.title,
         amount: paymentInstallments.amount,
+        dueOn: paymentInstallments.dueOn,
+        hasDueDate: paymentInstallments.hasDueDate,
       })
       .from(paymentInstallments)
       .where(where);
@@ -203,7 +285,10 @@ export async function requestFeeConfirmationAction(
         "Моля, прегледайте хонорара по делото и го потвърдете от личния си линк.",
       facts: open.map(
         (item) =>
-          [item.title, `${formatAmount(item.amount)} €`] as [string, string],
+          [
+            item.title,
+            `${formatAmount(item.amount)} €${item.hasDueDate ? `, срок ${item.dueOn.split("-").reverse().join(".")}` : ""}`,
+          ] as [string, string],
       ),
       cta: "Прегледайте и потвърдете",
       outsideCourt: {

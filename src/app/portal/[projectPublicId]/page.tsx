@@ -425,6 +425,8 @@ export default async function PortalProjectPage({
               id: item.id,
               title: item.title,
               amountMinor: Number(item.remainingMinor + item.receivedMinor),
+              receivedMinor: Number(item.receivedMinor),
+              dueOn: item.hasDueDate ? item.dueOn : null,
               paid: item.remainingMinor <= 0n,
               confirmed: Boolean(item.clientConfirmedAt),
             }))}

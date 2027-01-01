@@ -293,6 +293,7 @@ export default async function ProjectPage({
     title: item.title,
     amountMinor: Number(item.remainingMinor + item.receivedMinor),
     receivedMinor: Number(item.receivedMinor),
+    dueOn: item.hasDueDate ? item.dueOn : null,
     requested: Boolean(item.confirmationRequestedAt),
     confirmedOn: item.clientConfirmedAt
       ? dateWithTime.format(item.clientConfirmedAt)
@@ -1184,6 +1185,7 @@ export default async function ProjectPage({
                   <CaseFees
                     projectId={projectId}
                     fees={caseFees}
+                    today={today}
                     canManage={
                       canRecordPayments && project.status !== "archived"
                     }
@@ -1279,6 +1281,7 @@ export default async function ProjectPage({
                   <CaseFees
                     projectId={projectId}
                     fees={caseFees}
+                    today={today}
                     canManage={
                       canRecordPayments && project.status !== "archived"
                     }
